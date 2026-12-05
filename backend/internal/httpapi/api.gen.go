@@ -13,11 +13,34 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/go-chi/chi/v5"
 	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
+
+// Defines values for AuthNext.
+const (
+	AuthNextDone      AuthNext = "done"
+	AuthNextMfaSetup  AuthNext = "mfa_setup"
+	AuthNextMfaVerify AuthNext = "mfa_verify"
+)
+
+// Valid indicates whether the value is a known member of the AuthNext enum.
+func (e AuthNext) Valid() bool {
+	switch e {
+	case AuthNextDone:
+		return true
+	case AuthNextMfaSetup:
+		return true
+	case AuthNextMfaVerify:
+		return true
+	default:
+		return false
+	}
+}
 
 // Defines values for HealthStatus.
 const (
@@ -32,6 +55,146 @@ func (e HealthStatus) Valid() bool {
 	default:
 		return false
 	}
+}
+
+// Defines values for MenuCode.
+const (
+	MenuCodeApprovals       MenuCode = "approvals"
+	MenuCodeAttendanceRecap MenuCode = "attendance_recap"
+	MenuCodeAuditLog        MenuCode = "audit_log"
+	MenuCodeClockIn         MenuCode = "clock_in"
+	MenuCodeEmployees       MenuCode = "employees"
+	MenuCodeHome            MenuCode = "home"
+	MenuCodeHrDashboard     MenuCode = "hr_dashboard"
+	MenuCodeMyAttendance    MenuCode = "my_attendance"
+	MenuCodeMyLeave         MenuCode = "my_leave"
+	MenuCodeMyPayslips      MenuCode = "my_payslips"
+	MenuCodeMyProfile       MenuCode = "my_profile"
+	MenuCodeOrganization    MenuCode = "organization"
+	MenuCodePayroll         MenuCode = "payroll"
+	MenuCodeReports         MenuCode = "reports"
+	MenuCodeSettings        MenuCode = "settings"
+)
+
+// Valid indicates whether the value is a known member of the MenuCode enum.
+func (e MenuCode) Valid() bool {
+	switch e {
+	case MenuCodeApprovals:
+		return true
+	case MenuCodeAttendanceRecap:
+		return true
+	case MenuCodeAuditLog:
+		return true
+	case MenuCodeClockIn:
+		return true
+	case MenuCodeEmployees:
+		return true
+	case MenuCodeHome:
+		return true
+	case MenuCodeHrDashboard:
+		return true
+	case MenuCodeMyAttendance:
+		return true
+	case MenuCodeMyLeave:
+		return true
+	case MenuCodeMyPayslips:
+		return true
+	case MenuCodeMyProfile:
+		return true
+	case MenuCodeOrganization:
+		return true
+	case MenuCodePayroll:
+		return true
+	case MenuCodeReports:
+		return true
+	case MenuCodeSettings:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MenuItemGroup.
+const (
+	MenuItemGroupMe   MenuItemGroup = "me"
+	MenuItemGroupWork MenuItemGroup = "work"
+)
+
+// Valid indicates whether the value is a known member of the MenuItemGroup enum.
+func (e MenuItemGroup) Valid() bool {
+	switch e {
+	case MenuItemGroupMe:
+		return true
+	case MenuItemGroupWork:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RoleCode.
+const (
+	RoleCodeEmployee     RoleCode = "employee"
+	RoleCodeHrAdmin      RoleCode = "hr_admin"
+	RoleCodePayrollAdmin RoleCode = "payroll_admin"
+	RoleCodeSuperAdmin   RoleCode = "super_admin"
+)
+
+// Valid indicates whether the value is a known member of the RoleCode enum.
+func (e RoleCode) Valid() bool {
+	switch e {
+	case RoleCodeEmployee:
+		return true
+	case RoleCodeHrAdmin:
+		return true
+	case RoleCodePayrollAdmin:
+		return true
+	case RoleCodeSuperAdmin:
+		return true
+	default:
+		return false
+	}
+}
+
+// AccountLockedProblem Problem 423 untuk akun terkunci; `type` = `urn:hris:problem:account-locked`.
+type AccountLockedProblem struct {
+	// Detail Penjelasan untuk kejadian ini dalam Bahasa Indonesia.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Error per field. Hanya ada pada error validasi.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance Path request yang gagal.
+	Instance *string `json:"instance,omitempty"`
+
+	// LockedUntil Waktu akun terbuka otomatis. Tampilkan jamnya di zona waktu pengguna.
+	LockedUntil time.Time `json:"locked_until"`
+
+	// RequestID Id request untuk dilaporkan ke tim dukungan; sama dengan header `X-Request-Id`.
+	RequestID *string `json:"request_id,omitempty"`
+
+	// Status Kode status HTTP, sama dengan status respons.
+	Status int32 `json:"status"`
+
+	// Title Ringkasan singkat jenis error dalam Bahasa Indonesia.
+	Title string `json:"title"`
+
+	// Type Jenis error yang stabil untuk dibaca mesin, mis.
+	// `urn:hris:problem:validation`. Daftar lengkap di `docs/04-api.md`.
+	Type string `json:"type"`
+}
+
+// AuthNext Langkah berikutnya setelah password benar: `done` (sesi penuh),
+// `mfa_verify` (masukkan kode 2FA), `mfa_setup` (wajib aktivasi 2FA).
+type AuthNext string
+
+// AuthTenant defines model for AuthTenant.
+type AuthTenant struct {
+	// Name Nama perusahaan untuk ditampilkan di halaman Masuk.
+	Name string `json:"name"`
+
+	// Slug Examples: nusantara
+	Slug string `json:"slug"`
 }
 
 // CursorPage Bagian bersama setiap respons daftar. Skema daftar menggabungkannya
@@ -62,10 +225,98 @@ type Health struct {
 // HealthStatus defines model for Health.Status.
 type HealthStatus string
 
+// LoginRequest defines model for LoginRequest.
+type LoginRequest struct {
+	Email    openapi_types.Email `json:"email"`
+	Password string              `json:"password"`
+
+	// Remember "Ingat saya": cookie sesi bertahan setelah browser ditutup. Batas sesi tetap sama.
+	Remember *bool `json:"remember,omitempty"`
+}
+
+// LoginResult defines model for LoginResult.
+type LoginResult struct {
+	// Next Langkah berikutnya setelah password benar: `done` (sesi penuh),
+	// `mfa_verify` (masukkan kode 2FA), `mfa_setup` (wajib aktivasi 2FA).
+	Next AuthNext `json:"next"`
+}
+
+// Me defines model for Me.
+type Me struct {
+	// IsManager Benar bila pengguna menjadi atasan di jabatan aktif karyawan lain (bukan peran tersimpan).
+	IsManager bool `json:"is_manager"`
+
+	// Menu Menu yang boleh tampil, berurutan sesuai sidebar.
+	Menu  []MenuItem `json:"menu"`
+	Roles []RoleCode `json:"roles"`
+
+	// Scope Lingkup data area kerja. `all` = semua data (Super Admin). Tanpa
+	// `all` dan tanpa id = tanpa akses data area kerja ("Lingkup data belum
+	// diatur"). Data diri sendiri dan tim langsung atasan tidak butuh scope.
+	Scope MeScope `json:"scope"`
+	User  MeUser  `json:"user"`
+}
+
+// MeScope Lingkup data area kerja. `all` = semua data (Super Admin). Tanpa
+// `all` dan tanpa id = tanpa akses data area kerja ("Lingkup data belum
+// diatur"). Data diri sendiri dan tim langsung atasan tidak butuh scope.
+type MeScope struct {
+	All           bool                 `json:"all"`
+	BranchIds     []openapi_types.UUID `json:"branch_ids"`
+	DepartmentIds []openapi_types.UUID `json:"department_ids"`
+	EntityIds     []openapi_types.UUID `json:"entity_ids"`
+}
+
+// MeUser defines model for MeUser.
+type MeUser struct {
+	Email openapi_types.Email `json:"email"`
+
+	// EmployeeID Karyawan yang tertaut; `null` untuk Super Admin pertama sebelum ditautkan.
+	EmployeeID *openapi_types.UUID `json:"employee_id"`
+	ID         openapi_types.UUID  `json:"id"`
+
+	// Name Nama dari data karyawan; `null` bila pengguna belum tertaut ke karyawan.
+	Name        *string `json:"name"`
+	TotpEnabled bool    `json:"totp_enabled"`
+}
+
+// MenuCode Menu sidebar. Grup `me` (Saya): `home`, `clock_in`, `my_attendance`,
+// `my_leave`, `my_payslips`, `my_profile`. Grup `work` (Area kerja):
+// `hr_dashboard`, `employees`, `organization`, `attendance_recap`,
+// `approvals`, `payroll`, `reports`, `settings`, `audit_log`.
+type MenuCode string
+
+// MenuItem defines model for MenuItem.
+type MenuItem struct {
+	// Code Menu sidebar. Grup `me` (Saya): `home`, `clock_in`, `my_attendance`,
+	// `my_leave`, `my_payslips`, `my_profile`. Grup `work` (Area kerja):
+	// `hr_dashboard`, `employees`, `organization`, `attendance_recap`,
+	// `approvals`, `payroll`, `reports`, `settings`, `audit_log`.
+	Code  MenuCode      `json:"code"`
+	Group MenuItemGroup `json:"group"`
+}
+
+// MenuItemGroup defines model for MenuItem.Group.
+type MenuItemGroup string
+
 // Money Nominal rupiah penuh sebagai integer (tanpa desimal, tanpa float). Contoh `12500000` = Rp12.500.000.
 //
 // Examples: 12500000
 type Money = int64
+
+// PasswordForgotRequest defines model for PasswordForgotRequest.
+type PasswordForgotRequest struct {
+	Email openapi_types.Email `json:"email"`
+}
+
+// PasswordResetRequest defines model for PasswordResetRequest.
+type PasswordResetRequest struct {
+	// Password 12–128 karakter, tidak sama dengan email.
+	Password string `json:"password"`
+
+	// Token Token dari fragment tautan (`#token=...`).
+	Token string `json:"token"`
+}
 
 // Problem Error dalam format RFC 9457 (`application/problem+json`).
 type Problem struct {
@@ -92,6 +343,44 @@ type Problem struct {
 	Type string `json:"type"`
 }
 
+// RecoveryCodes defines model for RecoveryCodes.
+type RecoveryCodes struct {
+	// RecoveryCodes 10 kode pemulihan sekali pakai. Hanya tampil sekali.
+	RecoveryCodes []string `json:"recovery_codes"`
+}
+
+// RoleCode defines model for RoleCode.
+type RoleCode string
+
+// TwoFactorCodeRequest defines model for TwoFactorCodeRequest.
+type TwoFactorCodeRequest struct {
+	// Code Kode 6 digit dari aplikasi authenticator.
+	Code string `json:"code"`
+}
+
+// TwoFactorSetup defines model for TwoFactorSetup.
+type TwoFactorSetup struct {
+	// OtpauthURI URI `otpauth://totp/...` (SHA1, 6 digit, periode 30 detik) yang dikodekan di QR.
+	OtpauthURI string `json:"otpauth_uri"`
+
+	// QrCode Gambar QR dari `otpauth_uri` sebagai data URI PNG (`data:image/png;base64,...`).
+	QrCode string `json:"qr_code"`
+
+	// Secret Kunci teks base32 (tanpa padding) untuk dimasukkan manual ke aplikasi authenticator.
+	//
+	// Examples: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+	Secret string `json:"secret"`
+}
+
+// TwoFactorVerifyRequest Isi tepat satu dari `code` atau `recovery_code`.
+type TwoFactorVerifyRequest struct {
+	// Code Kode 6 digit dari aplikasi authenticator.
+	Code *string `json:"code,omitempty"`
+
+	// RecoveryCode Kode pemulihan, mis. `k7m2q-9xw4d`. Tanda hubung, spasi, dan huruf besar/kecil diabaikan.
+	RecoveryCode *string `json:"recovery_code,omitempty"`
+}
+
 // Cursor defines model for Cursor.
 type Cursor = string
 
@@ -100,6 +389,9 @@ type IdempotencyKey = string
 
 // Limit defines model for Limit.
 type Limit = int32
+
+// AccountLocked Problem 423 untuk akun terkunci; `type` = `urn:hris:problem:account-locked`.
+type AccountLocked = AccountLockedProblem
 
 // BadRequest Error dalam format RFC 9457 (`application/problem+json`).
 type BadRequest = Problem
@@ -110,6 +402,9 @@ type Conflict = Problem
 // Forbidden Error dalam format RFC 9457 (`application/problem+json`).
 type Forbidden = Problem
 
+// InvalidCredentials Error dalam format RFC 9457 (`application/problem+json`).
+type InvalidCredentials = Problem
+
 // NotFound Error dalam format RFC 9457 (`application/problem+json`).
 type NotFound = Problem
 
@@ -119,8 +414,56 @@ type Unauthorized = Problem
 // ValidationFailed Error dalam format RFC 9457 (`application/problem+json`).
 type ValidationFailed = Problem
 
+// EnableTwoFactorJSONRequestBody defines body for EnableTwoFactor for application/json ContentType.
+type EnableTwoFactorJSONRequestBody = TwoFactorCodeRequest
+
+// RegenerateRecoveryCodesJSONRequestBody defines body for RegenerateRecoveryCodes for application/json ContentType.
+type RegenerateRecoveryCodesJSONRequestBody = TwoFactorCodeRequest
+
+// VerifyTwoFactorJSONRequestBody defines body for VerifyTwoFactor for application/json ContentType.
+type VerifyTwoFactorJSONRequestBody = TwoFactorVerifyRequest
+
+// LoginJSONRequestBody defines body for Login for application/json ContentType.
+type LoginJSONRequestBody = LoginRequest
+
+// ForgotPasswordJSONRequestBody defines body for ForgotPassword for application/json ContentType.
+type ForgotPasswordJSONRequestBody = PasswordForgotRequest
+
+// ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
+type ResetPasswordJSONRequestBody = PasswordResetRequest
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// EnableTwoFactor Aktifkan 2FA dengan kode pertama
+	// (POST /api/v1/auth/2fa/enable)
+	EnableTwoFactor(w http.ResponseWriter, r *http.Request)
+	// RegenerateRecoveryCodes Buat ulang kode pemulihan
+	// (POST /api/v1/auth/2fa/recovery-codes)
+	RegenerateRecoveryCodes(w http.ResponseWriter, r *http.Request)
+	// SetupTwoFactor Mulai aktivasi 2FA (QR dan kunci teks)
+	// (POST /api/v1/auth/2fa/setup)
+	SetupTwoFactor(w http.ResponseWriter, r *http.Request)
+	// VerifyTwoFactor Selesaikan login dengan kode 2FA
+	// (POST /api/v1/auth/2fa/verify)
+	VerifyTwoFactor(w http.ResponseWriter, r *http.Request)
+	// Login Masuk dengan email dan password
+	// (POST /api/v1/auth/login)
+	Login(w http.ResponseWriter, r *http.Request)
+	// Logout Keluar
+	// (POST /api/v1/auth/logout)
+	Logout(w http.ResponseWriter, r *http.Request)
+	// GetMe Pengguna yang sedang masuk
+	// (GET /api/v1/auth/me)
+	GetMe(w http.ResponseWriter, r *http.Request)
+	// ForgotPassword Minta tautan atur ulang password
+	// (POST /api/v1/auth/password/forgot)
+	ForgotPassword(w http.ResponseWriter, r *http.Request)
+	// ResetPassword Atur password baru dari tautan
+	// (POST /api/v1/auth/password/reset)
+	ResetPassword(w http.ResponseWriter, r *http.Request)
+	// GetAuthTenant Perusahaan dari subdomain
+	// (GET /api/v1/auth/tenant)
+	GetAuthTenant(w http.ResponseWriter, r *http.Request)
 	// GetHealthz Liveness probe
 	// (GET /healthz)
 	GetHealthz(w http.ResponseWriter, r *http.Request)
@@ -128,6 +471,66 @@ type ServerInterface interface {
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 type Unimplemented struct{}
+
+// EnableTwoFactor Aktifkan 2FA dengan kode pertama
+// (POST /api/v1/auth/2fa/enable)
+func (_ Unimplemented) EnableTwoFactor(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RegenerateRecoveryCodes Buat ulang kode pemulihan
+// (POST /api/v1/auth/2fa/recovery-codes)
+func (_ Unimplemented) RegenerateRecoveryCodes(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetupTwoFactor Mulai aktivasi 2FA (QR dan kunci teks)
+// (POST /api/v1/auth/2fa/setup)
+func (_ Unimplemented) SetupTwoFactor(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// VerifyTwoFactor Selesaikan login dengan kode 2FA
+// (POST /api/v1/auth/2fa/verify)
+func (_ Unimplemented) VerifyTwoFactor(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Login Masuk dengan email dan password
+// (POST /api/v1/auth/login)
+func (_ Unimplemented) Login(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Logout Keluar
+// (POST /api/v1/auth/logout)
+func (_ Unimplemented) Logout(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMe Pengguna yang sedang masuk
+// (GET /api/v1/auth/me)
+func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ForgotPassword Minta tautan atur ulang password
+// (POST /api/v1/auth/password/forgot)
+func (_ Unimplemented) ForgotPassword(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ResetPassword Atur password baru dari tautan
+// (POST /api/v1/auth/password/reset)
+func (_ Unimplemented) ResetPassword(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAuthTenant Perusahaan dari subdomain
+// (GET /api/v1/auth/tenant)
+func (_ Unimplemented) GetAuthTenant(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
 
 // GetHealthz Liveness probe
 // (GET /healthz)
@@ -143,6 +546,146 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// EnableTwoFactor operation middleware
+func (siw *ServerInterfaceWrapper) EnableTwoFactor(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EnableTwoFactor(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RegenerateRecoveryCodes operation middleware
+func (siw *ServerInterfaceWrapper) RegenerateRecoveryCodes(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RegenerateRecoveryCodes(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetupTwoFactor operation middleware
+func (siw *ServerInterfaceWrapper) SetupTwoFactor(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetupTwoFactor(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// VerifyTwoFactor operation middleware
+func (siw *ServerInterfaceWrapper) VerifyTwoFactor(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.VerifyTwoFactor(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// Login operation middleware
+func (siw *ServerInterfaceWrapper) Login(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.Login(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// Logout operation middleware
+func (siw *ServerInterfaceWrapper) Logout(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.Logout(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMe operation middleware
+func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMe(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ForgotPassword operation middleware
+func (siw *ServerInterfaceWrapper) ForgotPassword(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ForgotPassword(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResetPassword operation middleware
+func (siw *ServerInterfaceWrapper) ResetPassword(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResetPassword(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAuthTenant operation middleware
+func (siw *ServerInterfaceWrapper) GetAuthTenant(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAuthTenant(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // GetHealthz operation middleware
 func (siw *ServerInterfaceWrapper) GetHealthz(w http.ResponseWriter, r *http.Request) {
@@ -275,15 +818,49 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/healthz", wrapper.GetHealthz)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/auth/tenant", wrapper.GetAuthTenant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/auth/login", wrapper.Login)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/auth/2fa/verify", wrapper.VerifyTwoFactor)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/auth/2fa/setup", wrapper.SetupTwoFactor)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/auth/2fa/enable", wrapper.EnableTwoFactor)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/auth/2fa/recovery-codes", wrapper.RegenerateRecoveryCodes)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/auth/logout", wrapper.Logout)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/auth/me", wrapper.GetMe)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/auth/password/forgot", wrapper.ForgotPassword)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/auth/password/reset", wrapper.ResetPassword)
+	})
 
 	return r
 }
+
+type AccountLockedApplicationProblemPlusJSONResponse AccountLockedProblem
 
 type BadRequestApplicationProblemPlusJSONResponse Problem
 
 type ConflictApplicationProblemPlusJSONResponse Problem
 
 type ForbiddenApplicationProblemPlusJSONResponse Problem
+
+type InvalidCredentialsApplicationProblemPlusJSONResponse Problem
 
 type NotFoundApplicationProblemPlusJSONResponse Problem
 
@@ -292,6 +869,912 @@ type ProblemApplicationProblemPlusJSONResponse Problem
 type UnauthorizedApplicationProblemPlusJSONResponse Problem
 
 type ValidationFailedApplicationProblemPlusJSONResponse Problem
+
+type EnableTwoFactorRequestObject struct {
+	Body *EnableTwoFactorJSONRequestBody
+}
+
+type EnableTwoFactorResponseObject interface {
+	VisitEnableTwoFactorResponse(w http.ResponseWriter) error
+}
+
+type EnableTwoFactor200JSONResponse RecoveryCodes
+
+func (response EnableTwoFactor200JSONResponse) VisitEnableTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EnableTwoFactor400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response EnableTwoFactor400ApplicationProblemPlusJSONResponse) VisitEnableTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EnableTwoFactor401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response EnableTwoFactor401ApplicationProblemPlusJSONResponse) VisitEnableTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EnableTwoFactor403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response EnableTwoFactor403ApplicationProblemPlusJSONResponse) VisitEnableTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EnableTwoFactor409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response EnableTwoFactor409ApplicationProblemPlusJSONResponse) VisitEnableTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EnableTwoFactor422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response EnableTwoFactor422ApplicationProblemPlusJSONResponse) VisitEnableTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EnableTwoFactordefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response EnableTwoFactordefaultApplicationProblemPlusJSONResponse) VisitEnableTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegenerateRecoveryCodesRequestObject struct {
+	Body *RegenerateRecoveryCodesJSONRequestBody
+}
+
+type RegenerateRecoveryCodesResponseObject interface {
+	VisitRegenerateRecoveryCodesResponse(w http.ResponseWriter) error
+}
+
+type RegenerateRecoveryCodes200JSONResponse RecoveryCodes
+
+func (response RegenerateRecoveryCodes200JSONResponse) VisitRegenerateRecoveryCodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegenerateRecoveryCodes400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RegenerateRecoveryCodes400ApplicationProblemPlusJSONResponse) VisitRegenerateRecoveryCodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegenerateRecoveryCodes401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RegenerateRecoveryCodes401ApplicationProblemPlusJSONResponse) VisitRegenerateRecoveryCodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegenerateRecoveryCodes403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RegenerateRecoveryCodes403ApplicationProblemPlusJSONResponse) VisitRegenerateRecoveryCodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegenerateRecoveryCodes409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RegenerateRecoveryCodes409ApplicationProblemPlusJSONResponse) VisitRegenerateRecoveryCodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegenerateRecoveryCodes422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response RegenerateRecoveryCodes422ApplicationProblemPlusJSONResponse) VisitRegenerateRecoveryCodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RegenerateRecoveryCodesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RegenerateRecoveryCodesdefaultApplicationProblemPlusJSONResponse) VisitRegenerateRecoveryCodesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetupTwoFactorRequestObject struct {
+}
+
+type SetupTwoFactorResponseObject interface {
+	VisitSetupTwoFactorResponse(w http.ResponseWriter) error
+}
+
+type SetupTwoFactor200JSONResponse TwoFactorSetup
+
+func (response SetupTwoFactor200JSONResponse) VisitSetupTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetupTwoFactor401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response SetupTwoFactor401ApplicationProblemPlusJSONResponse) VisitSetupTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetupTwoFactor403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SetupTwoFactor403ApplicationProblemPlusJSONResponse) VisitSetupTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetupTwoFactor409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response SetupTwoFactor409ApplicationProblemPlusJSONResponse) VisitSetupTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetupTwoFactordefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetupTwoFactordefaultApplicationProblemPlusJSONResponse) VisitSetupTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyTwoFactorRequestObject struct {
+	Body *VerifyTwoFactorJSONRequestBody
+}
+
+type VerifyTwoFactorResponseObject interface {
+	VisitVerifyTwoFactorResponse(w http.ResponseWriter) error
+}
+
+type VerifyTwoFactor204Response struct {
+}
+
+func (response VerifyTwoFactor204Response) VisitVerifyTwoFactorResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type VerifyTwoFactor400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyTwoFactor400ApplicationProblemPlusJSONResponse) VisitVerifyTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyTwoFactor401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyTwoFactor401ApplicationProblemPlusJSONResponse) VisitVerifyTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyTwoFactor403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyTwoFactor403ApplicationProblemPlusJSONResponse) VisitVerifyTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyTwoFactor409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyTwoFactor409ApplicationProblemPlusJSONResponse) VisitVerifyTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyTwoFactor422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyTwoFactor422ApplicationProblemPlusJSONResponse) VisitVerifyTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyTwoFactor423ApplicationProblemPlusJSONResponse struct {
+	AccountLockedApplicationProblemPlusJSONResponse
+}
+
+func (response VerifyTwoFactor423ApplicationProblemPlusJSONResponse) VisitVerifyTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.AccountLockedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(423)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyTwoFactordefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response VerifyTwoFactordefaultApplicationProblemPlusJSONResponse) VisitVerifyTwoFactorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LoginRequestObject struct {
+	Body *LoginJSONRequestBody
+}
+
+type LoginResponseObject interface {
+	VisitLoginResponse(w http.ResponseWriter) error
+}
+
+type Login200JSONResponse LoginResult
+
+func (response Login200JSONResponse) VisitLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type Login400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response Login400ApplicationProblemPlusJSONResponse) VisitLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type Login401ApplicationProblemPlusJSONResponse struct {
+	InvalidCredentialsApplicationProblemPlusJSONResponse
+}
+
+func (response Login401ApplicationProblemPlusJSONResponse) VisitLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InvalidCredentialsApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type Login403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response Login403ApplicationProblemPlusJSONResponse) VisitLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type Login422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response Login422ApplicationProblemPlusJSONResponse) VisitLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type Login423ApplicationProblemPlusJSONResponse struct {
+	AccountLockedApplicationProblemPlusJSONResponse
+}
+
+func (response Login423ApplicationProblemPlusJSONResponse) VisitLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.AccountLockedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(423)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogindefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response LogindefaultApplicationProblemPlusJSONResponse) VisitLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogoutRequestObject struct {
+}
+
+type LogoutResponseObject interface {
+	VisitLogoutResponse(w http.ResponseWriter) error
+}
+
+type Logout204Response struct {
+}
+
+func (response Logout204Response) VisitLogoutResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type Logout403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response Logout403ApplicationProblemPlusJSONResponse) VisitLogoutResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogoutdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response LogoutdefaultApplicationProblemPlusJSONResponse) VisitLogoutResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMeRequestObject struct {
+}
+
+type GetMeResponseObject interface {
+	VisitGetMeResponse(w http.ResponseWriter) error
+}
+
+type GetMe200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetMe200JSONResponse struct {
+	Body    Me
+	Headers GetMe200ResponseHeaders
+}
+
+func (response GetMe200JSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMe401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetMe401ApplicationProblemPlusJSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetMedefaultApplicationProblemPlusJSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ForgotPasswordRequestObject struct {
+	Body *ForgotPasswordJSONRequestBody
+}
+
+type ForgotPasswordResponseObject interface {
+	VisitForgotPasswordResponse(w http.ResponseWriter) error
+}
+
+type ForgotPassword202Response struct {
+}
+
+func (response ForgotPassword202Response) VisitForgotPasswordResponse(w http.ResponseWriter) error {
+	w.WriteHeader(202)
+	return nil
+}
+
+type ForgotPassword400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ForgotPassword400ApplicationProblemPlusJSONResponse) VisitForgotPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ForgotPassword403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ForgotPassword403ApplicationProblemPlusJSONResponse) VisitForgotPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ForgotPassword422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ForgotPassword422ApplicationProblemPlusJSONResponse) VisitForgotPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ForgotPassworddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ForgotPassworddefaultApplicationProblemPlusJSONResponse) VisitForgotPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetPasswordRequestObject struct {
+	Body *ResetPasswordJSONRequestBody
+}
+
+type ResetPasswordResponseObject interface {
+	VisitResetPasswordResponse(w http.ResponseWriter) error
+}
+
+type ResetPassword204Response struct {
+}
+
+func (response ResetPassword204Response) VisitResetPasswordResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ResetPassword400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ResetPassword400ApplicationProblemPlusJSONResponse) VisitResetPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetPassword403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ResetPassword403ApplicationProblemPlusJSONResponse) VisitResetPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetPassword422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ResetPassword422ApplicationProblemPlusJSONResponse) VisitResetPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResetPassworddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ResetPassworddefaultApplicationProblemPlusJSONResponse) VisitResetPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAuthTenantRequestObject struct {
+}
+
+type GetAuthTenantResponseObject interface {
+	VisitGetAuthTenantResponse(w http.ResponseWriter) error
+}
+
+type GetAuthTenant200JSONResponse AuthTenant
+
+func (response GetAuthTenant200JSONResponse) VisitGetAuthTenantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAuthTenant404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetAuthTenant404ApplicationProblemPlusJSONResponse) VisitGetAuthTenantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAuthTenantdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetAuthTenantdefaultApplicationProblemPlusJSONResponse) VisitGetAuthTenantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type GetHealthzRequestObject struct {
 }
@@ -349,6 +1832,36 @@ func (response GetHealthzdefaultApplicationProblemPlusJSONResponse) VisitGetHeal
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// EnableTwoFactor Aktifkan 2FA dengan kode pertama
+	// (POST /api/v1/auth/2fa/enable)
+	EnableTwoFactor(ctx context.Context, request EnableTwoFactorRequestObject) (EnableTwoFactorResponseObject, error)
+	// RegenerateRecoveryCodes Buat ulang kode pemulihan
+	// (POST /api/v1/auth/2fa/recovery-codes)
+	RegenerateRecoveryCodes(ctx context.Context, request RegenerateRecoveryCodesRequestObject) (RegenerateRecoveryCodesResponseObject, error)
+	// SetupTwoFactor Mulai aktivasi 2FA (QR dan kunci teks)
+	// (POST /api/v1/auth/2fa/setup)
+	SetupTwoFactor(ctx context.Context, request SetupTwoFactorRequestObject) (SetupTwoFactorResponseObject, error)
+	// VerifyTwoFactor Selesaikan login dengan kode 2FA
+	// (POST /api/v1/auth/2fa/verify)
+	VerifyTwoFactor(ctx context.Context, request VerifyTwoFactorRequestObject) (VerifyTwoFactorResponseObject, error)
+	// Login Masuk dengan email dan password
+	// (POST /api/v1/auth/login)
+	Login(ctx context.Context, request LoginRequestObject) (LoginResponseObject, error)
+	// Logout Keluar
+	// (POST /api/v1/auth/logout)
+	Logout(ctx context.Context, request LogoutRequestObject) (LogoutResponseObject, error)
+	// GetMe Pengguna yang sedang masuk
+	// (GET /api/v1/auth/me)
+	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// ForgotPassword Minta tautan atur ulang password
+	// (POST /api/v1/auth/password/forgot)
+	ForgotPassword(ctx context.Context, request ForgotPasswordRequestObject) (ForgotPasswordResponseObject, error)
+	// ResetPassword Atur password baru dari tautan
+	// (POST /api/v1/auth/password/reset)
+	ResetPassword(ctx context.Context, request ResetPasswordRequestObject) (ResetPasswordResponseObject, error)
+	// GetAuthTenant Perusahaan dari subdomain
+	// (GET /api/v1/auth/tenant)
+	GetAuthTenant(ctx context.Context, request GetAuthTenantRequestObject) (GetAuthTenantResponseObject, error)
 	// GetHealthz Liveness probe
 	// (GET /healthz)
 	GetHealthz(ctx context.Context, request GetHealthzRequestObject) (GetHealthzResponseObject, error)
@@ -396,6 +1909,288 @@ type strictHandler struct {
 	options     StrictHTTPServerOptions
 }
 
+// EnableTwoFactor operation middleware
+func (sh *strictHandler) EnableTwoFactor(w http.ResponseWriter, r *http.Request) {
+	var request EnableTwoFactorRequestObject
+
+	var body EnableTwoFactorJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.EnableTwoFactor(ctx, request.(EnableTwoFactorRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EnableTwoFactor")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EnableTwoFactorResponseObject); ok {
+		if err := validResponse.VisitEnableTwoFactorResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RegenerateRecoveryCodes operation middleware
+func (sh *strictHandler) RegenerateRecoveryCodes(w http.ResponseWriter, r *http.Request) {
+	var request RegenerateRecoveryCodesRequestObject
+
+	var body RegenerateRecoveryCodesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RegenerateRecoveryCodes(ctx, request.(RegenerateRecoveryCodesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RegenerateRecoveryCodes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RegenerateRecoveryCodesResponseObject); ok {
+		if err := validResponse.VisitRegenerateRecoveryCodesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetupTwoFactor operation middleware
+func (sh *strictHandler) SetupTwoFactor(w http.ResponseWriter, r *http.Request) {
+	var request SetupTwoFactorRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetupTwoFactor(ctx, request.(SetupTwoFactorRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetupTwoFactor")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetupTwoFactorResponseObject); ok {
+		if err := validResponse.VisitSetupTwoFactorResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// VerifyTwoFactor operation middleware
+func (sh *strictHandler) VerifyTwoFactor(w http.ResponseWriter, r *http.Request) {
+	var request VerifyTwoFactorRequestObject
+
+	var body VerifyTwoFactorJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.VerifyTwoFactor(ctx, request.(VerifyTwoFactorRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "VerifyTwoFactor")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(VerifyTwoFactorResponseObject); ok {
+		if err := validResponse.VisitVerifyTwoFactorResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// Login operation middleware
+func (sh *strictHandler) Login(w http.ResponseWriter, r *http.Request) {
+	var request LoginRequestObject
+
+	var body LoginJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.Login(ctx, request.(LoginRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "Login")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LoginResponseObject); ok {
+		if err := validResponse.VisitLoginResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// Logout operation middleware
+func (sh *strictHandler) Logout(w http.ResponseWriter, r *http.Request) {
+	var request LogoutRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.Logout(ctx, request.(LogoutRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "Logout")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LogoutResponseObject); ok {
+		if err := validResponse.VisitLogoutResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMe operation middleware
+func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
+	var request GetMeRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetMe(ctx, request.(GetMeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMe")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMeResponseObject); ok {
+		if err := validResponse.VisitGetMeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ForgotPassword operation middleware
+func (sh *strictHandler) ForgotPassword(w http.ResponseWriter, r *http.Request) {
+	var request ForgotPasswordRequestObject
+
+	var body ForgotPasswordJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ForgotPassword(ctx, request.(ForgotPasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ForgotPassword")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ForgotPasswordResponseObject); ok {
+		if err := validResponse.VisitForgotPasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResetPassword operation middleware
+func (sh *strictHandler) ResetPassword(w http.ResponseWriter, r *http.Request) {
+	var request ResetPasswordRequestObject
+
+	var body ResetPasswordJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ResetPassword(ctx, request.(ResetPasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResetPassword")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResetPasswordResponseObject); ok {
+		if err := validResponse.VisitResetPasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAuthTenant operation middleware
+func (sh *strictHandler) GetAuthTenant(w http.ResponseWriter, r *http.Request) {
+	var request GetAuthTenantRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAuthTenant(ctx, request.(GetAuthTenantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAuthTenant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAuthTenantResponseObject); ok {
+		if err := validResponse.VisitGetAuthTenantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetHealthz operation middleware
 func (sh *strictHandler) GetHealthz(w http.ResponseWriter, r *http.Request) {
 	var request GetHealthzRequestObject
@@ -425,44 +2220,111 @@ func (sh *strictHandler) GetHealthz(w http.ResponseWriter, r *http.Request) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"+hBiKQqn9AiaN1+dlMi1wpEnuX17+98DAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

@@ -24,6 +24,262 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/tenant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Perusahaan dari subdomain
+         * @description Nama perusahaan untuk halaman Masuk (A01), tanpa login. Tenant diambil
+         *     dari subdomain; subdomain tidak dikenal atau tenant nonaktif → 404
+         *     ("Perusahaan tidak ditemukan").
+         */
+        get: operations["getAuthTenant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Masuk dengan email dan password
+         * @description Membuat sesi baru dan memasang cookie `hris_session` serta `hris_csrf`
+         *     (terikat sesi). `next` menentukan langkah berikutnya:
+         *
+         *     - `done`: sesi penuh, lanjut ke app shell.
+         *     - `mfa_verify`: 2FA aktif; kirim kode ke `POST /auth/2fa/verify`.
+         *     - `mfa_setup`: peran admin (Super Admin, HR Admin, Payroll Admin)
+         *       tanpa 2FA aktif; wajib `POST /auth/2fa/setup` lalu
+         *       `POST /auth/2fa/enable` sebelum app shell.
+         *
+         *     Email atau password salah (termasuk email tidak terdaftar, akun
+         *     undangan yang belum mengatur password, dan akun nonaktif) → 401 dengan
+         *     pesan yang tidak menyebut mana yang salah. Lima kali gagal berturut-turut
+         *     mengunci akun 15 menit → 423; selama terkunci, login dengan password
+         *     benar pun 423. Akun terbuka otomatis setelah `locked_until` atau lewat
+         *     atur ulang password.
+         */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/2fa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Selesaikan login dengan kode 2FA
+         * @description Untuk sesi yang menunggu 2FA (`next` = `mfa_verify`). Isi tepat satu:
+         *     `code` (6 digit dari aplikasi authenticator) atau `recovery_code`
+         *     (salah satu dari 10 kode pemulihan; setiap kode hanya berlaku sekali,
+         *     tanda hubung dan huruf besar/kecil diabaikan). Keduanya atau tidak
+         *     satu pun → 422.
+         *
+         *     Kode salah → 422 dengan `errors[]` pada field yang dikirim (`code` atau
+         *     `recovery_code`, kode `invalid`) dan dihitung sebagai gagal login;
+         *     lima kali gagal berturut-turut mengunci akun 15 menit (423, sesi
+         *     menunggu ikut diakhiri). Berhasil → 204, token sesi diganti dan
+         *     cookie `hris_session` serta `hris_csrf` dipasang ulang.
+         */
+        post: operations["verifyTwoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/2fa/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mulai aktivasi 2FA (QR dan kunci teks)
+         * @description Membuat rahasia TOTP baru (belum aktif) dan mengembalikan QR serta
+         *     kunci teksnya. Dipakai oleh sesi yang menunggu `mfa_setup` atau sesi
+         *     penuh yang belum punya 2FA. Memanggil ulang mengganti rahasia yang
+         *     belum diaktifkan. 2FA sudah aktif → 409 (pakai
+         *     `POST /auth/2fa/recovery-codes` untuk kode pemulihan baru).
+         *     Sesi yang menunggu `mfa_verify` → 409.
+         */
+        post: operations["setupTwoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/2fa/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aktifkan 2FA dengan kode pertama
+         * @description Memverifikasi kode 6 digit dari rahasia hasil `POST /auth/2fa/setup`,
+         *     mengaktifkan 2FA, dan mengembalikan 10 kode pemulihan sekali pakai.
+         *     Kode ini hanya tampil sekali (server menyimpan hash-nya saja). Bila
+         *     sesi sedang menunggu `mfa_setup`, sesi menjadi penuh: token sesi
+         *     diganti dan cookie `hris_session` serta `hris_csrf` dipasang ulang.
+         *
+         *     Belum ada rahasia dari setup, atau 2FA sudah aktif → 409. Kode salah →
+         *     422 (`errors[]` field `code`, kode `invalid`).
+         */
+        post: operations["enableTwoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/2fa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Buat ulang kode pemulihan
+         * @description Butuh sesi penuh dan kode TOTP saat ini. Semua kode pemulihan lama
+         *     tidak berlaku lagi; 10 kode baru tampil sekali. 2FA belum aktif → 409.
+         *     Kode salah → 422 (`errors[]` field `code`, kode `invalid`).
+         */
+        post: operations["regenerateRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keluar
+         * @description Menghapus sesi di server dan mengosongkan cookie `hris_session`.
+         *     Selalu 204, juga bila sesi sudah berakhir atau tidak ada.
+         */
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pengguna yang sedang masuk
+         * @description Pengguna, peran, status atasan (diturunkan dari relasi atasan aktif,
+         *     bukan peran tersimpan), lingkup data, dan menu yang boleh tampil.
+         *     Tanpa sesi atau sesi berakhir → 401 `urn:hris:problem:unauthorized`;
+         *     sesi yang masih menunggu 2FA → 401 `urn:hris:problem:mfa-required`.
+         */
+        get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password/forgot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Minta tautan atur ulang password
+         * @description Bila email terdaftar dan aktif, server mengirim tautan
+         *     `{origin}/atur-ulang-password#token=...` yang berlaku 30 menit dan
+         *     sekali pakai. Respons selalu 202 tanpa body, terdaftar atau tidak,
+         *     agar tidak membocorkan keberadaan akun.
+         */
+        post: operations["forgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Atur password baru dari tautan
+         * @description Menerima token dari tautan atur ulang password (30 menit) atau dari
+         *     tautan undangan (`/undangan#token=...`, 7 hari). Password 12–128
+         *     karakter dan tidak sama dengan email (kode `same_as_email`). Berhasil →
+         *     204: token dipakai, kunci akun dibuka, semua sesi pengguna itu
+         *     diakhiri, dan akun undangan menjadi aktif. Pengguna lalu masuk lewat
+         *     `POST /auth/login`.
+         *
+         *     Token tidak dikenal, kedaluwarsa, atau sudah dipakai → 422 dengan
+         *     `errors[]` field `token`, kode `invalid_token` (tampilkan "Minta
+         *     tautan baru").
+         */
+        post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -73,6 +329,124 @@ export interface components {
             /** @description Error per field. Hanya ada pada error validasi. */
             errors?: components["schemas"]["FieldError"][];
         };
+        /** @description Problem 423 untuk akun terkunci; `type` = `urn:hris:problem:account-locked`. */
+        AccountLockedProblem: components["schemas"]["Problem"] & {
+            /**
+             * Format: date-time
+             * @description Waktu akun terbuka otomatis. Tampilkan jamnya di zona waktu pengguna.
+             */
+            locked_until: string;
+        };
+        AuthTenant: {
+            /** @example nusantara */
+            slug: string;
+            /** @description Nama perusahaan untuk ditampilkan di halaman Masuk. */
+            name: string;
+        };
+        LoginRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+            /**
+             * @description "Ingat saya": cookie sesi bertahan setelah browser ditutup. Batas sesi tetap sama.
+             * @default false
+             */
+            remember: boolean;
+        };
+        /**
+         * @description Langkah berikutnya setelah password benar: `done` (sesi penuh),
+         *     `mfa_verify` (masukkan kode 2FA), `mfa_setup` (wajib aktivasi 2FA).
+         * @enum {string}
+         */
+        AuthNext: "done" | "mfa_verify" | "mfa_setup";
+        LoginResult: {
+            next: components["schemas"]["AuthNext"];
+        };
+        /** @description Isi tepat satu dari `code` atau `recovery_code`. */
+        TwoFactorVerifyRequest: {
+            /** @description Kode 6 digit dari aplikasi authenticator. */
+            code?: string;
+            /** @description Kode pemulihan, mis. `k7m2q-9xw4d`. Tanda hubung, spasi, dan huruf besar/kecil diabaikan. */
+            recovery_code?: string;
+        };
+        TwoFactorCodeRequest: {
+            /** @description Kode 6 digit dari aplikasi authenticator. */
+            code: string;
+        };
+        TwoFactorSetup: {
+            /**
+             * @description Kunci teks base32 (tanpa padding) untuk dimasukkan manual ke aplikasi authenticator.
+             * @example JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+             */
+            secret: string;
+            /** @description URI `otpauth://totp/...` (SHA1, 6 digit, periode 30 detik) yang dikodekan di QR. */
+            otpauth_uri: string;
+            /** @description Gambar QR dari `otpauth_uri` sebagai data URI PNG (`data:image/png;base64,...`). */
+            qr_code: string;
+        };
+        RecoveryCodes: {
+            /** @description 10 kode pemulihan sekali pakai. Hanya tampil sekali. */
+            recovery_codes: string[];
+        };
+        /** @enum {string} */
+        RoleCode: "super_admin" | "hr_admin" | "payroll_admin" | "employee";
+        MeUser: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            /** @description Nama dari data karyawan; `null` bila pengguna belum tertaut ke karyawan. */
+            name: string | null;
+            /**
+             * Format: uuid
+             * @description Karyawan yang tertaut; `null` untuk Super Admin pertama sebelum ditautkan.
+             */
+            employee_id: string | null;
+            totp_enabled: boolean;
+        };
+        /**
+         * @description Lingkup data area kerja. `all` = semua data (Super Admin). Tanpa
+         *     `all` dan tanpa id = tanpa akses data area kerja ("Lingkup data belum
+         *     diatur"). Data diri sendiri dan tim langsung atasan tidak butuh scope.
+         */
+        MeScope: {
+            all: boolean;
+            entity_ids: string[];
+            branch_ids: string[];
+            department_ids: string[];
+        };
+        /**
+         * @description Menu sidebar. Grup `me` (Saya): `home`, `clock_in`, `my_attendance`,
+         *     `my_leave`, `my_payslips`, `my_profile`. Grup `work` (Area kerja):
+         *     `hr_dashboard`, `employees`, `organization`, `attendance_recap`,
+         *     `approvals`, `payroll`, `reports`, `settings`, `audit_log`.
+         * @enum {string}
+         */
+        MenuCode: "home" | "clock_in" | "my_attendance" | "my_leave" | "my_payslips" | "my_profile" | "hr_dashboard" | "employees" | "organization" | "attendance_recap" | "approvals" | "payroll" | "reports" | "settings" | "audit_log";
+        MenuItem: {
+            code: components["schemas"]["MenuCode"];
+            /** @enum {string} */
+            group: "me" | "work";
+        };
+        Me: {
+            user: components["schemas"]["MeUser"];
+            roles: components["schemas"]["RoleCode"][];
+            /** @description Benar bila pengguna menjadi atasan di jabatan aktif karyawan lain (bukan peran tersimpan). */
+            is_manager: boolean;
+            scope: components["schemas"]["MeScope"];
+            /** @description Menu yang boleh tampil, berurutan sesuai sidebar. */
+            menu: components["schemas"]["MenuItem"][];
+        };
+        PasswordForgotRequest: {
+            /** Format: email */
+            email: string;
+        };
+        PasswordResetRequest: {
+            /** @description Token dari fragment tautan (`#token=...`). */
+            token: string;
+            /** @description 12–128 karakter, tidak sama dengan email. */
+            password: string;
+        };
         FieldError: {
             /**
              * @description Lokasi field. Field body memakai path bertitik (`items.0.name`),
@@ -113,7 +487,32 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description Belum login atau sesi berakhir. */
+        /** @description Email atau password salah (`urn:hris:problem:invalid-credentials`). Pesan tidak menyebut mana yang salah. */
+        InvalidCredentials: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
+         * @description Akun terkunci 15 menit setelah 5 kali gagal berturut-turut
+         *     (`urn:hris:problem:account-locked`). Terbuka otomatis pada
+         *     `locked_until` atau lewat atur ulang password.
+         */
+        AccountLocked: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["AccountLockedProblem"];
+            };
+        };
+        /**
+         * @description Belum login atau sesi berakhir (`urn:hris:problem:unauthorized`), atau
+         *     sesi masih menunggu 2FA (`urn:hris:problem:mfa-required`).
+         */
         Unauthorized: {
             headers: {
                 [name: string]: unknown;
@@ -183,6 +582,266 @@ export interface operations {
                     "application/json": components["schemas"]["Health"];
                 };
             };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAuthTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tenant dari subdomain. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthTenant"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Password benar; sesi dibuat. Cookie `hris_session` dan `hris_csrf` dipasang. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["InvalidCredentials"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            423: components["responses"]["AccountLocked"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    verifyTwoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description 2FA berhasil; sesi penuh. Cookie sesi dan CSRF dipasang ulang. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            423: components["responses"]["AccountLocked"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setupTwoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rahasia TOTP baru, belum aktif sampai `POST /auth/2fa/enable`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorSetup"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    enableTwoFactor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description 2FA aktif. Tampilkan kode pemulihan sekali saja. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    regenerateRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Kode pemulihan baru. Tampilkan sekali saja. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sesi diakhiri; cookie sesi dihapus. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pengguna yang sedang masuk. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    forgotPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordForgotRequest"];
+            };
+        };
+        responses: {
+            /** @description Permintaan diterima. Tampilkan pesan yang sama apa pun hasilnya. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Password diperbarui; semua sesi pengguna diakhiri. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
             default: components["responses"]["Problem"];
         };
     };
