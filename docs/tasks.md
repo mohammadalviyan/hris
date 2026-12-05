@@ -31,7 +31,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 ### HRIS-003 Basis data multi-tenant dan audit
 - Bergantung pada: HRIS-001
 - Area: backend/migrations, backend/internal/platform, backend/internal/tenant, backend/internal/audit
-- Deskripsi: Migrasi `tenants` (tabel platform), `entities`, `users`, `user_recovery_codes`, `roles`, `user_roles`, `user_scopes`, `sessions`, `audit_logs`. Role DB `hris_owner` (migrasi, `hrisctl`) dan `hris_app` (non-owner, tanpa `BYPASSRLS`). RLS di semua tabel bisnis; middleware resolusi tenant dari subdomain (`{slug}.localhost` di dev) lalu set `app.tenant_id` dan `app.user_id` per transaksi. Helper enkripsi field (envelope, kunci lokal untuk dev; rancang agar kolom terenkripsi yang perlu unik bisa diberi blind index). CLI `hrisctl tenant create` (tenant, peran bawaan, Super Admin pertama + email undangan). Seed dev tenant `nusantara` lewat `hrisctl`.
+- Deskripsi: Migrasi `tenants` (tabel platform), `entities`, `users`, `user_recovery_codes`, `roles`, `user_roles`, `user_scopes`, `sessions`, `audit_logs`. Role DB `hris_owner` (migrasi, `hrisctl`) dan `hris_app` (non-owner, tanpa `BYPASSRLS`). RLS di semua tabel bisnis; middleware resolusi tenant dari subdomain (`{slug}.localhost` di dev) lalu set `app.tenant_id` dan `app.user_id` per transaksi. Helper enkripsi field (envelope, kunci lokal untuk dev; rancang agar kolom terenkripsi yang perlu unik bisa diberi blind index). Daftar kolom 🔒 di `03-data-model.md`, termasuk nominal payroll per karyawan; helper harus cukup cepat untuk dekripsi massal di worker (2.000 karyawan per run). CLI `hrisctl tenant create` (tenant, peran bawaan, Super Admin pertama + undangan; selama `EMAIL_ENABLED` nonaktif tautan undangan dicetak ke terminal). Seed dev tenant `nusantara` lewat `hrisctl`.
 - AC:
   - [ ] Test integrasi: sesi tenant A tidak bisa membaca/menulis baris tenant B di setiap tabel (invariant).
   - [ ] Audit log append-only (UPDATE/DELETE ditolak di level DB).
@@ -48,7 +48,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
   - [ ] Password 12–128 karakter, tidak sama dengan email, hash argon2id.
   - [ ] 5 gagal berturut-turut mengunci 15 menit; pesan menjelaskan cara membuka.
   - [ ] Sesi idle 8 jam, absolut 7 hari; "Ingat saya" hanya membuat cookie persisten.
-  - [ ] Reset password: tautan sekali pakai, berlaku 30 menit, respons sama untuk email terdaftar/tidak, berhasil reset mengakhiri sesi lain; email terkirim ke mailpit di dev.
+  - [ ] Reset password: tautan sekali pakai, berlaku 30 menit, respons sama untuk email terdaftar/tidak, berhasil reset mengakhiri sesi lain; email lewat `mailer.Sender` di belakang flag `EMAIL_ENABLED` (default nonaktif: tautan ditulis ke log di dev); diuji dengan fake mailer in-memory.
   - [ ] Halaman A01/A02 sesuai `docs/09-ui-spec.md` dan wireframe A01, termasuk state error dan loading. Komponen bersama belum ada (HRIS-006): pakai shadcn/ui + token `docs/design/tokens.json` langsung, lalu dirapikan ke komponen bersama di HRIS-006.
 
 ### HRIS-005 RBAC dan scope
@@ -87,8 +87,9 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - AC:
   - [ ] Validasi NIK/NPWP 16 digit, email unik, nomor karyawan unik per tenant.
   - [ ] Perubahan jabatan/gaji membuat baris effective-dated baru; riwayat bisa dibaca.
-  - [ ] Field sensitif ter-mask di response; reveal tercatat di audit; gaji hanya untuk peran payroll.
-  - [ ] Peringatan: kontrak PKWT berakhir ≤ 30 hari, total PKWT > 5 tahun, gaji di bawah upah minimum cabang.
+  - [ ] Field sensitif ter-mask di response; reveal tercatat di audit.
+  - [ ] Gaji hanya dibaca dan ditulis Super Admin dan Payroll Admin (HR Admin 403, test); `POST /employees` tidak menerima gaji; `GET /employees?salary_status=missing` untuk peran payroll.
+  - [ ] Peringatan: kontrak PKWT berakhir ≤ 30 hari, total PKWT > 5 tahun, gaji di bawah upah minimum cabang (di `POST /employees/{id}/salary`, simpan dengan alasan).
 
 ### HRIS-009 Daftar karyawan (K01)
 - Bergantung pada: HRIS-008
@@ -102,17 +103,18 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - Bergantung pada: HRIS-008
 - Area: frontend/src/features/employee
 - AC:
-  - [ ] Header + tab sesuai spesifikasi UI; tab Gaji hanya untuk peran payroll.
-  - [ ] Peringatan di header (kontrak, wajah belum terdaftar, data wajib belum lengkap).
+  - [ ] Header + tab sesuai spesifikasi UI; tab Gaji hanya untuk Super Admin dan Payroll Admin, keduanya bisa menambah gaji baru (effective-dated) dengan peringatan UMK.
+  - [ ] Peringatan di header (kontrak, wajah belum terdaftar, data wajib belum lengkap, gaji belum diatur untuk peran payroll).
   - [ ] Tab riwayat menampilkan perubahan dari audit log.
 
 ### HRIS-011 Form tambah/ubah karyawan (K03)
 - Bergantung pada: HRIS-008
 - Area: frontend/src/features/employee
 - AC:
-  - [ ] 4 langkah, bisa simpan draf, keluar tanpa simpan menawarkan simpan draf.
+  - [ ] Super Admin 4 langkah, HR Admin 3 langkah (langkah Gaji tidak dirender); bisa simpan draf, keluar tanpa simpan menawarkan simpan draf.
+  - [ ] Karyawan yang disimpan HR Admin berstatus "Gaji belum diatur" dan pesan setelah simpan menyebut gaji diisi Payroll Admin.
   - [ ] Error per field saat blur + ringkasan saat simpan; tombol simpan tidak disabled.
-  - [ ] Gaji di bawah upah minimum → peringatan, tetap bisa disimpan dengan alasan.
+  - [ ] Langkah 4: gaji di bawah upah minimum → peringatan, tetap bisa disimpan dengan alasan.
 
 ### HRIS-012 Impor karyawan CSV (K04)
 - Bergantung pada: HRIS-008
@@ -156,6 +158,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
   - [ ] Idempotency-Key mencegah catatan ganda saat request diulang (invariant: satu clock-in per karyawan per hari kerja walau request paralel).
   - [ ] Menyimpan akurasi GPS, IP, user agent, jarak; akurasi > 100 m ditandai.
   - [ ] Status terlambat dihitung dengan zona waktu cabang.
+  - [ ] Status dan flag sesuai `03-data-model.md#kehadiran`: clock-in di luar geofence yang disetujui → flag `outside_geofence_approved` (status tetap `present`/`late`); absen manual → `is_manual`.
 
 ### HRIS-017 Layar clock-in (T01) dan kartu kehadiran di beranda
 - Bergantung pada: HRIS-016
@@ -169,7 +172,8 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - Bergantung pada: HRIS-016, HRIS-020
 - Area: backend/internal/attendance, frontend/src/features/attendance
 - AC:
-  - [ ] Tabel karyawan × hari dengan kode + teks (H/T/C/S/A/L), total per baris, filter anomali, ekspor.
+  - [ ] Tabel karyawan × hari dengan kode + teks (H/T/C/S/D/A/L) dan penanda flag, total per kode per baris, filter anomali (terlambat, tidak clock-out, di luar lokasi, alpa), ekspor.
+  - [ ] Job harian (River) setelah akhir hari kerja per zona waktu cabang membuat baris `absent` dan menandai `missing_clock_out`; idempoten (invariant: dijalankan dua kali tidak membuat baris ganda); status dihitung ulang saat pengajuan cuti/sakit/dinas luar disetujui atau dibatalkan dan saat koreksi disetujui.
   - [ ] Klik sel membuka panel detail (jam, foto verifikasi, peta, catatan).
   - [ ] Karyawan melihat riwayat bulanan dan mengajukan koreksi (approval atasan).
 
@@ -179,7 +183,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - Bergantung pada: HRIS-014
 - Area: backend/internal/leave, frontend/src/features/settings
 - AC:
-  - [ ] Seed jenis cuti default (lihat 06-modules, durasi ⚠ diverifikasi), dapat diubah tenant.
+  - [ ] Seed jenis cuti default (lihat 06-modules, durasi ⚠ diverifikasi), dapat diubah tenant; setiap jenis punya `category` (`leave`/`sick`/`business_trip`), termasuk Sakit dan Dinas luar (tanpa kuota).
   - [ ] Saldo via ledger; job akrual (River) tahunan/bulanan dan carry-over; job idempoten (invariant: dijalankan dua kali tidak menggandakan saldo).
   - [ ] Penyesuaian saldo manual oleh HR tercatat audit.
 
@@ -189,6 +193,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - AC:
   - [ ] Mendukung subjek: cuti, lembur, koreksi absen, perubahan data, absen manual.
   - [ ] Langkah berjenjang per jenis (default atasan langsung; opsional HR); atasan tidak ada → HR.
+  - [ ] Langkah HR memakai pool: HR Admin yang scope-nya mencakup pekerjaan aktif pemohon; pool kosong → Super Admin; pemohon dikecualikan dari pool untuk pengajuannya sendiri; `decided_by_employee_id` tercatat; notifikasi ke semua anggota pool.
   - [ ] Keputusan ganda pada langkah yang sama ditolak (invariant: dua approver menekan setujui/tolak bersamaan menghasilkan satu keputusan).
   - [ ] Tolak wajib alasan; notifikasi ke pemohon.
 
@@ -207,6 +212,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - AC:
   - [ ] Tab Menunggu/Disetujui/Ditolak, filter jenis, pilih banyak → setujui sekaligus.
   - [ ] Panel detail: saldo pemohon, siapa lagi cuti di tanggal itu, riwayat langkah.
+  - [ ] Tahap HR tampil untuk semua HR Admin dalam lingkup; keputusan yang kalah cepat ditampilkan "Sudah diputuskan oleh {nama}".
   - [ ] Kalender tim bulanan dengan cuti dan libur.
 
 ## M4 — Payroll
@@ -216,7 +222,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - Area: backend/internal/payroll/rules, migrations
 - AC:
   - [ ] Tabel `rule_*` sesuai 03-data-model dengan `effective_from`; resolver "aturan yang berlaku pada tanggal X".
-  - [ ] Seed TER A/B/C (lampiran PP 58/2023), PTKP, tarif Pasal 17, BPJS, pengali lembur, upah minimum contoh — setiap seed mencantumkan sumber; angka ⚠ ditandai belum terverifikasi.
+  - [ ] Seed TER A/B/C (lampiran PP 58/2023), PTKP, tarif Pasal 17, BPJS, pengali lembur, upah minimum contoh, `rule_rounding` (default `half_up` rupiah penuh, PKP `floor` ribuan) — setiap seed mencantumkan sumber; angka ⚠ ditandai belum terverifikasi.
   - [ ] Tidak ada tarif regulasi yang di-hardcode di kode (dicek di review).
 
 ### HRIS-024 Mesin hitung payroll (pure) + golden test
@@ -225,6 +231,8 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - AC:
   - [ ] `engine.Calculate(input, rules) (result, trace)` tanpa akses DB/waktu sistem.
   - [ ] Mengimplementasikan urutan hitung, prorata, lembur, BPJS, PPh 21 TER, rekonsiliasi Desember/masa terakhir, THR sesuai `05-payroll-rules.md`.
+  - [ ] Pembulatan per komponen dibaca dari `rule_rounding` dan tercatat di trace.
+  - [ ] PPh 21 kumulatif atas run terkunci di periode yang sama (input `prior_locked_runs`).
   - [ ] Semua kasus di `testdata/golden` lulus; kasus minimum di 05-payroll-rules tersedia (expected boleh ditandai `pending_verification` sampai dicek konsultan).
   - [ ] Tidak ada float di seluruh paket.
 
@@ -239,7 +247,10 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - Bergantung pada: HRIS-024, HRIS-025, HRIS-018, HRIS-021
 - Area: backend/internal/payroll
 - AC:
-  - [ ] Buat run (entitas, periode, jenis, cut-off); hitung via job River; simpan item, baris, trace, peringatan, `rule_snapshot`.
+  - [ ] Buat run (entitas, periode, jenis, cut-off); hitung via job River; simpan item, baris, trace, peringatan, `rule_snapshot`, total per run.
+  - [ ] Keunikan: satu `regular` per entitas per periode, satu `thr` per hari raya, `supplementary` bernomor urut dengan `corrects_run_id` (partial unique index; duplikat → 409).
+  - [ ] Nominal item, baris, dan `calc_trace` tersimpan terenkripsi; total per run plaintext; karyawan aktif tanpa gaji menjadi peringatan dan tidak dihitung.
+  - [ ] Lock ditolak (409 `run_stale`) bila `based_on_locked_run_ids` berbeda dengan run terkunci di periode itu saat lock.
   - [ ] Transisi status hanya sesuai alur; hitung ulang hanya di draft/review.
   - [ ] Lock butuh konfirmasi periode; setelah locked tidak ada perubahan (invariant: tidak ada tulis ke item run locked, termasuk dari job hitung yang terlambat).
   - [ ] Run `supplementary` untuk koreksi; run `thr`.
@@ -248,7 +259,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - Bergantung pada: HRIS-026
 - Area: frontend/src/features/payroll
 - AC:
-  - [ ] P01 daftar run + buat run.
+  - [ ] P01 daftar run (kolom jenis) + buat run (THR pilih hari raya, susulan pilih run yang dikoreksi).
   - [ ] P02 stepper status, ringkasan + selisih vs bulan lalu, peringatan yang bisa diklik ke baris, tabel karyawan, dialog kunci yang menyebut dampak.
   - [ ] P03 menampilkan calc trace per langkah dengan aturan & versi yang dipakai.
 
@@ -256,7 +267,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - Bergantung pada: HRIS-026
 - Area: backend/internal/payroll, frontend/src/features/payslip
 - AC:
-  - [ ] Publish menghasilkan PDF per karyawan (job) dan email notifikasi.
+  - [ ] Publish menghasilkan PDF per karyawan (job, enkripsi server-side di storage) dan notifikasi di aplikasi; email notifikasi (tautan saja, tanpa nominal dan lampiran) hanya bila `EMAIL_ENABLED` aktif.
   - [ ] P04: daftar bulan, slip terpilih, nominal tersembunyi default, unduh PDF; 375 px.
   - [ ] Karyawan hanya bisa mengakses slipnya sendiri (test).
 
@@ -265,7 +276,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - Area: backend/internal/payroll, backend/internal/report
 - AC:
   - [ ] 1721-A1 per karyawan per tahun (dan saat keluar) sebagai PDF.
-  - [ ] Laporan PPh 21 bulanan dan iuran BPJS per program, ekspor xlsx.
+  - [ ] Laporan PPh 21 bulanan dan iuran BPJS per program, ekspor xlsx; agregasi nominal per karyawan dihitung di worker setelah dekripsi.
 
 ## M5 — Dashboard, laporan, admin, hardening
 
@@ -273,7 +284,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - Bergantung pada: HRIS-018, HRIS-022, HRIS-028
 - Area: backend/internal/report, frontend/src/features/home
 - AC:
-  - [ ] Kartu angka kehadiran hari ini yang bisa diklik ke T03 terfilter; daftar perlu tindakan.
+  - [ ] Kartu angka kehadiran hari ini yang bisa diklik ke T03 terfilter; daftar perlu tindakan (termasuk gaji belum diatur untuk peran payroll).
   - [ ] Tenant baru → checklist setup.
   - [ ] Beranda karyawan: kehadiran, saldo cuti, slip terakhir, pengajuan; versi atasan.
 
@@ -288,7 +299,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - Bergantung pada: HRIS-005, HRIS-007
 - Area: backend/internal/tenant, backend/internal/audit, frontend/src/features/settings
 - AC:
-  - [ ] Undang pengguna via email, tetapkan peran dan scope, nonaktifkan pengguna.
+  - [ ] Undang pengguna via email (di belakang `EMAIL_ENABLED`; nonaktif → tautan ke log di dev), tetapkan peran dan scope, nonaktifkan pengguna.
   - [ ] Log audit dengan filter pelaku, jenis, rentang tanggal; tampil before/after.
 
 ### HRIS-033 Hardening sebelum Gate 1
@@ -299,4 +310,6 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
   - [ ] Payroll 2.000 karyawan sintetis selesai dalam batas yang ditetapkan; clock-in 500 request serentak tanpa error.
   - [ ] e2e Playwright untuk alur clock-in, cuti→approval, payroll run→slip, dengan axe tanpa temuan serious/critical.
   - [ ] Deploy ke region Jakarta, backup harian teruji restore.
+  - [ ] Test bahwa log dan isi email tidak memuat NIK, NPWP, rekening, atau nominal gaji.
+  - [ ] Bila provider email sudah dipilih (08 #16): `EMAIL_ENABLED` aktif di produksi dan test integrasi pengiriman lulus. Bila belum, tercatat sebagai syarat sebelum pelanggan memakai undangan dan reset password. Backend OpenTelemetry tidak wajib untuk Gate 1.
   - [ ] Golden test diverifikasi konsultan (tidak ada `pending_verification`).

@@ -32,12 +32,12 @@ REST JSON di `/api/v1`. Kontrak lengkap ditulis di `backend/api/openapi.yaml` (s
 - `GET /org-chart`
 
 ### Karyawan
-- `GET /employees` (filter: q, entity, branch, department, contract_type, status) · `POST /employees`
+- `GET /employees` (filter: q, entity, branch, department, contract_type, status; `salary_status=missing` hanya untuk Super Admin dan Payroll Admin) · `POST /employees` (tanpa gaji; gaji lewat `/employees/{id}/salary`)
 - `GET/PATCH /employees/{id}`
 - `GET/POST /employees/{id}/jobs` · `GET/POST /employees/{id}/contracts`
 - `GET/PUT /employees/{id}/family` · `GET/PUT /employees/{id}/tax-profile` · `GET/PUT /employees/{id}/bpjs`
 - `GET/POST /employees/{id}/bank-accounts` · `GET/POST /employees/{id}/documents` (upload via presigned URL)
-- `GET/POST /employees/{id}/salary` (hanya peran payroll)
+- `GET/POST /employees/{id}/salary` (hanya Super Admin dan Payroll Admin, baca dan tulis; HR Admin 403). Response menyertakan peringatan bila gaji pokok di bawah upah minimum cabang; simpan tetap boleh dengan `below_min_wage_reason`
 - `POST /employees/{id}/reveal` (body: field) — tercatat audit
 - `POST /employees/imports` (CSV) · `GET /employees/imports/{id}` (hasil validasi per baris) · `POST /employees/imports/{id}/commit`
 - `GET /me/profile` · `POST /me/profile/change-requests`
@@ -47,21 +47,21 @@ REST JSON di `/api/v1`. Kontrak lengkap ditulis di `backend/api/openapi.yaml` (s
 - `POST /me/consents` · `POST /me/face-enrollments` (multipart 3 foto) · `GET /me/face-enrollments/status`
 - `POST /me/attendance/clock-in` · `POST /me/attendance/clock-out` (body: foto, lat, lng, accuracy, reason opsional) → hasil verifikasi wajah, jarak ke cabang, status
 - `GET /me/attendance?month=2026-12` · `POST /me/attendance/corrections`
-- `GET /attendance/summary` (rekap per karyawan per hari, filter anomali) · `GET /attendance/records/{id}`
+- `GET /attendance/summary` (rekap per karyawan per hari; `status` per sel: `present`/`late`/`leave`/`sick`/`business_trip`/`absent`/`holiday`/`day_off`, plus flag `outside_geofence_approved`, `missing_clock_out`, `is_manual`; filter `anomaly=late|missing_clock_out|outside_geofence|absent`) · `GET /attendance/records/{id}`
 
 ### Cuti, lembur, approval
-- `GET/POST /leave-types` · `GET /me/leave-balances` · `GET /employees/{id}/leave-balances` · `POST /leave-balances/adjustments`
+- `GET/POST /leave-types` (`category`: `leave`/`sick`/`business_trip`) · `GET /me/leave-balances` · `GET /employees/{id}/leave-balances` · `POST /leave-balances/adjustments`
 - `POST /me/leave-requests` · `GET /me/leave-requests` · `POST /me/leave-requests/{id}/cancel`
 - `POST /leave-requests/preview` (hitung hari kerja, saldo setelahnya, bentrok tim)
 - `POST /me/overtime-requests` · `GET /me/overtime-requests`
-- `GET /approvals?status=pending&type=` · `POST /approvals/{id}/approve` · `POST /approvals/{id}/reject` (alasan wajib) · `POST /approvals/bulk-approve`
+- `GET /approvals?status=pending&type=` (pengajuan yang langkah aktifnya milik pengguna: sebagai atasan, atau sebagai anggota pool HR sesuai scope; item yang sudah diputuskan anggota pool lain tidak lagi `pending`) · `POST /approvals/{id}/approve` · `POST /approvals/{id}/reject` (alasan wajib) · `POST /approvals/bulk-approve`
 - `GET /team-calendar?from=&to=`
 
 ### Payroll
 - `GET/POST /salary-components` · `PATCH /salary-components/{id}`
-- `GET /payroll-runs` · `POST /payroll-runs` (entity, period, kind, cutoff)
+- `GET /payroll-runs` (termasuk total per run dari kolom plaintext) · `POST /payroll-runs` (entity, period, kind, cutoff; `thr_holiday` wajib untuk `thr`, `corrects_run_id` wajib untuk `supplementary`; duplikat `regular` atau `thr` → 409)
 - `GET /payroll-runs/{id}` (ringkasan, peringatan) · `GET /payroll-runs/{id}/items` · `GET /payroll-runs/{id}/items/{itemId}` (calc_trace)
-- `POST /payroll-runs/{id}/calculate` (job) · `POST /payroll-runs/{id}/submit-review` · `POST /payroll-runs/{id}/approve` · `POST /payroll-runs/{id}/lock` (body: konfirmasi periode) · `POST /payroll-runs/{id}/publish-payslips`
+- `POST /payroll-runs/{id}/calculate` (job) · `POST /payroll-runs/{id}/submit-review` · `POST /payroll-runs/{id}/approve` · `POST /payroll-runs/{id}/lock` (body: konfirmasi periode; 409 `run_stale` bila sejak run dihitung ada run lain di entitas dan periode yang sama yang dikunci, run harus dihitung ulang) · `POST /payroll-runs/{id}/publish-payslips`
 - `GET /me/payslips` · `GET /me/payslips/{id}` · `GET /me/payslips/{id}/pdf`
 - `GET /me/tax-slips` · `POST /tax-slips/generate?year=`
 

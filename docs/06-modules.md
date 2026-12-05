@@ -18,7 +18,7 @@ Setiap modul: tujuan, aturan bisnis, dan acceptance criteria (AC) tingkat modul.
 
 Aturan:
 - Menu tanpa akses disembunyikan; endpoint tetap menolak dengan 403.
-- Nominal gaji hanya untuk Super Admin dan Payroll Admin.
+- Nominal gaji hanya untuk Super Admin dan Payroll Admin, termasuk mengisinya. HR Admin membuat karyawan tanpa gaji; Payroll Admin mengisi gaji lewat tab Gaji di detail karyawan walau menu Karyawan baginya hanya Lihat.
 - Semua data area kerja dibatasi `user_scopes`. Tanpa scope = tanpa akses data area kerja (menu tetap mengikuti peran, isinya kosong dengan pesan "Lingkup data belum diatur"). Super Admin selalu semua data.
 - Atasan bukan peran yang ditetapkan: siapa pun yang menjadi `manager_employee_id` di `employee_jobs` aktif otomatis mendapat menu Atasan untuk tim langsungnya, tanpa perlu scope.
 - Menu Saya (data diri sendiri) selalu tersedia untuk pengguna yang tertaut ke data karyawan.
@@ -45,6 +45,7 @@ Aturan:
 - Nomor karyawan unik per tenant (bisa auto-generate dengan pola).
 - Validasi: NIK 16 digit, NPWP 16 digit (NIK sebagai NPWP diperbolehkan), email unik.
 - Perubahan jabatan/cabang/atasan/gaji disimpan sebagai riwayat effective-dated.
+- Karyawan baru tanpa gaji berstatus "Gaji belum diatur": tampil di daftar perlu tindakan peran payroll dan sebagai peringatan payroll run. Peringatan gaji di bawah upah minimum cabang muncul di form gaji; tetap bisa disimpan dengan alasan.
 - Kontrak PKWT: peringatan 30 hari sebelum berakhir; PKWT total maksimal 5 tahun termasuk perpanjangan (peringatan bila dilampaui).
 - Karyawan nonaktif tetap tersimpan (tidak dihapus) demi payroll dan pajak.
 - Karyawan dapat mengajukan perubahan data pribadi; HR menyetujui.
@@ -57,26 +58,30 @@ Aturan:
 - Gagal wajah 3 kali → karyawan bisa mengajukan absen manual (approval atasan).
 - Di luar geofence → ditolak, atau diterima sebagai `outside` dengan alasan bila kebijakan cabang mengizinkan (approval atasan).
 - Simpan akurasi GPS, IP, user agent; tandai akurasi > 100 m sebagai mencurigakan.
-- Status harian: hadir, terlambat (melebihi toleransi), alpa, cuti, sakit, libur, dinas luar.
+- Status harian (satu per hari): hadir, terlambat (melebihi toleransi), cuti, sakit, dinas luar, alpa, libur, hari istirahat. Sakit dan dinas luar diajukan lewat jenis cuti berkategori `sick`/`business_trip`. Flag tambahan yang bisa muncul bersama status mana pun: di luar lokasi (disetujui), tidak clock-out, absen manual. Enum dan kode T03: [03-data-model.md](03-data-model.md#kehadiran).
+- Job harian setelah akhir hari kerja (zona waktu cabang) menandai alpa dan tidak clock-out; idempoten.
 - Waktu dicatat UTC; ditampilkan dalam zona waktu cabang.
 
 ## Cuti & lembur
 
-- Jenis cuti default (dapat diubah tenant): tahunan 12 hari setelah 12 bulan kerja, sakit (lampiran surat dokter > 1 hari), melahirkan, keguguran, haid, menikah, menikahkan anak, khitanan/baptis anak, istri melahirkan/keguguran, duka keluarga, ibadah. ⚠ Durasi per jenis mengikuti UU Ketenagakerjaan/Cipta Kerja — verifikasi sebelum seed.
+- Setiap jenis cuti punya kategori: `leave` (cuti), `sick` (sakit), atau `business_trip` (dinas luar, tanpa kuota). Kategori menentukan status kehadiran.
+- Jenis cuti default (dapat diubah tenant): dinas luar, tahunan 12 hari setelah 12 bulan kerja, sakit (lampiran surat dokter > 1 hari), melahirkan, keguguran, haid, menikah, menikahkan anak, khitanan/baptis anak, istri melahirkan/keguguran, duka keluarga, ibadah. ⚠ Durasi per jenis mengikuti UU Ketenagakerjaan/Cipta Kerja — verifikasi sebelum seed.
 - Hari cuti dihitung hari kerja (tidak termasuk akhir pekan dan libur nasional/cuti bersama).
 - Cuti bersama dapat dikonfigurasi memotong saldo cuti tahunan.
 - Saldo dikelola lewat ledger (setiap perubahan tercatat); saldo tidak boleh negatif kecuali kebijakan mengizinkan.
 - Approval berjenjang: default 1 tingkat (atasan langsung); bisa 2 tingkat (atasan → HR) per jenis.
+- Tingkat HR: semua HR Admin yang lingkupnya mencakup pemohon bisa memutuskan; keputusan pertama berlaku dan tercatat siapa yang memutuskan. Tidak ada HR Admin dalam lingkup → Super Admin. Pemohon tidak bisa menyetujui pengajuannya sendiri. Pemohon tanpa atasan aktif → langsung ke tingkat HR.
 - Pembatalan: sebelum disetujui bebas; sesudah disetujui butuh approval, saldo dikembalikan.
 - Lembur diajukan per hari dengan jam mulai–selesai; hanya lembur disetujui yang masuk payroll (sesuai cut-off).
 
 ## Payroll
 
-- Satu run per entitas per periode per jenis (`regular`, `supplementary`, `thr`).
+- Per entitas per periode: satu run `regular`; run `supplementary` boleh beberapa (bernomor urut, menunjuk run terkunci yang dikoreksi); satu run `thr` per hari raya.
+- PPh 21 dihitung kumulatif atas semua run terkunci di periode yang sama ([05-payroll-rules.md](05-payroll-rules.md#beberapa-run-dalam-satu-periode--konfirmasi-konsultan)). Kunci ditolak bila ada run lain di periode itu yang dikunci setelah run ini dihitung.
 - Status: draft → calculating → review → approved → locked → published. Hanya Payroll Admin/Super Admin.
 - Hitung ulang hanya saat draft/review. Setelah locked, tidak ada perubahan; koreksi lewat run `supplementary`.
 - Kunci butuh konfirmasi mengetik periode; tercatat audit.
-- Publish menghasilkan PDF slip dan notifikasi email ke karyawan.
+- Publish menghasilkan PDF slip dan notifikasi di aplikasi; email ke karyawan hanya bila `EMAIL_ENABLED` aktif, berisi tautan ke aplikasi tanpa nominal dan tanpa lampiran.
 - Aturan hitung: [05-payroll-rules.md](05-payroll-rules.md). Run menyimpan `rule_snapshot` agar dapat diaudit.
 - 1721-A1 dihasilkan per tahun pajak (atau saat karyawan keluar).
 
@@ -100,3 +105,7 @@ Aturan:
 - Desktop-first 1280 px; 1024 px baik; 375 px wajib untuk D02, T01, C02, P04.
 - WCAG 2.2 AA: navigasi keyboard, fokus terlihat, tidak bergantung warna saja; uji axe di e2e tanpa temuan serious/critical.
 - Bahasa Indonesia, format Rupiah `Rp12.500.000`, tanggal `4 Des 2026`, jam 24 jam.
+- Email (semua jenis) tidak memuat data sensitif: tanpa nominal gaji, NIK, NPWP, rekening, atau lampiran slip. Pengiriman lewat interface `mailer.Sender`.
+- Email di belakang flag konfigurasi `EMAIL_ENABLED` (env), default `false` sampai ada provider. Saat nonaktif: adapter `log` tidak mengirim apa pun; di `development` penerima, subjek, dan tautan (undangan, reset password) ditulis ke log server, di lingkungan lain hanya dicatat bahwa email dilewati, tanpa isi. `hrisctl tenant create` mencetak tautan undangan Super Admin pertama ke terminal. Unit test memakai fake mailer in-memory; test integrasi ke provider ditunda sampai provider dipilih.
+- OpenTelemetry di belakang flag `OTEL_ENABLED`, default `false`: tanpa exporter dan tanpa collector atau backend di docker compose. Log `slog` JSON ke stdout tetap aktif. Instrumentasi boleh dipasang sejak awal selama tidak membutuhkan layanan tambahan saat flag nonaktif.
+- Log dan telemetri tidak memuat PII: hanya id (`tenant_id`, `user_id`, `employee_id`, id entitas lain). Layanan telemetri atau email yang menyimpan data di luar Indonesia tidak dipakai.

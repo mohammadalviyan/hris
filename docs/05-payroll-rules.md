@@ -11,9 +11,15 @@
 5. **BPJS** karyawan dan perusahaan.
 6. **PPh 21**: TER (Jan–Nov) atau perhitungan tahunan (Desember / bulan terakhir bekerja).
 7. **Neto** = penerimaan − potongan − BPJS karyawan − PPh 21.
-8. Simpan `calc_trace` (setiap langkah, input, aturan & versi aturan yang dipakai) agar setiap angka bisa ditelusuri di layar P03.
+8. Simpan `calc_trace` (setiap langkah, input, aturan & versi aturan yang dipakai, termasuk mode pembulatan) agar setiap angka bisa ditelusuri di layar P03. `calc_trace` dan nominal per karyawan disimpan terenkripsi (lihat [03-data-model.md](03-data-model.md#payroll)).
 
-Pembulatan: semua nilai antara dihitung presisi penuh (decimal), dibulatkan ke rupiah penuh hanya pada hasil per komponen dan hasil akhir. PKP tahunan dibulatkan ke bawah ke ribuan.
+Karyawan aktif tanpa data gaji yang berlaku tidak dihitung dan muncul sebagai peringatan.
+
+## Pembulatan ⚠ nilai per komponen menunggu konsultan
+
+- Semua nilai antara dihitung presisi penuh (decimal). Pembulatan hanya pada hasil per komponen dan hasil akhir.
+- Mode dan satuan pembulatan per komponen dibaca dari tabel platform `rule_rounding` (bertanggal, masuk `rule_snapshot`), tidak di-hardcode di engine.
+- Seed awal: `half_up` ke rupiah penuh untuk prorata, lembur, BPJS per program, PPh 21 bulanan, PPh 21 setahun, THR, dan neto; PKP setahun `floor` ke ribuan. Seed ditandai belum terverifikasi sampai dicek konsultan (pertanyaan #15 dan #4).
 
 ## Prorata
 
@@ -86,6 +92,16 @@ PTKP (seed `rule_ptkp`): diri sendiri Rp54.000.000; tambahan kawin Rp4.500.000; 
 
 Karyawan masuk/keluar di tengah tahun: masa terakhir dihitung setahun atas bulan yang bekerja (aturan disetahunkan atau tidak ⚠ konfirmasi).
 
+### Beberapa run dalam satu periode ⚠ konfirmasi konsultan
+
+Satu periode (masa pajak) bisa berisi run `regular`, beberapa `supplementary`, dan `thr` per hari raya (lihat [03-data-model.md](03-data-model.md#payroll)). PPh 21 dihitung kumulatif per karyawan per periode:
+
+1. Bruto periode = bruto run ini + bruto run lain di entitas dan periode yang sama yang sudah dikunci.
+2. PPh periode = TER_bulanan(kategori, bruto periode) × bruto periode (Jan–Nov), atau perhitungan setahun (Desember / masa terakhir).
+3. PPh run ini = PPh periode − PPh yang sudah dipotong di run terkunci tersebut.
+
+Run mencatat run terkunci yang dipakainya di `based_on_locked_run_ids`. Bila saat lock daftar itu berbeda dengan run terkunci yang ada, lock ditolak dan run harus dihitung ulang. Perhitungan setahun memakai seluruh run terkunci tahun itu. Run `supplementary` yang mengoreksi periode lalu dibayar dan dipajaki di periode run itu sendiri ⚠.
+
 ### Pegawai tidak tetap (bukan MVP)
 
 TER harian: 0% untuk rata-rata bruto harian s/d Rp450.000; 0,5% untuk > Rp450.000 s/d Rp2.500.000; di atas itu memakai ketentuan lain ⚠.
@@ -105,6 +121,7 @@ TER harian: 0% untuk rata-rata bruto harian s/d Rp450.000; 0,5% untuk > Rp450.00
 ## Peringatan payroll run (ditampilkan di P02)
 
 - Karyawan tanpa rekening utama, tanpa NPWP/NIK valid, atau tanpa status PTKP.
+- Karyawan aktif tanpa data gaji (tidak ikut dihitung).
 - Gaji pokok di bawah upah minimum cabang.
 - Neto naik/turun > 20% dibanding bulan lalu.
 - Karyawan baru/keluar (prorata) dan perubahan gaji di tengah periode.
@@ -127,6 +144,7 @@ earnings:
   - { code: BASE, amount: 10000000, fixed: true }
   - { code: ALW_TRANSPORT, amount: 1000000, fixed: true }
 overtime: []
+prior_locked_runs: []   # run terkunci lain di periode yang sama: { kind, gross, pph21 }
 expected:            # diisi dari perhitungan konsultan, bukan dari output kode
   bpjs_employee: { kes: 0, jht: 0, jp: 0 }
   bpjs_employer: { kes: 0, jht: 0, jkk: 0, jkm: 0, jp: 0 }
@@ -135,4 +153,4 @@ expected:            # diisi dari perhitungan konsultan, bukan dari output kode
 source: "konsultan X, tanggal"   # wajib diisi
 ```
 
-Kasus minimum sebelum Gate 1: TK/0, K/1, K/3; gaji di atas batas upah BPJS Kesehatan dan JP; karyawan masuk tengah bulan; keluar bulan Juni (masa terakhir); lembur hari kerja dan hari libur pola 5 hari; THR masa kerja 7 bulan; Desember dengan rekonsiliasi.
+Kasus minimum sebelum Gate 1: TK/0, K/1, K/3; gaji di atas batas upah BPJS Kesehatan dan JP; karyawan masuk tengah bulan; keluar bulan Juni (masa terakhir); lembur hari kerja dan hari libur pola 5 hari; THR masa kerja 7 bulan; THR dan gaji regular di periode yang sama; run susulan setelah run regular dikunci; Desember dengan rekonsiliasi.
