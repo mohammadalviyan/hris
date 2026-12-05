@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -8,6 +9,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/mohammadalviyan/hris/backend/internal/httpapi"
+	"github.com/mohammadalviyan/hris/backend/internal/tenant"
 )
 
 // newRouter builds the HTTP handler: global middleware, the /api/ chain,
@@ -22,7 +24,11 @@ import (
 // validation:
 //
 //	tenant resolution → (session, HRIS-004) → CSRF
-func newRouter(log *slog.Logger) (http.Handler, error) {
+//
+// Tenant resolution reads the Host header against baseDomain (the hostname
+// of TENANT_BASE_URL, "localhost" in development) and answers 404 for an
+// unknown subdomain before any other /api/ work. /healthz needs no tenant.
+func newRouter(log *slog.Logger, tenants tenant.Lookup, baseDomain string) (http.Handler, error) {
 	ew := httpapi.NewErrorWriter(log)
 
 	spec, err := httpapi.GetSpec()
@@ -43,7 +49,10 @@ func newRouter(log *slog.Logger) (http.Handler, error) {
 		httpapi.AccessLog(log),
 		httpapi.Recoverer(ew),
 		httpapi.ForPathPrefix("/api/",
-			// tenant resolution: HRIS-003 (Host → tenants.slug, unknown → 404)
+			tenant.Middleware(tenants, baseDomain,
+				tenant.WithLogger(log),
+				tenant.WithErrorWriter(tenantErrorWriter(ew)),
+			),
 			// session: HRIS-004 (hris_session → user, 401 problem)
 			csrf.Handler,
 		),
@@ -59,4 +68,25 @@ func newRouter(log *slog.Logger) (http.Handler, error) {
 		ErrorHandlerFunc: ew.WriteRequestError,
 	})
 	return r, nil
+}
+
+// errTenantLookup is the cause logged when the tenant lookup fails; the
+// tenant middleware logs the underlying database error itself.
+var errTenantLookup = errors.New("tenant lookup failed")
+
+// tenantErrorWriter renders tenant resolution failures through the API's
+// shared ErrorWriter, so they carry the request id like every other problem.
+func tenantErrorWriter(ew *httpapi.ErrorWriter) tenant.ErrorWriter {
+	return func(w http.ResponseWriter, r *http.Request, status int) {
+		if status == http.StatusNotFound {
+			ew.WriteError(w, r, &httpapi.Error{
+				Status: http.StatusNotFound,
+				Type:   httpapi.ProblemTypeNotFound,
+				Title:  "Perusahaan tidak ditemukan",
+				Detail: "Alamat ini tidak terdaftar sebagai perusahaan di HRIS. Periksa kembali alamat yang Anda buka.",
+			})
+			return
+		}
+		ew.WriteError(w, r, errTenantLookup)
+	}
 }

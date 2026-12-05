@@ -7,7 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"strings"
+
+	"github.com/mohammadalviyan/hris/backend/internal/fieldcrypt"
 )
 
 // Config is the runtime configuration read from environment variables.
@@ -20,12 +23,24 @@ type Config struct {
 	DatabaseURL string
 	// LogLevel is the minimum level written by the logger (LOG_LEVEL).
 	LogLevel slog.Level
+	// TenantBaseURL is the web app origin without a tenant subdomain
+	// (TENANT_BASE_URL). Tenants live at {slug}.<its host>; its hostname is
+	// the base domain the tenant middleware resolves against.
+	TenantBaseURL *url.URL
+	// FieldEncryptionMasterKey wraps each tenant's data key
+	// (FIELD_ENCRYPTION_MASTER_KEY, base64 of 32 bytes).
+	FieldEncryptionMasterKey []byte
+	// FieldEncryptionMasterKeyID names the master key in wrapped keys
+	// (FIELD_ENCRYPTION_MASTER_KEY_ID).
+	FieldEncryptionMasterKeyID string
 }
 
 // Default values for optional variables.
 const (
-	DefaultHTTPAddr = ":8081"
-	DefaultLogLevel = slog.LevelInfo
+	DefaultHTTPAddr                   = ":8081"
+	DefaultLogLevel                   = slog.LevelInfo
+	DefaultTenantBaseURL              = "http://localhost:5173"
+	DefaultFieldEncryptionMasterKeyID = "local:v1"
 )
 
 // LookupFunc reads one environment variable. os.LookupEnv satisfies it.
@@ -60,10 +75,42 @@ func LoadConfig(lookup LookupFunc) (Config, error) {
 		}
 	}
 
+	base := DefaultTenantBaseURL
+	if v, ok := nonEmpty(lookup, "TENANT_BASE_URL"); ok {
+		base = v
+	}
+	if u, err := ParseTenantBaseURL(base); err != nil {
+		errs = append(errs, err)
+	} else {
+		cfg.TenantBaseURL = u
+	}
+
+	cfg.FieldEncryptionMasterKeyID = DefaultFieldEncryptionMasterKeyID
+	if v, ok := nonEmpty(lookup, "FIELD_ENCRYPTION_MASTER_KEY_ID"); ok {
+		cfg.FieldEncryptionMasterKeyID = v
+	}
+	if v, ok := nonEmpty(lookup, "FIELD_ENCRYPTION_MASTER_KEY"); !ok {
+		errs = append(errs, errors.New("FIELD_ENCRYPTION_MASTER_KEY is required"))
+	} else if key, err := fieldcrypt.ParseMasterKey(v); err != nil {
+		errs = append(errs, fmt.Errorf("FIELD_ENCRYPTION_MASTER_KEY: %w", err))
+	} else {
+		cfg.FieldEncryptionMasterKey = key
+	}
+
 	if err := errors.Join(errs...); err != nil {
 		return Config{}, fmt.Errorf("load config: %w", err)
 	}
 	return cfg, nil
+}
+
+// ParseTenantBaseURL parses TENANT_BASE_URL: an http or https origin with no
+// path, such as http://localhost:5173.
+func ParseTenantBaseURL(s string) (*url.URL, error) {
+	u, err := url.Parse(s)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || strings.Trim(u.Path, "/") != "" {
+		return nil, fmt.Errorf("TENANT_BASE_URL %q: want an origin such as %s", s, DefaultTenantBaseURL)
+	}
+	return u, nil
 }
 
 // ParseLogLevel accepts debug, info, warn or error, case-insensitive.
