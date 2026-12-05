@@ -17,8 +17,9 @@
 | File | S3-compatible object storage di region Indonesia | Dokumen karyawan, foto verifikasi, PDF slip |
 | PDF | Template HTML → PDF (mis. Gotenberg) di worker | Slip dan 1721-A1 |
 | Face recognition | Adapter interface `facematch.Provider`; implementasi vendor ditentukan kemudian (lihat 08-open-questions) | Bisa ganti vendor tanpa mengubah modul absensi |
-| Observability | `log/slog` JSON + OpenTelemetry | Telusur request dan job |
-| Lokal | docker compose: postgres, minio, mailpit | Satu perintah untuk menyalakan dependensi |
+| Observability | `log/slog` JSON ke stdout (selalu aktif, tanpa PII: hanya id). OpenTelemetry di belakang flag `OTEL_ENABLED`, default `false`: tanpa exporter, tanpa collector atau backend di docker compose. Backend telemetri diputuskan nanti, datanya wajib di Indonesia (08 #16) | Telusur request dan job tanpa membebani laptop dev |
+| Email | Interface `mailer.Sender` di belakang flag `EMAIL_ENABLED`, default `false`: adapter `log` tidak mengirim apa pun; di `development` penerima, subjek, dan tautan ditulis ke log. Isi email tanpa data sensitif (tanpa nominal, NIK, NPWP, rekening, lampiran slip). Provider produksi ditunda sampai ada layanan yang dilanggani (08 #8, #16) | Undangan, reset password, notifikasi slip tetap bisa dicoba tanpa provider |
+| Lokal | docker compose: postgres, minio, mailpit. Mailpit (SMTP `localhost:1025`, UI `http://localhost:8025`) menangkap email dev bila `EMAIL_ENABLED=true` dengan adapter SMTP; dengan flag default tidak ada email yang sampai ke mailpit. API di `:8081` (`HTTP_ADDR`), Vite di `:5173`; perintah lengkap di bagian Perintah `CLAUDE.md` | Satu perintah (`make dev`) untuk menyalakan dependensi |
 | Versi & kerentanan | Rilis stabil terbaru Go, Node LTS, pnpm, PostgreSQL saat HRIS-001; versi dikunci di `go.mod` (`toolchain`), `.nvmrc`, `packageManager`, dan tag image compose. `make audit` = `govulncheck ./...` + `pnpm audit --audit-level high`, dijalankan di CI | Dependensi minim kerentanan; versi sama di laptop dan CI |
 
 ## Struktur repo
@@ -70,11 +71,11 @@ Tidak ada konsol operator atau signup mandiri di MVP. Tenant baru dibuat dengan 
 hrisctl tenant create --slug nusantara --name "PT Nusantara Teknologi" --admin-email admin@nusantara.test
 ```
 
-Perintah itu membuat baris `tenants`, peran bawaan, dan pengguna Super Admin pertama (tanpa `employee_id`), lalu mengirim email undangan untuk mengatur password. 2FA wajib diaktifkan saat Super Admin pertama kali masuk.
+Perintah itu membuat baris `tenants`, peran bawaan, dan pengguna Super Admin pertama (tanpa `employee_id`), lalu mengirim email undangan untuk mengatur password. Selama `EMAIL_ENABLED` nonaktif, tautan undangan dicetak ke terminal. 2FA wajib diaktifkan saat Super Admin pertama kali masuk.
 
 ## Keamanan dan privasi
 
-- Enkripsi field sensitif (NIK, NPWP, nomor rekening, gaji di `salary_assignments`, embedding wajah) dengan envelope encryption (kunci data per tenant, kunci master di KMS).
+- Enkripsi field sensitif (NIK, NPWP, nomor rekening, embedding wajah, gaji di `salary_assignments` dan `salary_assignment_items`, serta nominal payroll per karyawan di `payroll_run_items`, `payroll_item_lines.amount`, dan `calc_trace`) dengan envelope encryption (kunci data per tenant, kunci master di KMS). Total per run di `payroll_runs` disimpan plaintext agar daftar dan ringkasan run tidak perlu dekripsi massal; agregasi nominal per karyawan untuk laporan dihitung di worker setelah dekripsi. PDF slip dan 1721-A1 di object storage memakai enkripsi server-side. Daftar kolom 🔒 lengkap: [03-data-model.md](03-data-model.md).
 - Masking di response API; endpoint `POST .../reveal` untuk peran berhak, tercatat di audit.
 - Audit log append-only untuk semua perubahan data karyawan, gaji, rekening, payroll run, peran.
 - Consent tercatat (jenis, versi teks, waktu) — wajib sebelum pendaftaran wajah.
