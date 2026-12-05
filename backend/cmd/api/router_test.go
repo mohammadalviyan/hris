@@ -8,12 +8,14 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
+	"github.com/mohammadalviyan/hris/backend/internal/auth"
 	"github.com/mohammadalviyan/hris/backend/internal/httpapi"
+	"github.com/mohammadalviyan/hris/backend/internal/mailer"
 	"github.com/mohammadalviyan/hris/backend/internal/tenant"
 )
 
@@ -23,7 +25,7 @@ const (
 	brokenHost  = "rusak.localhost:5173"
 )
 
-var nusantara = tenant.Tenant{ID: uuid.MustParse("0193a8f2-0000-7000-8000-000000000001"), Slug: "nusantara", Status: tenant.StatusActive}
+var nusantara = tenant.Tenant{ID: uuid.MustParse("0193a8f2-0000-7000-8000-000000000001"), Slug: "nusantara", Name: "PT Nusantara Teknologi", Status: tenant.StatusActive}
 
 // fakeTenants knows the tenant nusantara; the slug "rusak" fails like a
 // broken database.
@@ -42,7 +44,11 @@ func (fakeTenants) Resolve(_ context.Context, slug string) (tenant.Tenant, error
 
 func newTestRouter(t *testing.T) http.Handler {
 	t.Helper()
-	h, err := newRouter(slog.New(slog.NewJSONHandler(io.Discard, nil)), fakeTenants{}, "localhost")
+	log := slog.New(slog.NewJSONHandler(io.Discard, nil))
+	// No database: these tests send no session cookie, so the auth service
+	// never queries. Flows with sessions are in auth_integration_test.go.
+	svc := auth.NewService(nil, nil, &mailer.Fake{}, &url.URL{Scheme: "http", Host: "localhost:5173"}, log)
+	h, err := newRouter(log, fakeTenants{}, "localhost", auth.NewHandler(svc))
 	if err != nil {
 		t.Fatalf("newRouter: %v", err)
 	}
@@ -70,8 +76,10 @@ func TestRouter(t *testing.T) {
 		{name: "api write on an unknown subdomain is 404 before csrf", method: http.MethodPost, host: unknownHost, path: "/api/v1/nope", wantStatus: http.StatusNotFound, wantType: httpapi.ProblemTypeNotFound, wantTitle: "Perusahaan tidak ditemukan"},
 		{name: "api when the tenant lookup fails", method: http.MethodGet, host: brokenHost, path: "/api/v1/nope", wantStatus: http.StatusInternalServerError, wantType: httpapi.ProblemTypeInternal},
 
-		{name: "known tenant, unknown api path", method: http.MethodGet, host: tenantHost, path: "/api/v1/nope", wantStatus: http.StatusNotFound, wantType: httpapi.ProblemTypeNotFound, wantTitle: "Alamat tidak ditemukan", wantCSRFSet: true},
-		{name: "known tenant, write without csrf token", method: http.MethodPost, host: tenantHost, path: "/api/v1/nope", wantStatus: http.StatusForbidden, wantType: httpapi.ProblemTypeCSRF, wantCSRFSet: true},
+		{name: "known tenant, unknown api path needs a session", method: http.MethodGet, host: tenantHost, path: "/api/v1/nope", wantStatus: http.StatusUnauthorized, wantType: httpapi.ProblemTypeUnauthorized},
+		{name: "me without a session", method: http.MethodGet, host: tenantHost, path: "/api/v1/auth/me", wantStatus: http.StatusUnauthorized, wantType: httpapi.ProblemTypeUnauthorized},
+		{name: "public endpoint passes the session check", method: http.MethodGet, host: tenantHost, path: "/api/v1/auth/tenant", wantStatus: http.StatusOK, wantCSRFSet: true},
+		{name: "login without csrf token", method: http.MethodPost, host: tenantHost, path: "/api/v1/auth/login", wantStatus: http.StatusForbidden, wantType: httpapi.ProblemTypeCSRF, wantCSRFSet: true},
 	}
 
 	h := newTestRouter(t)
@@ -121,27 +129,23 @@ func TestRouter(t *testing.T) {
 
 func TestRouterPutsTenantInContext(t *testing.T) {
 	h := newTestRouter(t)
-	r, ok := h.(chi.Router)
-	if !ok {
-		t.Fatalf("newRouter returned %T, want a chi.Router", h)
-	}
-	var got tenant.Tenant
-	var found bool
-	r.Get("/api/v1/test-probe", func(w http.ResponseWriter, r *http.Request) {
-		got, found = tenant.FromContext(r.Context())
-		w.WriteHeader(http.StatusNoContent)
-	})
-
-	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/test-probe", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/auth/tenant", nil)
 	req.Host = tenantHost
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 
-	if rec.Code != http.StatusNoContent {
+	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d; body %s", rec.Code, rec.Body)
 	}
-	if !found || got.ID != nusantara.ID {
-		t.Errorf("tenant in context = %+v (found %v), want nusantara", got, found)
+	var got httpapi.AuthTenant
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Slug != nusantara.Slug || got.Name != nusantara.Name {
+		t.Errorf("tenant = %+v, want nusantara", got)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("Cache-Control = %q, want no-store", cc)
 	}
 }
 

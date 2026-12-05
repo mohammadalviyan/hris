@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
+	"time"
 )
 
 // ProblemContentType is the media type of every error response (RFC 9457).
@@ -22,6 +24,9 @@ const (
 	ProblemTypeNotFound         = "urn:hris:problem:not-found"
 	ProblemTypeMethodNotAllowed = "urn:hris:problem:method-not-allowed"
 	ProblemTypeConflict         = "urn:hris:problem:conflict"
+	ProblemTypeInvalidLogin     = "urn:hris:problem:invalid-credentials"
+	ProblemTypeMFARequired      = "urn:hris:problem:mfa-required"
+	ProblemTypeAccountLocked    = "urn:hris:problem:account-locked"
 	ProblemTypeTooLarge         = "urn:hris:problem:payload-too-large"
 	ProblemTypeInternal         = "urn:hris:problem:internal"
 )
@@ -36,6 +41,9 @@ type Error struct {
 	Detail string
 	// Fields lists per-field errors; only validation errors carry them.
 	Fields []FieldError
+	// Extensions are extra members of the problem object (RFC 9457 section
+	// 3.2), e.g. locked_until. They never override the standard members.
+	Extensions map[string]any
 	// Err is the cause. It is logged for 5xx responses and never sent.
 	Err error
 }
@@ -84,6 +92,41 @@ func NewForbiddenError(detail string) *Error {
 // NewUnauthorizedError reports a missing or expired session.
 func NewUnauthorizedError(detail string) *Error {
 	return &Error{Status: http.StatusUnauthorized, Type: ProblemTypeUnauthorized, Title: "Belum masuk", Detail: detail}
+}
+
+// NewInvalidCredentialsError reports a failed login without saying whether
+// the email or the password was wrong.
+func NewInvalidCredentialsError() *Error {
+	return &Error{
+		Status: http.StatusUnauthorized,
+		Type:   ProblemTypeInvalidLogin,
+		Title:  "Email atau password salah",
+		Detail: "Periksa kembali email dan password Anda.",
+	}
+}
+
+// NewMFARequiredError reports a session that still waits for its second
+// factor.
+func NewMFARequiredError() *Error {
+	return &Error{
+		Status: http.StatusUnauthorized,
+		Type:   ProblemTypeMFARequired,
+		Title:  "Verifikasi dua langkah belum selesai",
+		Detail: "Selesaikan verifikasi dua langkah, atau masuk ulang.",
+	}
+}
+
+// NewAccountLockedError reports an account locked after repeated failed
+// logins; until is when it unlocks by itself.
+func NewAccountLockedError(until time.Time) *Error {
+	return &Error{
+		Status: http.StatusLocked,
+		Type:   ProblemTypeAccountLocked,
+		Title:  "Akun terkunci sementara",
+		Detail: "Terlalu banyak percobaan masuk yang gagal. Akun terbuka otomatis pada waktu yang tertera, " +
+			"atau atur ulang password lewat Lupa password untuk membukanya sekarang.",
+		Extensions: map[string]any{"locked_until": until.UTC().Format(time.RFC3339)},
+	}
 }
 
 func newBadRequestError(detail string, cause error) *Error {
@@ -216,9 +259,10 @@ func (ew *ErrorWriter) write(w http.ResponseWriter, r *http.Request, e *Error) {
 		p.Errors = &e.Fields
 	}
 
-	body, err := json.Marshal(p)
+	body, err := marshalProblem(p, e.Extensions)
 	if err != nil {
-		// Problem holds only strings and ints; this cannot fail.
+		// Problem holds only strings and ints and extensions are plain
+		// values; this cannot fail.
 		ew.log.ErrorContext(ctx, "encode problem", slog.String("request_id", reqID), slog.Any("error", err))
 		return
 	}
@@ -228,4 +272,26 @@ func (ew *ErrorWriter) write(w http.ResponseWriter, r *http.Request, e *Error) {
 	h.Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(e.Status)
 	_, _ = w.Write(body)
+}
+
+// marshalProblem encodes p with the extension members added. Standard
+// members win over an extension with the same name.
+func marshalProblem(p Problem, ext map[string]any) ([]byte, error) {
+	if len(ext) == 0 {
+		return json.Marshal(p)
+	}
+	std, err := json.Marshal(p)
+	if err != nil {
+		return nil, err
+	}
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(std, &members); err != nil {
+		return nil, err
+	}
+	out := make(map[string]any, len(members)+len(ext))
+	maps.Copy(out, ext)
+	for k, v := range members {
+		out[k] = v
+	}
+	return json.Marshal(out)
 }

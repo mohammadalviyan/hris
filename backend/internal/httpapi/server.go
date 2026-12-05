@@ -2,11 +2,10 @@ package httpapi
 
 import "context"
 
-// Server implements StrictServerInterface. Each module adds its handlers by
-// embedding its own handler type here as /api/v1 endpoints are added.
+// Server holds the handlers that belong to no module (/healthz). cmd/api
+// embeds it together with each module's handler type (auth.Handler, ...)
+// to implement StrictServerInterface.
 type Server struct{}
-
-var _ StrictServerInterface = Server{}
 
 // GetHealthz is the liveness probe: it answers while the process can serve
 // HTTP and does not touch the database.

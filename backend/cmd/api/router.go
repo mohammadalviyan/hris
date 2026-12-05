@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/mohammadalviyan/hris/backend/internal/auth"
 	"github.com/mohammadalviyan/hris/backend/internal/httpapi"
 	"github.com/mohammadalviyan/hris/backend/internal/tenant"
 )
@@ -23,12 +24,14 @@ import (
 // Requests under /api/ also pass the /api/ chain between recovery and
 // validation:
 //
-//	tenant resolution → (session, HRIS-004) → CSRF
+//	tenant resolution → session → CSRF
 //
 // Tenant resolution reads the Host header against baseDomain (the hostname
 // of TENANT_BASE_URL, "localhost" in development) and answers 404 for an
 // unknown subdomain before any other /api/ work. /healthz needs no tenant.
-func newRouter(log *slog.Logger, tenants tenant.Lookup, baseDomain string) (http.Handler, error) {
+// The session middleware denies by default: every /api/ operation needs a
+// complete session unless internal/auth lists it as public.
+func newRouter(log *slog.Logger, tenants tenant.Lookup, baseDomain string, authHandler *auth.Handler) (http.Handler, error) {
 	ew := httpapi.NewErrorWriter(log)
 
 	spec, err := httpapi.GetSpec()
@@ -53,13 +56,13 @@ func newRouter(log *slog.Logger, tenants tenant.Lookup, baseDomain string) (http
 				tenant.WithLogger(log),
 				tenant.WithErrorWriter(tenantErrorWriter(ew)),
 			),
-			// session: HRIS-004 (hris_session → user, 401 problem)
+			authHandler.Middleware(ew),
 			csrf.Handler,
 		),
 		validate,
 	)
 
-	strict := httpapi.NewStrictHandlerWithOptions(httpapi.Server{}, nil, httpapi.StrictHTTPServerOptions{
+	strict := httpapi.NewStrictHandlerWithOptions(server{Handler: authHandler}, nil, httpapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  ew.WriteRequestError,
 		ResponseErrorHandlerFunc: ew.WriteError,
 	})
@@ -68,6 +71,13 @@ func newRouter(log *slog.Logger, tenants tenant.Lookup, baseDomain string) (http
 		ErrorHandlerFunc: ew.WriteRequestError,
 	})
 	return r, nil
+}
+
+// server implements httpapi.StrictServerInterface by combining the
+// handlers of each module.
+type server struct {
+	httpapi.Server
+	*auth.Handler
 }
 
 // errTenantLookup is the cause logged when the tenant lookup fails; the
