@@ -1,0 +1,112 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/plus-jakarta-sans';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Token desain HRIS (docs/design/tokens.json). Baru sebagian yang dipetakan:
+ * font, warna merek, teks, permukaan, garis, dan status. Pemetaan lengkap ada di HRIS-006.
+ * Nama variabel mengikuti token (--hr-<nama>) agar mudah dicocokkan dengan tokens.json.
+ */
+:root {
+  --hr-brand-600: #0b6e69;
+  --hr-brand-700: #095955;
+  --hr-brand-50: #e6f2f1;
+  --hr-ink: #1a1d1f;
+  --hr-ink-muted: #5b6268;
+  --hr-ink-faint: #8a9096;
+  --hr-surface: #ffffff;
+  --hr-surface-page: #f6f7f8;
+  --hr-line: #e1e4e7;
+  --hr-line-strong: #c9ced2;
+  --hr-focus: #0b6e69;
+  --hr-status-hijau-bg: #dcf5e4;
+  --hr-status-hijau-fg: #16653a;
+  --hr-status-merah-bg: #fde4e2;
+  --hr-status-merah-fg: #a3231b;
+  --hr-status-merah-solid: #b42318;
+
+  /* Variabel shadcn/ui, diarahkan ke token HRIS. */
+  --radius: 0.5rem;
+  --background: var(--hr-surface-page);
+  --foreground: var(--hr-ink);
+  --card: var(--hr-surface);
+  --card-foreground: var(--hr-ink);
+  --popover: var(--hr-surface);
+  --popover-foreground: var(--hr-ink);
+  --primary: var(--hr-brand-600);
+  --primary-foreground: #ffffff;
+  --secondary: var(--hr-surface);
+  --secondary-foreground: var(--hr-ink);
+  --muted: var(--hr-surface-page);
+  --muted-foreground: var(--hr-ink-muted);
+  --accent: var(--hr-brand-50);
+  --accent-foreground: var(--hr-brand-600);
+  --destructive: var(--hr-status-merah-solid);
+  --border: var(--hr-line);
+  --input: var(--hr-ink-faint);
+  --ring: var(--hr-focus);
+}
+
+@theme inline {
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --text-title-1: 22px;
+  --text-title-1--line-height: 1.3;
+
+  --color-brand-50: var(--hr-brand-50);
+  --color-brand-600: var(--hr-brand-600);
+  --color-brand-700: var(--hr-brand-700);
+  --color-ink: var(--hr-ink);
+  --color-ink-muted: var(--hr-ink-muted);
+  --color-ink-faint: var(--hr-ink-faint);
+  --color-surface: var(--hr-surface);
+  --color-surface-page: var(--hr-surface-page);
+  --color-line: var(--hr-line);
+  --color-line-strong: var(--hr-line-strong);
+  --color-status-hijau-bg: var(--hr-status-hijau-bg);
+  --color-status-hijau-fg: var(--hr-status-hijau-fg);
+  --color-status-merah-bg: var(--hr-status-merah-bg);
+  --color-status-merah-fg: var(--hr-status-merah-fg);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 8px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--hr-focus);
+    outline-offset: 2px;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+}
