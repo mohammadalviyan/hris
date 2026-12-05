@@ -19,7 +19,7 @@ tenants ─┬─ entities ─┬─ branches
                        ├─ leave_balances ── leave_ledger
                        ├─ leave_requests / overtime_requests ── approval_requests ── approval_steps
                        └─ payroll_run_items ── payroll_item_lines   (payroll_runs per entity + period)
-platform (tanpa tenant_id): tenants, rule_ter_rates, rule_ptkp, rule_pph21_brackets, rule_bpjs, rule_overtime_multipliers, rule_min_wages, holidays
+platform (tanpa tenant_id): tenants, rule_ter_rates, rule_ptkp, rule_pph21_brackets, rule_bpjs, rule_overtime_multipliers, rule_min_wages, rule_rounding, holidays
 audit_logs, notifications
 ```
 
@@ -69,6 +69,8 @@ audit_logs, notifications
 | salary_assignments | employee_id, effective_from, base_salary 🔒 |
 | salary_assignment_items | salary_assignment_id, component_id, amount 🔒 |
 
+Gaji hanya ditulis dan dibaca Super Admin dan Payroll Admin (keputusan #11). Karyawan dibuat tanpa gaji; karyawan aktif tanpa baris `salary_assignments` yang berlaku berstatus gaji `missing`. Status ini turunan (bukan kolom), dipakai filter `salary_status` dan peringatan payroll.
+
 ### Kehadiran
 
 | Tabel | Kolom kunci |
@@ -79,30 +81,55 @@ audit_logs, notifications
 | company_holidays | date, name, entity_id nullable (null = semua entitas tenant) |
 | consents | employee_id, kind (`biometric`), text_version, granted_at, revoked_at |
 | face_enrollments | employee_id, consent_id, embedding 🔒, provider, provider_ref, quality_score, status |
-| attendance_records | employee_id, work_date, clock_in_at, clock_out_at, clock_in_lat/lng/accuracy_m, clock_out_lat/lng/accuracy_m, branch_id, inside_geofence, face_score, liveness_passed, selfie_object_key, ip, user_agent, status (`present`/`late`/`absent`/`leave`/`holiday`/`outside_approved`) |
+| attendance_records | employee_id, work_date (unik per karyawan), clock_in_at, clock_out_at (keduanya nullable), clock_in_lat/lng/accuracy_m, clock_out_lat/lng/accuracy_m, branch_id, inside_geofence, face_score, liveness_passed, selfie_object_key, ip, user_agent, status (`present`/`late`/`absent`/`leave`/`sick`/`business_trip`/`holiday`/`day_off`), leave_request_id (nullable, sumber status `leave`/`sick`/`business_trip`), outside_geofence_approved (bool), missing_clock_out (bool), is_manual (bool) |
 | attendance_corrections | attendance_record_id or work_date, requested_in/out, reason → approval |
+
+Status kehadiran (keputusan #12): satu status inti per karyawan per hari, ditambah flag yang bisa muncul bersamaan dengan status mana pun.
+
+| Status | Kode T03 | Sumber |
+| --- | --- | --- |
+| `present` | H | Clock-in dalam toleransi |
+| `late` | T | Clock-in melewati `late_tolerance_min`, dihitung di zona waktu cabang |
+| `leave` | C | Pengajuan disetujui dengan `leave_types.category = leave` |
+| `sick` | S | Pengajuan disetujui dengan `category = sick` |
+| `business_trip` | D | Pengajuan disetujui dengan `category = business_trip` (dinas luar) |
+| `absent` | A | Hari kerja terjadwal tanpa clock-in dan tanpa pengajuan disetujui |
+| `holiday` | L | `holidays` atau `company_holidays` |
+| `day_off` | L | Bukan hari kerja menurut jadwal (akhir pekan) |
+
+Flag: `outside_geofence_approved` (clock-in di luar geofence yang disetujui; menggantikan status lama `outside_approved`), `missing_clock_out`, `is_manual` (absen manual setelah gagal wajah). Urutan prioritas: libur/hari istirahat → pengajuan disetujui → clock-in → `absent`. Status dihitung ulang saat clock-in, saat pengajuan disetujui atau dibatalkan, saat koreksi disetujui, dan oleh job harian setelah akhir hari kerja di zona waktu cabang (membuat baris `absent` dan menandai `missing_clock_out`; idempoten).
 
 ### Cuti & lembur & approval
 
 | Tabel | Kolom kunci |
 | --- | --- |
-| leave_types | code, name, paid, quota_days, accrual (`annual_upfront`/`monthly`/`none`), carry_over_max, requires_attachment_after_days, gender_restriction |
+| leave_types | code, name, category (`leave`/`sick`/`business_trip`; menentukan status kehadiran), paid, quota_days, accrual (`annual_upfront`/`monthly`/`none`), carry_over_max, requires_attachment_after_days, gender_restriction |
 | leave_balances | employee_id, leave_type_id, period_year, balance_days (decimal 0.5) |
 | leave_ledger | employee_id, leave_type_id, delta_days, reason (`accrual`/`request`/`cancel`/`adjust`/`expire`), ref_id |
 | leave_requests | employee_id, leave_type_id, start_date, end_date, half_day, working_days, reason, attachment_key, substitute_employee_id, status |
 | overtime_requests | employee_id, work_date, start_at, end_at, minutes, day_type (`workday`/`rest_day`/`holiday`), reason, status |
 | approval_requests | subject_type, subject_id, requester_employee_id, status, current_step |
-| approval_steps | approval_request_id, step_no, approver_employee_id, decision, comment, decided_at |
+| approval_steps | approval_request_id, step_no, approver_role (`manager`/`hr`), approver_employee_id (nullable; diisi untuk langkah `manager`), decision, decided_by_employee_id, comment, decided_at |
+
+Langkah `hr` (keputusan #14) tidak menunjuk satu orang: pool-nya semua HR Admin yang `user_scopes`-nya mencakup pekerjaan aktif pemohon (entitas, cabang, atau departemen), dihitung saat dibaca. Bila pool kosong, langkah jatuh ke Super Admin. Pemohon tidak termasuk pool untuk pengajuannya sendiri. Keputusan pertama berlaku; `decided_by_employee_id` mencatat siapa. Langkah `manager` tanpa atasan aktif diganti langkah `hr`.
 
 ### Payroll
 
 | Tabel | Kolom kunci |
 | --- | --- |
-| payroll_runs | entity_id, period (YYYY-MM), kind (`regular`/`supplementary`/`thr`), attendance_cutoff_from/to, status (`draft`/`calculating`/`review`/`approved`/`locked`/`published`), rule_snapshot jsonb, locked_at, locked_by |
-| payroll_run_items | payroll_run_id, employee_id, gross, total_deductions, bpjs_employee, bpjs_employer, pph21, net, warnings jsonb, calc_trace jsonb |
-| payroll_item_lines | payroll_run_item_id, component_code, label, amount, kind, taxable |
+| payroll_runs | entity_id, period (YYYY-MM, masa pembayaran = masa pajak), kind (`regular`/`supplementary`/`thr`), sequence (urutan run `supplementary` dalam periode), corrects_run_id (run terkunci yang dikoreksi, untuk `supplementary`), thr_holiday (hari raya, untuk `thr`), attendance_cutoff_from/to, status (`draft`/`calculating`/`review`/`approved`/`locked`/`published`), rule_snapshot jsonb, based_on_locked_run_ids uuid[], employee_count, total_gross, total_deductions, total_bpjs_employee, total_bpjs_employer, total_pph21, total_net, locked_at, locked_by |
+| payroll_run_items | payroll_run_id, employee_id, gross 🔒, total_deductions 🔒, bpjs_employee 🔒, bpjs_employer 🔒, pph21 🔒, net 🔒, warnings jsonb (kode peringatan saja, tanpa nominal), calc_trace jsonb 🔒 |
+| payroll_item_lines | payroll_run_item_id, component_code, label, amount 🔒, kind, taxable |
 | payslips | payroll_run_item_id, object_key (PDF), published_at, viewed_at |
 | tax_withholding_slips | employee_id, tax_year, kind (`1721_A1`), object_key |
+
+Keunikan run (keputusan #13), ditegakkan dengan partial unique index (run berstatus apa pun dihitung):
+
+- `regular`: satu per `(entity_id, period)`.
+- `supplementary`: boleh lebih dari satu per `(entity_id, period)`, unik per `(entity_id, period, sequence)`; `corrects_run_id` wajib.
+- `thr`: satu per `(entity_id, period, thr_holiday)`.
+
+Enkripsi (keputusan #10): nominal per karyawan dan `calc_trace` dienkripsi. Total per run (`total_*`, `employee_count`) plaintext agar P01/P02 tidak perlu dekripsi massal; total entitas tidak menunjuk gaji satu orang. PDF slip dan 1721-A1 di object storage memakai enkripsi server-side. Agregasi laporan yang butuh nominal per karyawan dihitung di worker setelah dekripsi, bukan dengan `SUM` di SQL.
 
 ### Aturan bertanggal (tabel platform)
 
@@ -116,6 +143,7 @@ Dikelola lewat migrasi/seed. Override per tenant belum ada di MVP; bila nanti di
 | rule_bpjs | program (`jht`/`jkk`/`jkm`/`jp`/`kes`), employer_rate, employee_rate, wage_cap, wage_floor_rule, effective_from |
 | rule_overtime_multipliers | work_pattern, day_type, hour_from, hour_to, multiplier, effective_from |
 | rule_min_wages | region_code, amount, effective_from |
+| rule_rounding | component (`prorata`, `overtime`, `bpjs`, `pph21_monthly`, `pph21_annual`, `thr`, `net`, `pkp`), mode (`half_up`/`floor`), unit (1 atau 1000 rupiah), effective_from |
 
 ### Lain-lain
 

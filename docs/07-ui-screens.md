@@ -15,7 +15,7 @@ Spesifikasi detail per layar (tata letak, field, state, aksi): [09-ui-spec.md](0
 | D02 | Beranda karyawan | Semua | P0 | `D02-beranda-karyawan`, `D02-beranda-375`, `D02-state` |
 | K01 | Daftar karyawan | HR, Atasan | P0 | `K01-daftar-karyawan`, `K01-state` |
 | K02 | Detail karyawan (tab) | HR, Atasan | P0 | `K02-detail-karyawan`, `K02-state` |
-| K03 | Tambah / ubah karyawan (4 langkah) | HR | P0 | `K03-tambah-karyawan`, `K03-state` |
+| K03 | Tambah / ubah karyawan (4 langkah; HR Admin 3, tanpa Gaji) | HR | P0 | `K03-tambah-karyawan`, `K03-state` |
 | K04 | Impor karyawan | HR | P1 | |
 | O01 | Struktur organisasi + bagan | HR | P1 | |
 | T01 | Clock-in / clock-out | Karyawan | P0 | `T01-clock-in`, `T01-375-1`…`8` |

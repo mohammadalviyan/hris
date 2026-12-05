@@ -4,20 +4,20 @@
 | --- | --- | --- | --- |
 | 1 | Link wireframe dan design system dari Claude Design | HRIS-006 (token), layar P0 | Selesai 5 Des 2026: link di `07-ui-screens.md`, token di `design/tokens.json` |
 | 2 | Tarif BPJS Ketenagakerjaan (JHT, JKK, JKM, JP) dan batas upah JP tahun berjalan dari sumber resmi | HRIS-023 seed final | Belum terverifikasi (situs BPJS TK maintenance saat riset) |
-| 3 | Detail PPh 21: komponen bruto (premi yang dibayar perusahaan), perlakuan karyawan keluar tengah tahun, kelebihan potong Desember | HRIS-024 golden test | Perlu konsultan pajak |
+| 3 | Detail PPh 21: komponen bruto (premi yang dibayar perusahaan), perlakuan karyawan keluar tengah tahun, kelebihan potong Desember, PPh kumulatif untuk beberapa run dalam satu masa (THR, susulan; lihat #13) | HRIS-024 golden test | Perlu konsultan pajak |
 | 4 | Golden test: siapa konsultan/praktisi payroll yang memverifikasi angka | Gate 1 | Belum ada |
 | 5 | Vendor face recognition dengan data center Indonesia, atau model sendiri (cek lisensi komersial); ambang skor dan metode liveness di browser | HRIS-015 implementasi nyata (fake adapter tidak terblokir) | Belum dipilih |
 | 6 | Durasi jenis cuti khusus sesuai regulasi terbaru | HRIS-019 seed | Perlu verifikasi |
 | 7 | Metode prorata default (hari kerja vs hari kalender) dan apakah potongan absensi diaktifkan | HRIS-024 | Asumsi: hari kerja, potongan absensi nonaktif |
 | 8 | Provider cloud region Jakarta (AWS/GCP/lokal) dan KMS | HRIS-033 | Belum dipilih |
 | 9 | Nama produk dan domain | Branding, email | Belum |
-| 10 | Cakupan enkripsi gaji: hanya `salary_assignments`/`salary_assignment_items`, atau juga nominal di `payroll_run_items` dan `payroll_item_lines`? | HRIS-008, HRIS-026 | Belum |
-| 11 | HR Admin tidak melihat nominal gaji, tapi langkah 4 K03 (Gaji) ada di form HR. Siapa yang mengisi gaji karyawan baru? | HRIS-011 | Belum |
-| 12 | Status kehadiran belum seragam: enum `attendance_records.status`, daftar status di 06, dan kode H/T/C/S/A/L di T03 (sakit dan dinas luar tidak ada di enum) | HRIS-016, HRIS-018 | Belum |
-| 13 | Keunikan payroll run: "satu run per entitas per periode per jenis" vs beberapa run `supplementary` atau `thr` dalam satu periode | HRIS-026 | Belum |
-| 14 | Approval tingkat 2 "HR": siapa approver-nya (semua HR Admin dalam scope, siapa pun yang pertama memutuskan?) | HRIS-020 | Belum |
-| 15 | Mode pembulatan per komponen (half-up atau ke bawah) | HRIS-024 | Belum, perlu konsultan |
-| 16 | Provider email produksi dan tujuan exporter OpenTelemetry yang datanya tetap di Indonesia | HRIS-033 (dev: mailpit, OTel ke stdout) | Belum |
+| 10 | Cakupan enkripsi gaji: hanya `salary_assignments`/`salary_assignment_items`, atau juga nominal di `payroll_run_items` dan `payroll_item_lines`? | HRIS-008, HRIS-026 | Selesai 5 Des 2026: nominal per karyawan di run ikut dienkripsi, total per run plaintext |
+| 11 | HR Admin tidak melihat nominal gaji, tapi langkah 4 K03 (Gaji) ada di form HR. Siapa yang mengisi gaji karyawan baru? | HRIS-011 | Selesai 5 Des 2026: hanya Super Admin dan Payroll Admin; HR Admin membuat karyawan tanpa gaji |
+| 12 | Status kehadiran belum seragam: enum `attendance_records.status`, daftar status di 06, dan kode H/T/C/S/A/L di T03 (sakit dan dinas luar tidak ada di enum) | HRIS-016, HRIS-018 | Selesai 5 Des 2026: status inti + flag, sakit dan dinas luar lewat kategori jenis cuti |
+| 13 | Keunikan payroll run: "satu run per entitas per periode per jenis" vs beberapa run `supplementary` atau `thr` dalam satu periode | HRIS-026 | Selesai 5 Des 2026: `regular` satu, `supplementary` beberapa, `thr` per hari raya; perlakuan PPh kumulatif ikut verifikasi #3 |
+| 14 | Approval tingkat 2 "HR": siapa approver-nya (semua HR Admin dalam scope, siapa pun yang pertama memutuskan?) | HRIS-020 | Selesai 5 Des 2026: pool HR Admin dalam scope, keputusan pertama berlaku |
+| 15 | Mode pembulatan per komponen (half-up atau ke bawah) | HRIS-024 | Sebagian: mekanisme `rule_rounding` diputuskan 5 Des 2026; nilai per komponen menunggu konsultan (#4) |
+| 16 | Provider email produksi dan tujuan exporter OpenTelemetry yang datanya tetap di Indonesia | HRIS-033 (tidak memblokir: keduanya di belakang flag nonaktif) | Ditunda 5 Des 2026: `EMAIL_ENABLED` dan `OTEL_ENABLED` default nonaktif, tanpa layanan tambahan di docker. Provider email dipilih saat ada layanan yang bisa dilanggani (bersama #8); backend OTel diputuskan nanti, datanya wajib di Indonesia |
 
 ## Keputusan 5 Des 2026
 
@@ -34,3 +34,10 @@
 | Pemilih entitas/cabang | Disimpan di `localStorage` per pengguna | 07, 09, tasks HRIS-006 |
 | 2FA dan password | Setup wajib saat login pertama, 10 kode pemulihan, password 12–128 karakter, sesi absolut 7 hari | 03, 04, 06, 09 |
 | Spesifikasi UI | Disalin ke `09-ui-spec.md`, ditambah A01/A02 | 09 |
+| #10 Enkripsi gaji | Nominal per karyawan di `payroll_run_items`, `payroll_item_lines.amount`, dan `calc_trace` dienkripsi; `warnings` hanya kode tanpa nominal; total per run plaintext di `payroll_runs`; agregasi laporan di worker; PDF slip dengan enkripsi server-side | 03, 05, tasks HRIS-003/026/028/029 |
+| #11 Pengisi gaji | Gaji hanya dibaca dan ditulis Super Admin dan Payroll Admin. K03 langkah Gaji hanya untuk Super Admin; HR Admin 3 langkah, karyawan berstatus "Gaji belum diatur" sampai Payroll Admin mengisi di tab Gaji K02. Peringatan UMK di form gaji | 03, 04, 06, 07, 09, tasks HRIS-008/010/011/030 |
+| #12 Status kehadiran | Enum `present`/`late`/`leave`/`sick`/`business_trip`/`absent`/`holiday`/`day_off` (kode H/T/C/S/D/A/L) + flag `outside_geofence_approved`, `missing_clock_out`, `is_manual`; sakit dan dinas luar lewat `leave_types.category`; job harian membuat `absent` | 03, 04, 06, 09, tasks HRIS-016/018/019 |
+| #13 Keunikan payroll run | Satu `regular` per entitas per periode; `supplementary` beberapa (`sequence`, `corrects_run_id`); satu `thr` per `thr_holiday`. PPh 21 kumulatif per periode ⚠; lock ditolak bila run terkunci di periode berubah sejak dihitung | 03, 04, 05, 06, 09, tasks HRIS-024/026/027 |
+| #14 Approver tingkat HR | Pool HR Admin yang scope-nya mencakup pemohon, keputusan pertama berlaku, pemohon dikecualikan, pool kosong → Super Admin; `approval_steps.approver_role` + `decided_by_employee_id` | 03, 04, 06, 09, tasks HRIS-020/022 |
+| #15 Pembulatan | Tabel platform `rule_rounding` bertanggal; seed `half_up` rupiah penuh per komponen, PKP `floor` ribuan; nilai ⚠ menunggu konsultan | 03, 05, tasks HRIS-023/024 |
+| #16 Email dan telemetri | Email tanpa data sensitif (slip hanya tautan) lewat `mailer.Sender`, di belakang `EMAIL_ENABLED` default nonaktif (dev: tautan ke log; `hrisctl` mencetak tautan undangan). OpenTelemetry di belakang `OTEL_ENABLED` default nonaktif, tanpa collector/backend di docker; log `slog` ke stdout tetap. Log tanpa PII; layanan di luar Indonesia tidak dipakai. Provider dan backend ditunda | 06, tasks HRIS-003/004/028/032/033 |
