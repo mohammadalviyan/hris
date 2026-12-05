@@ -48,7 +48,7 @@ function HealthCard() {
           <div className="flex flex-col gap-1">
             <h2 className="text-base font-semibold">API belum dapat dihubungi</h2>
             <p className="text-sm">
-              {health.error.message}. Pastikan backend berjalan di port 8080 (
+              {health.error.message}. Pastikan backend berjalan di port 8081 (
               <code className="font-mono">make dev</code>), lalu coba lagi.
             </p>
           </div>

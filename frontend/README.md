@@ -12,16 +12,16 @@ SPA React + TypeScript (Vite). Keputusan stack ada di `docs/02-architecture.md`.
 
 Jalankan dari folder ini, atau dari root dengan `pnpm --dir frontend <script>`.
 
-| Script                          | Fungsi                                                                                                                                                 |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm dev`                      | Vite di port 5173. Proxy `/api` dan `/healthz` ke `http://localhost:8080`. Buka `http://{slug}.localhost:5173`, mis. `http://nusantara.localhost:5173` |
-| `pnpm build`                    | Typecheck lalu build produksi ke `dist/`                                                                                                               |
-| `pnpm lint`                     | ESLint (flat config, aturan type-checked)                                                                                                              |
-| `pnpm typecheck`                | `tsc -b`                                                                                                                                               |
-| `pnpm test`                     | Vitest + Testing Library (jsdom), sekali jalan                                                                                                         |
-| `pnpm format:check`             | Prettier mode cek; `pnpm format` untuk merapikan                                                                                                       |
-| `pnpm gen:api`                  | Belum aktif. Mulai HRIS-002 membuat client dari `backend/api/openapi.yaml`                                                                             |
-| `pnpm audit --audit-level high` | Cek kerentanan dependensi                                                                                                                              |
+| Script                          | Fungsi                                                                                                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`                      | Vite di port 5173. Proxy `/api` dan `/healthz` ke `http://localhost:8081` (ubah dengan env `HRIS_API_ORIGIN`). Buka `http://{slug}.localhost:5173`, mis. `http://nusantara.localhost:5173` |
+| `pnpm build`                    | Typecheck lalu build produksi ke `dist/`                                                                                                                                                   |
+| `pnpm lint`                     | ESLint (flat config, aturan type-checked)                                                                                                                                                  |
+| `pnpm typecheck`                | `tsc -b`                                                                                                                                                                                   |
+| `pnpm test`                     | Vitest + Testing Library (jsdom), sekali jalan                                                                                                                                             |
+| `pnpm format:check`             | Prettier mode cek; `pnpm format` untuk merapikan                                                                                                                                           |
+| `pnpm gen:api`                  | Belum aktif. Mulai HRIS-002 membuat client dari `backend/api/openapi.yaml`                                                                                                                 |
+| `pnpm audit --audit-level high` | Cek kerentanan dependensi                                                                                                                                                                  |
 
 ## Struktur
 
