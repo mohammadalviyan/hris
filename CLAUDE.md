@@ -48,7 +48,7 @@ Sekali di awal: `cp .env.example .env` (tanpa `.env`, Makefile memakai `.env.exa
 
 | Perintah | Isi |
 | --- | --- |
-| `make dev` | `make up` + `make migrate` + install frontend, lalu API (`:8080`) dan Vite (`:5173`, tenant di `http://{slug}.localhost:5173`) |
+| `make dev` | `make up` + `make migrate` + install frontend, lalu API (`:8081`; `:8080` dipakai nginx lokal) dan Vite (`:5173`, tenant di `http://{slug}.localhost:5173`) |
 | `make up` / `make down` / `make reset-db` | Dependensi docker compose (postgres, minio, mailpit); `reset-db` menghapus volume |
 | `make run-api` / `make run-worker` | Jalankan satu binary saja |
 | `make lint` | Backend: `gofmt -l`, `golangci-lint run`, `go build`. Frontend: `pnpm lint`, `typecheck`, `format:check` |
