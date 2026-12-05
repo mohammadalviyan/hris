@@ -63,6 +63,8 @@ Satu paket atau satu test: `cd backend && go test -race ./internal/platform/...`
 
 Role database: `api` dan `worker` memakai `DATABASE_URL` (`hris_app`, bukan owner, tanpa `BYPASSRLS`); migrasi dan `hrisctl` memakai `DATABASE_OWNER_URL` (`hris_owner`). Di dev, `hris_app` dibuat oleh `backend/dev/postgres-init.sh` saat volume postgres pertama kali dibuat.
 
+Tenant dev: `sh backend/dev/seed.sh` (setelah `make migrate`) membuat tenant `nusantara` lewat `hrisctl tenant create` dan mencetak tautan undangan Super Admin; aman dijalankan ulang. Test integrasi butuh `TEST_DATABASE_URL` (`hris_app`) dan `TEST_DATABASE_OWNER_URL` (`hris_owner`, untuk fixture tenant); test menerapkan migrasi sendiri lewat goose sebelum berjalan. sqlc (`backend/sqlc.yaml`, query di `internal/<modul>/queries`) dijalankan oleh `make gen`.
+
 Versi alat (dikunci, dicek 5 Des 2026; ubah semua tempat sekaligus):
 
 | Alat | Versi | Dikunci di |

@@ -2,14 +2,38 @@ package main
 
 import (
 	"bytes"
+	"crypto/rand"
+	"encoding/base64"
+	"os"
+	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/mohammadalviyan/hris/backend/internal/platform/dbtest"
 )
 
+func envFrom(m map[string]string) func(string) (string, bool) {
+	return func(k string) (string, bool) {
+		v, ok := m[k]
+		return v, ok
+	}
+}
+
+func masterKey(t *testing.T) string {
+	t.Helper()
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		t.Fatal(err)
+	}
+	return base64.StdEncoding.EncodeToString(b)
+}
+
 func TestRun(t *testing.T) {
+	createArgs := []string{"tenant", "create", "--slug", "nusantara", "--name", "PT Nusantara Teknologi", "--admin-email", "admin@nusantara.test"}
 	tests := []struct {
 		name       string
 		args       []string
+		env        map[string]string
 		wantCode   int
 		wantStdout string
 		wantStderr string
@@ -21,17 +45,23 @@ func TestRun(t *testing.T) {
 		{name: "tenant create help", args: []string{"tenant", "create", "--help"}, wantCode: 0, wantStdout: "-slug"},
 		{name: "tenant create missing flags", args: []string{"tenant", "create", "--slug", "nusantara"}, wantCode: 2, wantStderr: "missing required flags --name, --admin-email"},
 		{
-			name:       "tenant create not implemented",
-			args:       []string{"tenant", "create", "--slug", "nusantara", "--name", "PT Nusantara Teknologi", "--admin-email", "admin@nusantara.test"},
-			wantCode:   1,
-			wantStderr: "not implemented yet",
+			name: "tenant create without config", args: createArgs, env: map[string]string{},
+			wantCode: 2, wantStderr: "DATABASE_OWNER_URL is required",
+		},
+		{
+			name: "tenant create bad config", args: createArgs,
+			env: map[string]string{
+				"DATABASE_OWNER_URL": "postgres://x@localhost/hris", "FIELD_ENCRYPTION_MASTER_KEY": "c2hvcnQ=",
+				"TENANT_BASE_URL": "localhost:5173", "EMAIL_ENABLED": "maybe",
+			},
+			wantCode: 2, wantStderr: "FIELD_ENCRYPTION_MASTER_KEY: fieldcrypt: master key has 5 bytes",
 		},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			code := run(tc.args, &stdout, &stderr)
+			code := run(t.Context(), tc.args, envFrom(tc.env), &stdout, &stderr)
 			if code != tc.wantCode {
 				t.Errorf("exit code = %d, want %d (stderr: %s)", code, tc.wantCode, stderr.String())
 			}
@@ -42,5 +72,46 @@ func TestRun(t *testing.T) {
 				t.Errorf("stderr = %q, want it to contain %q", stderr.String(), tc.wantStderr)
 			}
 		})
+	}
+}
+
+func TestLoadConfigReportsEverything(t *testing.T) {
+	_, err := loadConfig(envFrom(map[string]string{"TENANT_BASE_URL": "ftp://x", "EMAIL_ENABLED": "maybe"}))
+	for _, want := range []string{"DATABASE_OWNER_URL", "FIELD_ENCRYPTION_MASTER_KEY is required", "TENANT_BASE_URL", "EMAIL_ENABLED"} {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("loadConfig() error = %v, want it to mention %s", err, want)
+		}
+	}
+}
+
+// TestTenantCreateTwice runs the real command against PostgreSQL: the first
+// run creates the tenant and prints the invitation link, the second run with
+// the same slug is refused with exit code 3 and a clear message.
+func TestTenantCreateTwice(t *testing.T) {
+	dbtest.Open(t) // skips without a test database; applies migrations
+	slug := dbtest.RandomSlug(t)
+	env := envFrom(map[string]string{
+		"DATABASE_OWNER_URL":          os.Getenv("TEST_DATABASE_OWNER_URL"),
+		"FIELD_ENCRYPTION_MASTER_KEY": masterKey(t),
+		"TENANT_BASE_URL":             "http://localhost:5173",
+	})
+	args := []string{"tenant", "create", "--slug", slug, "--name", "PT Uji Dua Kali", "--admin-email", "admin@" + slug + ".test"}
+
+	var stdout, stderr bytes.Buffer
+	if code := run(t.Context(), args, env, &stdout, &stderr); code != exitOK {
+		t.Fatalf("first run: exit %d, stderr %s", code, stderr.String())
+	}
+	link := regexp.MustCompile(`http://` + slug + `\.localhost:5173/undangan#token=[A-Za-z0-9_-]{43}`)
+	if !link.MatchString(stdout.String()) || !strings.Contains(stdout.String(), "EMAIL_ENABLED is off") {
+		t.Errorf("first run stdout = %s, want the invitation link and the email notice", stdout.String())
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if code := run(t.Context(), args, env, &stdout, &stderr); code != exitSlugTaken {
+		t.Errorf("second run: exit %d, want %d", code, exitSlugTaken)
+	}
+	if want := `slug "` + slug + `" is already taken`; !strings.Contains(stderr.String(), want) || stdout.Len() != 0 {
+		t.Errorf("second run stderr = %q stdout = %q, want %q and no stdout", stderr.String(), stdout.String(), want)
 	}
 }

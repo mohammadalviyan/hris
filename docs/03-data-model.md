@@ -30,13 +30,17 @@ audit_logs, notifications
 | Tabel | Kolom kunci |
 | --- | --- |
 | tenants | name, slug (unik global, dipakai sebagai subdomain; huruf kecil, angka, tanda hubung), status, plan, timezone_default. Tabel platform |
-| entities | tenant_id, legal_name, npwp 🔒, bpjs_tk_number, bpjs_kes_number, address, logo_object_key, jkk_risk_rate |
+| entities | tenant_id, legal_name, npwp 🔒, npwp_bidx (blind index, unik per tenant), bpjs_tk_number, bpjs_kes_number, address, logo_object_key, jkk_risk_rate (pecahan, mis. 0.0024 untuk 0,24%) |
 | users | tenant_id, employee_id (nullable: hanya Super Admin pertama dari `hrisctl` sebelum ditautkan ke data karyawannya), email (unik per tenant), password_hash (argon2id), totp_secret 🔒, totp_enabled_at, status (`invited`/`active`/`inactive`), failed_login_count, locked_until |
 | user_recovery_codes | user_id, code_hash, used_at — 10 kode per pengguna, dibuat ulang saat 2FA di-setup ulang |
 | roles | tenant_id, code (`super_admin`, `hr_admin`, `payroll_admin`, `employee`), name. Atasan bukan peran yang ditetapkan: diturunkan dari `employee_jobs.manager_employee_id` aktif |
 | user_roles | user_id, role_id |
 | user_scopes | user_id, scope_type (`entity`/`branch`/`department`), scope_id. Tanpa baris = tanpa akses data area kerja; Super Admin selalu semua data. Data diri sendiri (menu Saya) dan tim langsung Atasan tidak memerlukan scope |
 | sessions | user_id, token_hash, remember (bool), last_seen_at, idle_expires_at (+8 jam sejak aktivitas terakhir), absolute_expires_at (+7 hari), mfa_verified_at, ip, user_agent |
+| user_tokens | user_id, kind (`invite`/`password_reset`), token_hash (SHA-256), expires_at, used_at. Tautan sekali pakai: undangan 7 hari, reset password 30 menit |
+| tenant_keys | version, wrapped_key (kunci akar tenant dibungkus kunci master), master_key_id. Kunci enkripsi field per tenant; `hris_app` hanya baca. Versi 1 dibuat `hrisctl tenant create`; versi baru lewat `fieldcrypt.Keyring.CreateTenantKey` sebagai owner (perintah CLI rotasi belum ada) |
+
+Tabel turunan pengguna (`user_recovery_codes`, `user_roles`, `user_scopes`, `sessions`, `user_tokens`) juga punya `tenant_id` + RLS dan FK komposit `(tenant_id, user_id)`. Kolom 🔒 bertipe `bytea` berisi ciphertext dari `internal/fieldcrypt`, tidak pernah plaintext.
 
 ### Organisasi
 
@@ -149,5 +153,5 @@ Dikelola lewat migrasi/seed. Override per tenant belum ada di MVP; bila nanti di
 
 | Tabel | Kolom kunci |
 | --- | --- |
-| audit_logs | actor_user_id, action, entity_type, entity_id, before jsonb, after jsonb, ip, at (append-only) |
+| audit_logs | actor_user_id (null untuk `hrisctl` dan job), action (nama bertitik, mis. `tenant.create`), entity_type, entity_id, before jsonb, after jsonb (sudah di-mask), ip, at. Append-only: `hris_app` hanya SELECT/INSERT, trigger menolak UPDATE/DELETE/TRUNCATE untuk semua role; policy INSERT mewajibkan `actor_user_id` sama dengan `app.user_id` sesi |
 | notifications | user_id, kind, payload jsonb, read_at |
