@@ -49,8 +49,8 @@ type TxBeginner interface {
 // rolls back when fn returns an error or panics; a panic is re-raised after
 // the rollback.
 //
-// Later tasks set the tenant session (SET LOCAL app.tenant_id) as the first
-// statement inside fn, so the setting never outlives the transaction.
+// Queries on tenant tables go through InTenantTx, which also sets the
+// tenant session for Row Level Security.
 func InTx(ctx context.Context, db TxBeginner, opts pgx.TxOptions, fn func(pgx.Tx) error) (err error) {
 	tx, err := db.BeginTx(ctx, opts)
 	if err != nil {

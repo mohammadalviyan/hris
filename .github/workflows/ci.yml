@@ -38,6 +38,8 @@ jobs:
     env:
       # Tests connect as hris_app (not owner, no BYPASSRLS), same as local dev.
       TEST_DATABASE_URL: postgres://hris_app:hris_app_ci@localhost:5432/hris?sslmode=disable
+      # Owner role for fixtures; the tests apply the migrations with it.
+      TEST_DATABASE_OWNER_URL: postgres://hris_owner:hris_owner_ci@localhost:5432/hris?sslmode=disable
     steps:
       - uses: actions/checkout@v7
         with:

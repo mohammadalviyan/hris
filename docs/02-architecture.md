@@ -56,9 +56,11 @@ Aturan dependensi antar modul: modul memanggil modul lain lewat interface servic
 
 - Shared database, shared schema. Setiap tabel bisnis punya `tenant_id uuid not null`.
 - **Tabel platform** (tanpa `tenant_id`, tanpa RLS, hanya-baca bagi role aplikasi): `tenants`, semua `rule_*`, dan `holidays` (libur nasional & cuti bersama). Data ini dikelola lewat migrasi/seed atau `hrisctl`, bukan dari aplikasi tenant. Data milik tenant yang mirip (libur perusahaan, override aturan bila nanti diizinkan) masuk tabel terpisah yang ber-`tenant_id` + RLS, mis. `company_holidays`.
-- **Resolusi tenant dari subdomain.** Setiap tenant diakses di `{slug}.<domain>` (dev: `{slug}.localhost`; browser mengarahkan `*.localhost` ke mesin lokal). Middleware membaca `Host`, mencari `tenants.slug` (tabel platform), lalu memakai `tenant_id` itu untuk `SET LOCAL app.tenant_id` sebelum query lain, termasuk login. Karena tenant sudah diketahui sebelum login, pencarian user dan sesi tetap berjalan di bawah RLS; tidak ada jalur yang mem-bypass RLS. Subdomain tidak dikenal → 404. Cookie sesi tanpa atribut `Domain`, jadi terikat ke satu subdomain. SPA dan API satu origin (`/api/v1`; di dev lewat proxy Vite).
+- **Resolusi tenant dari subdomain.** Setiap tenant diakses di `{slug}.<domain>` (dev: `{slug}.localhost`; browser mengarahkan `*.localhost` ke mesin lokal). Middleware membaca `Host`, mencari `tenants.slug` (tabel platform), lalu memakai `tenant_id` itu untuk `SET LOCAL app.tenant_id` sebelum query lain, termasuk login. Karena tenant sudah diketahui sebelum login, pencarian user dan sesi tetap berjalan di bawah RLS; tidak ada jalur yang mem-bypass RLS. Subdomain tidak dikenal atau tenant berstatus `suspended` → 404 problem+json. Cookie sesi tanpa atribut `Domain`, jadi terikat ke satu subdomain. SPA dan API satu origin (`/api/v1`; di dev lewat proxy Vite).
 - **Role database:** `hris_owner` pemilik skema, dipakai migrasi dan `hrisctl`; `hris_app` dipakai `api` dan `worker`, bukan owner, tanpa `BYPASSRLS`, hanya `SELECT` pada tabel platform.
-- Row Level Security aktif di semua tabel bisnis: policy `tenant_id = current_setting('app.tenant_id')::uuid`.
+- Row Level Security aktif dan `FORCE` di semua tabel bisnis: policy `tenant_isolation` dengan `tenant_id = app_tenant_id()` (fungsi yang membaca `app.tenant_id`; tanpa setting hasilnya NULL sehingga tidak ada baris yang cocok dan insert ditolak). Relasi antar tabel tenant memakai FK komposit `(tenant_id, parent_id)` agar baris tidak bisa menunjuk induk milik tenant lain.
+- Helper `platform.InTenantTx` membuka transaksi dan menjalankan `set_config('app.tenant_id' / 'app.user_id', ..., true)` sebagai statement pertama; middleware `tenant.Middleware` menaruh tenant hasil resolusi `Host` di context request.
+- Test invariant (`backend/migrations/rls_test.go`) berjalan sebagai `hris_app` di Postgres nyata dan gagal bila ada tabel ber-`tenant_id` yang belum diuji atau tanpa RLS.
 - Setiap request membuka transaksi dan `SET LOCAL app.tenant_id`, `app.user_id`. Role DB aplikasi bukan owner tabel (agar RLS tidak di-bypass).
 - Lingkup data per pengguna (entitas/cabang/departemen) ditegakkan di service layer + filter query.
 - Test wajib: data tenant A tidak terlihat dari sesi tenant B di setiap repository.
@@ -71,13 +73,18 @@ Tidak ada konsol operator atau signup mandiri di MVP. Tenant baru dibuat dengan 
 hrisctl tenant create --slug nusantara --name "PT Nusantara Teknologi" --admin-email admin@nusantara.test
 ```
 
-Perintah itu membuat baris `tenants`, peran bawaan, dan pengguna Super Admin pertama (tanpa `employee_id`), lalu mengirim email undangan untuk mengatur password. Selama `EMAIL_ENABLED` nonaktif, tautan undangan dicetak ke terminal. 2FA wajib diaktifkan saat Super Admin pertama kali masuk.
+Perintah itu membuat, dalam satu transaksi, baris `tenants`, kunci data tenant pertama (`tenant_keys`), peran bawaan, dan pengguna Super Admin pertama (tanpa `employee_id`, status `invited`), lalu mengirim email undangan untuk mengatur password. Selama `EMAIL_ENABLED` nonaktif, tautan undangan dicetak ke terminal. 2FA wajib diaktifkan saat Super Admin pertama kali masuk.
+
+- Tautan undangan: `{TENANT_BASE_URL dengan subdomain}/undangan#token=...`, berlaku 7 hari, sekali pakai. Token di fragment agar tidak tercatat di log server atau proxy; database hanya menyimpan SHA-256 token di `user_tokens` (tabel yang sama dipakai tautan reset password di HRIS-004).
+- Slug yang sudah dipakai ditolak tanpa perubahan apa pun (exit code 3); slug cadangan platform (`www`, `api`, `app`, `admin`, dll.) ditolak sebagai input tidak valid.
+- Dev: `sh backend/dev/seed.sh` membuat tenant `nusantara` lewat `hrisctl` (aman dijalankan ulang).
 
 ## Keamanan dan privasi
 
 - Enkripsi field sensitif (NIK, NPWP, nomor rekening, embedding wajah, gaji di `salary_assignments` dan `salary_assignment_items`, serta nominal payroll per karyawan di `payroll_run_items`, `payroll_item_lines.amount`, dan `calc_trace`) dengan envelope encryption (kunci data per tenant, kunci master di KMS). Total per run di `payroll_runs` disimpan plaintext agar daftar dan ringkasan run tidak perlu dekripsi massal; agregasi nominal per karyawan untuk laporan dihitung di worker setelah dekripsi. PDF slip dan 1721-A1 di object storage memakai enkripsi server-side. Daftar kolom 🔒 lengkap: [03-data-model.md](03-data-model.md).
+- Implementasi enkripsi field (`internal/fieldcrypt`): kunci akar 256-bit acak per tenant per versi di `tenant_keys`, dibungkus kunci master (dev: `FIELD_ENCRYPTION_MASTER_KEY` lokal; produksi: KMS di region Indonesia). Dari kunci akar, HKDF menurunkan kunci AES-256-GCM untuk nilai dan kunci HMAC-SHA256 untuk blind index. Tenant id dan nama kolom diikat sebagai additional data, jadi ciphertext yang disalin ke tenant atau kolom lain gagal didekripsi. Kolom terenkripsi yang harus unik atau dicari dengan kesamaan diberi kolom `<kolom>_bidx` + unique index (contoh: `entities.npwp_bidx`). Kunci yang sudah dibuka di-cache per proses; dekripsi 42.000 nilai (run 2.000 karyawan) sekitar 5 ms.
 - Masking di response API; endpoint `POST .../reveal` untuk peran berhak, tercatat di audit.
-- Audit log append-only untuk semua perubahan data karyawan, gaji, rekening, payroll run, peran.
+- Audit log append-only untuk semua perubahan data karyawan, gaji, rekening, payroll run, peran. `hris_app` hanya punya SELECT/INSERT dan trigger menolak UPDATE/DELETE/TRUNCATE untuk semua role; pelaku tercatat diambil dari sesi transaksi (`app.user_id`), tidak bisa dipalsukan aplikasi. Batas: owner skema bisa melepas trigger lewat DDL, jadi kredensial `hris_owner` di produksi hanya dipakai pipeline migrasi dan `hrisctl`.
 - Consent tercatat (jenis, versi teks, waktu) — wajib sebelum pendaftaran wajah.
 - Rate limit login; kunci akun setelah 5 gagal.
 
