@@ -43,4 +43,36 @@ docs/       requirement, arsitektur, data model, aturan payroll, antrean tugas (
 
 ## Perintah
 
-Diisi setelah HRIS-001 (scaffold). Sumber kebenaran: `Makefile` di root dan profil dari `/bekal:project-profile`.
+Sumber kebenaran: `Makefile` di root (`make help` untuk daftar lengkap) dan profil dari `/bekal:project-profile`.
+Sekali di awal: `cp .env.example .env` (tanpa `.env`, Makefile memakai `.env.example`).
+
+| Perintah | Isi |
+| --- | --- |
+| `make dev` | `make up` + `make migrate` + install frontend, lalu API (`:8080`) dan Vite (`:5173`, tenant di `http://{slug}.localhost:5173`) |
+| `make up` / `make down` / `make reset-db` | Dependensi docker compose (postgres, minio, mailpit); `reset-db` menghapus volume |
+| `make run-api` / `make run-worker` | Jalankan satu binary saja |
+| `make lint` | Backend: `gofmt -l`, `golangci-lint run`, `go build`. Frontend: `pnpm lint`, `typecheck`, `format:check` |
+| `make test` | Backend: `go test -race ./...` (menyalakan postgres; test integrasi memakai `TEST_DATABASE_URL`). Frontend: `pnpm test` |
+| `make build` | `backend/bin/{api,worker,hrisctl}` + `pnpm build` |
+| `make migrate` / `migrate-down` / `migrate-status` | goose di `backend/migrations` dengan `DATABASE_OWNER_URL` (role `hris_owner`) |
+| `make migration name=create_x` | Buat file migrasi SQL baru (urutan berurutan, bukan timestamp) |
+| `make gen` | `go generate ./...` + `pnpm gen:api` |
+| `make audit` | `govulncheck ./...` + `pnpm audit --audit-level high`; wajib bersih |
+
+Satu paket atau satu test: `cd backend && go test -race ./internal/platform/...` atau `go test -run TestInTx ./internal/platform/`.
+
+Role database: `api` dan `worker` memakai `DATABASE_URL` (`hris_app`, bukan owner, tanpa `BYPASSRLS`); migrasi dan `hrisctl` memakai `DATABASE_OWNER_URL` (`hris_owner`). Di dev, `hris_app` dibuat oleh `backend/dev/postgres-init.sh` saat volume postgres pertama kali dibuat.
+
+Versi alat (dikunci, dicek 5 Des 2026; ubah semua tempat sekaligus):
+
+| Alat | Versi | Dikunci di |
+| --- | --- | --- |
+| Go | 1.27.4 | `backend/go.mod` (`toolchain go1.27.4`, `go 1.27.0`) |
+| golangci-lint | v2.15.0 | `Makefile` (`GOLANGCI_LINT_VERSION`, binary lokal via Homebrew), `.github/workflows/ci.yml` |
+| govulncheck | v1.10.0 | `Makefile` (`go run ...@v1.10.0`), `ci.yml` |
+| goose | v3.30.2 | `Makefile` (`go run ...@v3.30.2`) |
+| chi / pgx | v5.5.0 / v5.13.0 | `backend/go.mod` |
+| PostgreSQL | 19.0 (`postgres:19.0-alpine`) | `docker-compose.yml`, `ci.yml` |
+| MinIO | `pgsty/minio:RELEASE.2026-08-04T00-00-00Z` | `docker-compose.yml` (image resmi MinIO tidak lagi dirilis) |
+| Mailpit | v1.34.1 | `docker-compose.yml` |
+| Node, pnpm | lihat `frontend/.nvmrc` dan `packageManager` di `frontend/package.json` | frontend |

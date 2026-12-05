@@ -1,13 +1,24 @@
 # backend
 
-Go modular monolith. Akan di-scaffold oleh tugas HRIS-001 (lihat `docs/tasks.md` dan `docs/02-architecture.md`).
-
-Rencana isi:
+Go modular monolith (lihat `docs/02-architecture.md`). Perintah ada di `Makefile` root dan bagian "Perintah" di `CLAUDE.md`.
 
 ```
-cmd/api/            server HTTP
-cmd/worker/         worker job (River)
-api/openapi.yaml    kontrak API, sumber codegen backend dan frontend
+cmd/api/            server HTTP (GET /healthz, nanti /api/v1)
+cmd/worker/         worker job (River, mulai dipakai saat job pertama ada)
+cmd/hrisctl/        CLI operator platform (tenant create, HRIS-003)
+api/openapi.yaml    kontrak API, sumber codegen backend dan frontend (HRIS-002)
+internal/platform/  config dari env, logger slog JSON, pool pgx, helper transaksi
 internal/<modul>/   auth, tenant, org, employee, attendance, leave, approval, payroll, report, audit
-migrations/         migrasi goose
+migrations/         migrasi goose (SQL)
+dev/                skrip khusus lingkungan dev (init role postgres)
 ```
+
+Konfigurasi dari environment (`.env.example` di root):
+
+| Variabel | Wajib | Default | Dipakai |
+| --- | --- | --- | --- |
+| `DATABASE_URL` | ya | | api, worker (role `hris_app`) |
+| `HTTP_ADDR` | tidak | `:8080` | api |
+| `LOG_LEVEL` | tidak | `info` | api, worker (`debug`, `info`, `warn`, `error`) |
+| `DATABASE_OWNER_URL` | untuk migrasi dan hrisctl | | `make migrate`, hrisctl (role `hris_owner`) |
+| `TEST_DATABASE_URL` | tidak | | test integrasi; dilewati bila kosong |
