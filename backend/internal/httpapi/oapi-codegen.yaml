@@ -1,0 +1,18 @@
+# oapi-codegen config, run by `go generate` (see generate.go).
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oapi-codegen/oapi-codegen/v2.9.0/configuration-schema.json
+package: httpapi
+output: api.gen.go
+generate:
+  models: true
+  chi-server: true
+  strict-server: true
+  embedded-spec: true
+output-options:
+  # Keep shared components (Money, CursorPage, Limit, Cursor) even before an
+  # operation references them, so both sides see the same building blocks.
+  skip-prune: true
+  # Go initialisms: RequestID, not RequestId.
+  name-normalizer: ToCamelCaseWithInitialisms
+compatibility:
+  # HealthStatusOk instead of a bare Ok in the package scope.
+  always-prefix-enum-values: true

@@ -28,7 +28,9 @@ describe('SystemStatusPage', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Memeriksa koneksi ke API')
     expect(await screen.findByRole('heading', { name: 'API berjalan normal' })).toBeInTheDocument()
-    expect(fetchFake).toHaveBeenCalledWith('/healthz', expect.anything())
+    const request = fetchFake.mock.calls[0]?.[0]
+    expect(request).toBeInstanceOf(Request)
+    expect(request instanceof Request && new URL(request.url).pathname).toBe('/healthz')
   })
 
   it('menampilkan error lalu pulih setelah pengguna menekan Periksa ulang koneksi', async () => {
