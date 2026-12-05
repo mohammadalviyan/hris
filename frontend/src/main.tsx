@@ -12,8 +12,10 @@ if (!rootElement) {
   throw new Error('Elemen #root tidak ditemukan di index.html')
 }
 
+const queryClient = createQueryClient()
+
 createRoot(rootElement).render(
   <StrictMode>
-    <App queryClient={createQueryClient()} router={createAppRouter()} />
+    <App queryClient={queryClient} router={createAppRouter(queryClient)} />
   </StrictMode>,
 )

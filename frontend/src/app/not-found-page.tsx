@@ -9,7 +9,7 @@ export function NotFoundPage() {
         to="/"
         className="text-sm font-semibold text-brand-600 underline-offset-4 hover:underline"
       >
-        Kembali ke status sistem
+        Kembali ke beranda
       </Link>
     </main>
   )
