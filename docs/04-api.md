@@ -29,6 +29,9 @@ Body mengikuti RFC 9457, ditambah `request_id` (sama dengan header `X-Request-Id
 | `urn:hris:problem:bad-request` | 400 | Body bukan JSON, body wajib kosong, content type tidak didukung |
 | `urn:hris:problem:validation` | 422 | Field tidak valid; semua field dilaporkan sekaligus di `errors[]` |
 | `urn:hris:problem:unauthorized` | 401 | Belum login atau sesi berakhir |
+| `urn:hris:problem:invalid-credentials` | 401 | Login gagal: email atau password salah (tanpa menyebut yang mana; juga email tidak terdaftar, akun undangan, akun nonaktif) |
+| `urn:hris:problem:mfa-required` | 401 | Sesi masih menunggu 2FA; hanya endpoint 2FA dan logout yang menerimanya |
+| `urn:hris:problem:account-locked` | 423 | Akun terkunci setelah 5 gagal berturut-turut; body memuat `locked_until` (RFC 3339) |
 | `urn:hris:problem:forbidden` | 403 | Tidak berhak |
 | `urn:hris:problem:csrf` | 403 | Token CSRF salah atau request lintas origin |
 | `urn:hris:problem:not-found` | 404 | Data atau alamat tidak ada (juga data yang tidak boleh diketahui pemanggil) |
@@ -37,7 +40,9 @@ Body mengikuti RFC 9457, ditambah `request_id` (sama dengan header `X-Request-Id
 | `urn:hris:problem:payload-too-large` | 413 | Body lebih dari 1 MiB |
 | `urn:hris:problem:internal` | 500 | Bug atau gangguan |
 
-`errors[].field` memakai path bertitik untuk body (`children.1.name`, cocok dengan nama field React Hook Form) dan nama parameter untuk query/header (`limit`). `errors[].code`: `required`, `invalid_type`, `too_short`, `too_long`, `too_small`, `too_large`, `invalid_enum`, `invalid_format`, `unknown_field`, `invalid`. Validasi bisnis di service memakai kode yang sama atau kode baru yang ditambahkan ke daftar ini.
+`errors[].field` memakai path bertitik untuk body (`children.1.name`, cocok dengan nama field React Hook Form) dan nama parameter untuk query/header (`limit`). `errors[].code`: `required`, `invalid_type`, `too_short`, `too_long`, `too_small`, `too_large`, `invalid_enum`, `invalid_format`, `unknown_field`, `invalid`, `same_as_email` (password sama dengan email), `invalid_token` (tautan reset atau undangan tidak dikenal, kedaluwarsa, atau sudah dipakai). Validasi bisnis di service memakai kode yang sama atau kode baru yang ditambahkan ke daftar ini.
+
+Problem boleh membawa anggota tambahan (RFC 9457 bagian 3.2) lewat `httpapi.Error.Extensions`, mis. `locked_until` pada `account-locked`; skema kontraknya ditulis di `openapi.yaml` (`AccountLockedProblem`).
 
 ## Sesi dan CSRF
 
@@ -47,14 +52,18 @@ Body mengikuti RFC 9457, ditambah `request_id` (sama dengan header `X-Request-Id
   2. Header `X-CSRF-Token` harus sama dengan token yang diharapkan. Bila ada cookie sesi, token = HMAC-SHA256 berkunci token sesi (`httpapi.SessionCSRFToken`), jadi terikat ke sesi tanpa kolom tambahan di `sessions`. Bila belum login (login, lupa dan reset password), token = nilai cookie `hris_csrf` (double-submit).
 - Server menyelaraskan cookie `hris_csrf` di setiap respons `/api/`. SPA selalu menyalin cookie itu ke header. Bila cookie belum ada (request tulis pertama, mis. login), client membuat token acak 43 karakter base64url, memasangnya sebagai cookie, lalu mengirimnya di header; sebelum login server hanya mencocokkan header dengan cookie.
 - Saat login berhasil, HRIS-004 memanggil `httpapi.SetCSRFCookie(w, httpapi.SessionCSRFToken(sessionToken))` di respons yang sama agar token langsung pindah ke token terikat sesi. Syaratnya: nilai cookie `hris_session` adalah token sesi mentah (DB hanya menyimpan `token_hash`), karena kunci HMAC diambil dari nilai cookie itu.
+- Middleware sesi (HRIS-004, `internal/auth`) berjalan setelah resolusi tenant dan sebelum CSRF, dan menolak secara default: setiap operasi di `/api/` butuh sesi lengkap kecuali yang terdaftar publik (`GET /auth/tenant`, `POST /auth/login`, `/auth/logout`, `/auth/password/forgot`, `/auth/password/reset`) atau menerima sesi yang menunggu 2FA (`/auth/2fa/verify`, `/auth/2fa/setup`, `/auth/2fa/enable`). Tanpa sesi → 401 `unauthorized`; sesi menunggu 2FA → 401 `mfa-required`. Cookie sesi yang tidak berlaku lagi dihapus di respons yang sama. Respons di `/api/v1/auth/` memakai `Cache-Control: no-store`.
+- Setelah 2FA berhasil (`/auth/2fa/verify`, atau `/auth/2fa/enable` saat setup wajib) token sesi diganti, jadi `hris_session` dan `hris_csrf` dipasang ulang. Logout menghapus `hris_session` dan memasang `hris_csrf` acak baru.
 - Kedua cookie memakai `Secure`. Chrome dan Firefox menganggap `http://{slug}.localhost` aman sehingga menyimpannya; Safari belum diuji, jadi pakai Chrome atau Firefox untuk dev lokal bila cookie tidak tersimpan.
 
 ## Endpoint
 
 ### Auth & sesi
-- `POST /auth/login` (body: email, password, remember) → `next`: `done` | `mfa_verify` | `mfa_setup` · `POST /auth/2fa/verify` (body: `code` atau `recovery_code`) · `POST /auth/logout` · `GET /auth/me` (pengguna, peran, `is_manager` turunan, scope, menu)
-- `POST /auth/password/forgot` · `POST /auth/password/reset`
-- `POST /auth/2fa/setup` (QR + kunci teks) · `POST /auth/2fa/enable` (body: code → 10 kode pemulihan, tampil sekali) · `POST /auth/2fa/recovery-codes` (buat ulang, butuh kode TOTP)
+- `GET /auth/tenant` (publik: slug dan nama perusahaan untuk A01; subdomain tidak dikenal → 404)
+- `POST /auth/login` (body: email, password, remember) → `next`: `done` | `mfa_verify` | `mfa_setup`; 401 `invalid-credentials`, 423 `account-locked` · `POST /auth/2fa/verify` (body: tepat satu dari `code` atau `recovery_code`) → 204 · `POST /auth/logout` → selalu 204 · `GET /auth/me` (pengguna, peran, `is_manager` turunan, scope, menu)
+- `POST /auth/password/forgot` → selalu 202 tanpa body · `POST /auth/password/reset` (body: token, password) → 204. Menerima token reset (`/atur-ulang-password#token=`, 30 menit) maupun token undangan (`/undangan#token=`, 7 hari); undangan membuat pengguna `active`. Berhasil → semua sesi pengguna diakhiri, kunci akun dibuka
+- `POST /auth/2fa/setup` (QR PNG data URI + kunci teks base32 + URI `otpauth://`) · `POST /auth/2fa/enable` (body: code → 10 kode pemulihan, tampil sekali) · `POST /auth/2fa/recovery-codes` (buat ulang, butuh kode TOTP)
+- Sesi yang menunggu 2FA (setelah password benar, `next` ≠ `done`) berakhir 15 menit setelah login dan tidak bisa dilanjutkan setelah halaman dimuat ulang: SPA kembali ke A01
 
 ### Tenant, pengguna, audit
 - `GET/PATCH /tenant` · `GET/POST /entities` · `GET/PATCH /entities/{id}`

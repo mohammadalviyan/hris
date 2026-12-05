@@ -28,9 +28,11 @@ Aturan:
 - Login di subdomain perusahaan dengan email + password; Super Admin/HR/Payroll wajib 2FA TOTP.
 - 2FA belum aktif pada peran admin → wajib setup saat login (QR, verifikasi kode) sebelum masuk app shell. Setelah aktif, sistem memberi 10 kode pemulihan sekali pakai (disimpan sebagai hash, tampil sekali).
 - Password: 12–128 karakter, tidak sama dengan email, tanpa aturan komposisi; disimpan dengan argon2id.
-- Kunci akun 15 menit setelah 5 gagal berturut-turut; terbuka otomatis atau lewat reset password.
+- Kunci akun 15 menit setelah 5 gagal berturut-turut; terbuka otomatis atau lewat reset password. Kode 2FA atau kode pemulihan yang salah dihitung sebagai gagal login. Selama terkunci, password benar pun ditolak (423 dengan `locked_until`).
+- Setelah password benar, pengguna yang butuh 2FA mendapat sesi "menunggu 2FA" yang hanya berlaku untuk langkah 2FA dan berakhir 15 menit setelah login; token sesi diganti begitu 2FA selesai.
 - Sesi idle 8 jam, maksimal absolut 7 hari. "Ingat saya" hanya membuat cookie bertahan setelah browser ditutup; batas sesi tetap sama. Logout menghapus sesi di server.
-- Reset password lewat tautan email berlaku 30 menit, sekali pakai; berhasil reset mengakhiri semua sesi lain. Respons permintaan reset sama untuk email terdaftar maupun tidak.
+- Reset password lewat tautan email berlaku 30 menit, sekali pakai; berhasil reset mengakhiri semua sesi lain. Respons permintaan reset sama untuk email terdaftar maupun tidak (email dikirim di latar belakang agar waktu respons juga sama). Tautan baru membatalkan tautan reset lama. Tautan undangan memakai endpoint yang sama untuk mengatur password pertama.
+- Menu di `GET /auth/me` mengikuti matriks RBAC: menu masuk daftar bila peran punya akses apa pun (termasuk Lihat); grup Saya hanya untuk pengguna yang tertaut ke karyawan. Penegakan per endpoint di HRIS-005.
 - Tenant dan Super Admin pertama dibuat dengan `hrisctl tenant create` (lihat [02-architecture.md](02-architecture.md#operator-platform)).
 
 ## Organisasi
