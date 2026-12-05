@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Cancel superseded PR runs only; every push to master runs to the end.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        # Keep in sync with docker-compose.yml.
+        image: postgres:19.0-alpine
+        env:
+          POSTGRES_USER: hris_owner
+          POSTGRES_PASSWORD: hris_owner_ci
+          POSTGRES_DB: hris
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hris_owner -d hris"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      # Tests connect as hris_app (not owner, no BYPASSRLS), same as local dev.
+      TEST_DATABASE_URL: postgres://hris_app:hris_app_ci@localhost:5432/hris?sslmode=disable
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: create app role
+        # Same script docker compose runs on first start.
+        env:
+          PGHOST: localhost
+          PGPASSWORD: hris_owner_ci
+          POSTGRES_USER: hris_owner
+          POSTGRES_DB: hris
+          HRIS_APP_DB_PASSWORD: hris_app_ci
+        run: sh dev/postgres-init.sh
+
+      - uses: actions/setup-go@v7
+        with:
+          # Uses the toolchain line of go.mod.
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          # Keep in sync with GOLANGCI_LINT_VERSION in the Makefile.
+          version: v2.15.0
+          working-directory: backend
+
+      - name: build
+        run: go build ./...
+
+      - name: test
+        run: go test -race ./...
+
+      - name: govulncheck
+        # Keep in sync with GOVULNCHECK_VERSION in the Makefile.
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+        with:
+          # Version comes from packageManager in frontend/package.json.
+          package_json_file: frontend/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: install
+        run: pnpm install --frozen-lockfile
+
+      - name: lint
+        run: pnpm lint
+
+      - name: typecheck
+        run: pnpm typecheck
+
+      - name: format
+        run: pnpm format:check
+
+      - name: test
+        run: pnpm test
+
+      - name: build
+        run: pnpm build
+
+      - name: audit
+        run: pnpm audit --audit-level high
