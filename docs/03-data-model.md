@@ -1,0 +1,125 @@
+# 03 — Data model
+
+Konvensi: semua tabel bisnis punya `id uuid`, `tenant_id uuid`, `created_at`, `updated_at`, `created_by`, dan RLS. Pengecualian: **tabel platform** (`tenants`, `rule_*`, `holidays`) tanpa `tenant_id` dan tanpa RLS, hanya-baca bagi role aplikasi (lihat [02-architecture.md](02-architecture.md#multi-tenant)). Data yang berubah dari waktu ke waktu (jabatan, gaji, aturan) memakai `effective_from date` (dan `effective_to` bila perlu), bukan update di tempat. Kolom bertanda 🔒 dienkripsi at-rest.
+
+## Diagram ringkas
+
+```
+tenants ─┬─ entities ─┬─ branches
+         │            └─ (npwp, bpjs numbers)
+         ├─ departments, positions, grades
+         ├─ users ── user_roles ── user_scopes
+         └─ employees ─┬─ employee_jobs (effective-dated: entity, branch, dept, position, grade, manager)
+                       ├─ employment_contracts
+                       ├─ employee_family / employee_tax_profiles / employee_bpjs / employee_bank_accounts
+                       ├─ employee_documents
+                       ├─ salary_assignments ── salary_assignment_items
+                       ├─ face_enrollments ── consents
+                       ├─ attendance_records ── attendance_corrections
+                       ├─ leave_balances ── leave_ledger
+                       ├─ leave_requests / overtime_requests ── approval_requests ── approval_steps
+                       └─ payroll_run_items ── payroll_item_lines   (payroll_runs per entity + period)
+platform (tanpa tenant_id): tenants, rule_ter_rates, rule_ptkp, rule_pph21_brackets, rule_bpjs, rule_overtime_multipliers, rule_min_wages, holidays
+audit_logs, notifications
+```
+
+## Tabel
+
+### Tenant & akses
+
+| Tabel | Kolom kunci |
+| --- | --- |
+| tenants | name, slug (unik global, dipakai sebagai subdomain; huruf kecil, angka, tanda hubung), status, plan, timezone_default. Tabel platform |
+| entities | tenant_id, legal_name, npwp 🔒, bpjs_tk_number, bpjs_kes_number, address, logo_object_key, jkk_risk_rate |
+| users | tenant_id, employee_id (nullable: hanya Super Admin pertama dari `hrisctl` sebelum ditautkan ke data karyawannya), email (unik per tenant), password_hash (argon2id), totp_secret 🔒, totp_enabled_at, status (`invited`/`active`/`inactive`), failed_login_count, locked_until |
+| user_recovery_codes | user_id, code_hash, used_at — 10 kode per pengguna, dibuat ulang saat 2FA di-setup ulang |
+| roles | tenant_id, code (`super_admin`, `hr_admin`, `payroll_admin`, `employee`), name. Atasan bukan peran yang ditetapkan: diturunkan dari `employee_jobs.manager_employee_id` aktif |
+| user_roles | user_id, role_id |
+| user_scopes | user_id, scope_type (`entity`/`branch`/`department`), scope_id. Tanpa baris = tanpa akses data area kerja; Super Admin selalu semua data. Data diri sendiri (menu Saya) dan tim langsung Atasan tidak memerlukan scope |
+| sessions | user_id, token_hash, remember (bool), last_seen_at, idle_expires_at (+8 jam sejak aktivitas terakhir), absolute_expires_at (+7 hari), mfa_verified_at, ip, user_agent |
+
+### Organisasi
+
+| Tabel | Kolom kunci |
+| --- | --- |
+| branches | entity_id, name, address, timezone (`Asia/Jakarta`/`Asia/Makassar`/`Asia/Jayapura`), lat, lng, geofence_radius_m, min_wage_region_code |
+| departments | name, parent_id, cost_center |
+| positions | name, department_id |
+| grades | name, salary_min, salary_max |
+
+### Karyawan
+
+| Tabel | Kolom kunci |
+| --- | --- |
+| employees | employee_number, full_name, nik 🔒, birth_place, birth_date, gender, religion, marital_status, email, phone, address, photo_object_key, join_date, status (`active`/`inactive`), end_date, end_reason |
+| employee_jobs | employee_id, effective_from, entity_id, branch_id, department_id, position_id, grade_id, manager_employee_id, work_pattern (`5_day`/`6_day`) |
+| employment_contracts | employee_id, type (`pkwtt`/`pkwt`/`probation`), start_date, end_date, extension_of_id, document_object_key |
+| employee_family | employee_id, name, relation, birth_date, is_tax_dependent, is_bpjs_dependent |
+| employee_tax_profiles | employee_id, effective_from, npwp 🔒, ptkp_status (`TK/0`…`K/3`), ter_category (turunan) |
+| employee_bpjs | employee_id, bpjs_tk_number, bpjs_kes_number, jp_enrolled, extra_family_count |
+| employee_bank_accounts | employee_id, bank_code, account_number 🔒, account_name, is_primary |
+| employee_documents | employee_id, type, object_key, expires_at |
+| profile_change_requests | employee_id, field_changes jsonb, status → approval |
+
+### Gaji
+
+| Tabel | Kolom kunci |
+| --- | --- |
+| salary_components | entity_id, code, name, kind (`earning`/`deduction`), recurrence (`fixed`/`variable`), taxable (bool), is_thr_basis (bool), is_overtime_basis (bool), is_bpjs_basis (bool) |
+| salary_assignments | employee_id, effective_from, base_salary 🔒 |
+| salary_assignment_items | salary_assignment_id, component_id, amount 🔒 |
+
+### Kehadiran
+
+| Tabel | Kolom kunci |
+| --- | --- |
+| work_schedules | name, days_of_week, start_time, end_time, break_minutes, late_tolerance_min |
+| attendance_policies | branch_id, schedule_id, require_face, require_geofence, allow_outside_with_reason |
+| holidays | date, name, type (`national`/`collective_leave`), source (dasar hukum, mis. SKB 3 Menteri). Tabel platform, diisi per tahun lewat seed atau `hrisctl` |
+| company_holidays | date, name, entity_id nullable (null = semua entitas tenant) |
+| consents | employee_id, kind (`biometric`), text_version, granted_at, revoked_at |
+| face_enrollments | employee_id, consent_id, embedding 🔒, provider, provider_ref, quality_score, status |
+| attendance_records | employee_id, work_date, clock_in_at, clock_out_at, clock_in_lat/lng/accuracy_m, clock_out_lat/lng/accuracy_m, branch_id, inside_geofence, face_score, liveness_passed, selfie_object_key, ip, user_agent, status (`present`/`late`/`absent`/`leave`/`holiday`/`outside_approved`) |
+| attendance_corrections | attendance_record_id or work_date, requested_in/out, reason → approval |
+
+### Cuti & lembur & approval
+
+| Tabel | Kolom kunci |
+| --- | --- |
+| leave_types | code, name, paid, quota_days, accrual (`annual_upfront`/`monthly`/`none`), carry_over_max, requires_attachment_after_days, gender_restriction |
+| leave_balances | employee_id, leave_type_id, period_year, balance_days (decimal 0.5) |
+| leave_ledger | employee_id, leave_type_id, delta_days, reason (`accrual`/`request`/`cancel`/`adjust`/`expire`), ref_id |
+| leave_requests | employee_id, leave_type_id, start_date, end_date, half_day, working_days, reason, attachment_key, substitute_employee_id, status |
+| overtime_requests | employee_id, work_date, start_at, end_at, minutes, day_type (`workday`/`rest_day`/`holiday`), reason, status |
+| approval_requests | subject_type, subject_id, requester_employee_id, status, current_step |
+| approval_steps | approval_request_id, step_no, approver_employee_id, decision, comment, decided_at |
+
+### Payroll
+
+| Tabel | Kolom kunci |
+| --- | --- |
+| payroll_runs | entity_id, period (YYYY-MM), kind (`regular`/`supplementary`/`thr`), attendance_cutoff_from/to, status (`draft`/`calculating`/`review`/`approved`/`locked`/`published`), rule_snapshot jsonb, locked_at, locked_by |
+| payroll_run_items | payroll_run_id, employee_id, gross, total_deductions, bpjs_employee, bpjs_employer, pph21, net, warnings jsonb, calc_trace jsonb |
+| payroll_item_lines | payroll_run_item_id, component_code, label, amount, kind, taxable |
+| payslips | payroll_run_item_id, object_key (PDF), published_at, viewed_at |
+| tax_withholding_slips | employee_id, tax_year, kind (`1721_A1`), object_key |
+
+### Aturan bertanggal (tabel platform)
+
+Dikelola lewat migrasi/seed. Override per tenant belum ada di MVP; bila nanti dibutuhkan, dibuat sebagai tabel ber-`tenant_id` + RLS terpisah, dan resolver memilih override tenant sebelum nilai platform.
+
+| Tabel | Kolom kunci |
+| --- | --- |
+| rule_ter_rates | category (A/B/C), kind (`monthly`/`daily`), bracket_min, bracket_max, rate, effective_from |
+| rule_ptkp | status, annual_amount, effective_from |
+| rule_pph21_brackets | bracket_min, bracket_max, rate, effective_from |
+| rule_bpjs | program (`jht`/`jkk`/`jkm`/`jp`/`kes`), employer_rate, employee_rate, wage_cap, wage_floor_rule, effective_from |
+| rule_overtime_multipliers | work_pattern, day_type, hour_from, hour_to, multiplier, effective_from |
+| rule_min_wages | region_code, amount, effective_from |
+
+### Lain-lain
+
+| Tabel | Kolom kunci |
+| --- | --- |
+| audit_logs | actor_user_id, action, entity_type, entity_id, before jsonb, after jsonb, ip, at (append-only) |
+| notifications | user_id, kind, payload jsonb, read_at |

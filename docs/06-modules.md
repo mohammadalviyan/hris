@@ -1,0 +1,102 @@
+# 06 — Requirement per modul
+
+Setiap modul: tujuan, aturan bisnis, dan acceptance criteria (AC) tingkat modul. AC rinci per tugas ada di [tasks.md](tasks.md).
+
+## RBAC
+
+| Menu | Super Admin | HR Admin | Payroll Admin | Atasan | Karyawan |
+| --- | --- | --- | --- | --- | --- |
+| Beranda | Dashboard HR | Dashboard HR | Dashboard HR | Beranda + ringkasan tim | Beranda karyawan |
+| Karyawan | Penuh | Penuh | Lihat (tanpa dokumen pribadi) | Lihat tim langsung | — |
+| Organisasi | Penuh | Penuh | Lihat | Lihat | Lihat bagan |
+| Absensi | Penuh | Penuh | Lihat rekap | Rekap tim | Clock-in + riwayat sendiri |
+| Cuti & lembur | Penuh | Penuh | Lihat | Setujui tim | Ajukan + riwayat sendiri |
+| Payroll | Penuh | — | Penuh | — | Slip sendiri |
+| Laporan | Semua | HR (tanpa gaji) | Payroll & pajak | Tim | — |
+| Pengaturan | Penuh + pengguna & peran | Kebijakan kehadiran & cuti | Komponen gaji | — | — |
+| Log audit | Lihat | — | — | — | — |
+
+Aturan:
+- Menu tanpa akses disembunyikan; endpoint tetap menolak dengan 403.
+- Nominal gaji hanya untuk Super Admin dan Payroll Admin.
+- Semua data area kerja dibatasi `user_scopes`. Tanpa scope = tanpa akses data area kerja (menu tetap mengikuti peran, isinya kosong dengan pesan "Lingkup data belum diatur"). Super Admin selalu semua data.
+- Atasan bukan peran yang ditetapkan: siapa pun yang menjadi `manager_employee_id` di `employee_jobs` aktif otomatis mendapat menu Atasan untuk tim langsungnya, tanpa perlu scope.
+- Menu Saya (data diri sendiri) selalu tersedia untuk pengguna yang tertaut ke data karyawan.
+
+## Auth
+
+- Login di subdomain perusahaan dengan email + password; Super Admin/HR/Payroll wajib 2FA TOTP.
+- 2FA belum aktif pada peran admin → wajib setup saat login (QR, verifikasi kode) sebelum masuk app shell. Setelah aktif, sistem memberi 10 kode pemulihan sekali pakai (disimpan sebagai hash, tampil sekali).
+- Password: 12–128 karakter, tidak sama dengan email, tanpa aturan komposisi; disimpan dengan argon2id.
+- Kunci akun 15 menit setelah 5 gagal berturut-turut; terbuka otomatis atau lewat reset password.
+- Sesi idle 8 jam, maksimal absolut 7 hari. "Ingat saya" hanya membuat cookie bertahan setelah browser ditutup; batas sesi tetap sama. Logout menghapus sesi di server.
+- Reset password lewat tautan email berlaku 30 menit, sekali pakai; berhasil reset mengakhiri semua sesi lain. Respons permintaan reset sama untuk email terdaftar maupun tidak.
+- Tenant dan Super Admin pertama dibuat dengan `hrisctl tenant create` (lihat [02-architecture.md](02-architecture.md#operator-platform)).
+
+## Organisasi
+
+- Entitas (PT) punya NPWP, nomor BPJS, tingkat risiko JKK.
+- Cabang punya zona waktu, koordinat, radius geofence (default 100 m), kode wilayah upah minimum.
+- Departemen bertingkat; jabatan terkait departemen; grade punya rentang gaji.
+- Tidak bisa menghapus cabang/departemen yang masih punya karyawan aktif.
+
+## Data karyawan
+
+- Nomor karyawan unik per tenant (bisa auto-generate dengan pola).
+- Validasi: NIK 16 digit, NPWP 16 digit (NIK sebagai NPWP diperbolehkan), email unik.
+- Perubahan jabatan/cabang/atasan/gaji disimpan sebagai riwayat effective-dated.
+- Kontrak PKWT: peringatan 30 hari sebelum berakhir; PKWT total maksimal 5 tahun termasuk perpanjangan (peringatan bila dilampaui).
+- Karyawan nonaktif tetap tersimpan (tidak dihapus) demi payroll dan pajak.
+- Karyawan dapat mengajukan perubahan data pribadi; HR menyetujui.
+- Impor CSV: validasi per baris, tampilkan error per sel, commit hanya baris valid.
+
+## Kehadiran
+
+- Wajib consent biometrik sebelum daftar wajah; consent dapat dicabut (wajah dihapus, clock-in kembali butuh mode manual dengan approval).
+- Clock-in: verifikasi wajah (liveness + skor kecocokan di atas ambang yang dapat dikonfigurasi) dan lokasi di dalam geofence cabang.
+- Gagal wajah 3 kali → karyawan bisa mengajukan absen manual (approval atasan).
+- Di luar geofence → ditolak, atau diterima sebagai `outside` dengan alasan bila kebijakan cabang mengizinkan (approval atasan).
+- Simpan akurasi GPS, IP, user agent; tandai akurasi > 100 m sebagai mencurigakan.
+- Status harian: hadir, terlambat (melebihi toleransi), alpa, cuti, sakit, libur, dinas luar.
+- Waktu dicatat UTC; ditampilkan dalam zona waktu cabang.
+
+## Cuti & lembur
+
+- Jenis cuti default (dapat diubah tenant): tahunan 12 hari setelah 12 bulan kerja, sakit (lampiran surat dokter > 1 hari), melahirkan, keguguran, haid, menikah, menikahkan anak, khitanan/baptis anak, istri melahirkan/keguguran, duka keluarga, ibadah. ⚠ Durasi per jenis mengikuti UU Ketenagakerjaan/Cipta Kerja — verifikasi sebelum seed.
+- Hari cuti dihitung hari kerja (tidak termasuk akhir pekan dan libur nasional/cuti bersama).
+- Cuti bersama dapat dikonfigurasi memotong saldo cuti tahunan.
+- Saldo dikelola lewat ledger (setiap perubahan tercatat); saldo tidak boleh negatif kecuali kebijakan mengizinkan.
+- Approval berjenjang: default 1 tingkat (atasan langsung); bisa 2 tingkat (atasan → HR) per jenis.
+- Pembatalan: sebelum disetujui bebas; sesudah disetujui butuh approval, saldo dikembalikan.
+- Lembur diajukan per hari dengan jam mulai–selesai; hanya lembur disetujui yang masuk payroll (sesuai cut-off).
+
+## Payroll
+
+- Satu run per entitas per periode per jenis (`regular`, `supplementary`, `thr`).
+- Status: draft → calculating → review → approved → locked → published. Hanya Payroll Admin/Super Admin.
+- Hitung ulang hanya saat draft/review. Setelah locked, tidak ada perubahan; koreksi lewat run `supplementary`.
+- Kunci butuh konfirmasi mengetik periode; tercatat audit.
+- Publish menghasilkan PDF slip dan notifikasi email ke karyawan.
+- Aturan hitung: [05-payroll-rules.md](05-payroll-rules.md). Run menyimpan `rule_snapshot` agar dapat diaudit.
+- 1721-A1 dihasilkan per tahun pajak (atau saat karyawan keluar).
+
+## ESS
+
+- Beranda karyawan: clock-in, saldo cuti, slip terakhir, status pengajuan.
+- Slip gaji: nominal tersembunyi default, tombol tampilkan; unduh PDF.
+
+## Laporan
+
+- MVP: headcount, kehadiran, cuti, lembur, ringkasan payroll, BPJS, PPh 21. Ekspor xlsx dan PDF.
+- Laporan dengan gaji hanya untuk peran payroll.
+
+## Log audit
+
+- Mencatat: login, perubahan data karyawan, gaji, rekening, peran & scope, reveal data sensitif, aksi payroll, perubahan kebijakan.
+- Tidak dapat diubah/dihapus dari aplikasi.
+
+## Non-fungsional (AC modul)
+
+- Desktop-first 1280 px; 1024 px baik; 375 px wajib untuk D02, T01, C02, P04.
+- WCAG 2.2 AA: navigasi keyboard, fokus terlihat, tidak bergantung warna saja; uji axe di e2e tanpa temuan serious/critical.
+- Bahasa Indonesia, format Rupiah `Rp12.500.000`, tanggal `4 Des 2026`, jam 24 jam.
