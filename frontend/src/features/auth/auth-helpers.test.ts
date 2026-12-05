@@ -19,9 +19,9 @@ describe('safeNext', () => {
     '/\\evil.example',
     'javascript:alert(1)',
     'karyawan',
-    '/login',
-    '/login/verify',
-    '/reset-password?token=x',
+    '/masuk',
+    '/masuk/verifikasi',
+    '/atur-ulang-password?token=x',
     '/a\nb',
     '',
     42,
@@ -68,7 +68,17 @@ describe('classifyAuthError', () => {
     expect(classifyAuthError(apiError(422, 'validation'), 'second_factor')).toEqual({
       kind: 'invalid_code',
     })
-    expect(classifyAuthError(apiError(410, 'gone'), 'reset')).toEqual({ kind: 'invalid_token' })
+    expect(
+      classifyAuthError(
+        apiError(422, 'validation', {
+          errors: [{ field: 'token', code: 'invalid_token', message: 'x' }],
+        }),
+        'reset',
+      ),
+    ).toEqual({ kind: 'invalid_token' })
+    expect(classifyAuthError(apiError(409, 'conflict'), 'second_factor')).toEqual({
+      kind: 'session_expired',
+    })
     expect(classifyAuthError(new TypeError('Failed to fetch'), 'login')).toEqual({
       kind: 'network',
     })
@@ -80,7 +90,9 @@ describe('classifyAuthError', () => {
 
   it('membaca waktu buka kunci dari locked_until', () => {
     const until = '2026-12-06T03:42:00Z'
-    expect(classifyAuthError(apiError(423, 'locked', { locked_until: until }), 'login')).toEqual({
+    expect(
+      classifyAuthError(apiError(423, 'account-locked', { locked_until: until }), 'login'),
+    ).toEqual({
       kind: 'locked',
       until: new Date(until),
     })

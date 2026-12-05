@@ -17,7 +17,7 @@ export function HomePage() {
       // Keluar selalu membersihkan data lokal, juga bila server sudah tidak mengenali sesi.
       queryClient.clear()
       forgetSession(queryClient)
-      await navigate({ to: '/login', search: { notice: 'signed-out' }, replace: true })
+      await navigate({ to: '/masuk', search: { notice: 'signed-out' }, replace: true })
     },
   })
 
@@ -25,8 +25,10 @@ export function HomePage() {
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-6 px-4 py-12">
       <header className="flex flex-col gap-1">
         <p className="text-sm font-semibold text-brand-600">HRIS</p>
-        <h1 className="text-title-1 font-bold text-ink">Selamat datang, {user?.name}</h1>
-        <p className="text-sm text-ink-muted">Anda masuk sebagai {user?.email}.</p>
+        <h1 className="text-title-1 font-bold text-ink">
+          Selamat datang, {user?.user.name ?? user?.user.email}
+        </h1>
+        <p className="text-sm text-ink-muted">Anda masuk sebagai {user?.user.email}.</p>
       </header>
       <div className="flex flex-wrap items-center gap-4">
         <Button
@@ -40,7 +42,7 @@ export function HomePage() {
           {signOut.isPending ? 'Keluar…' : 'Keluar'}
         </Button>
         <Link
-          to="/status"
+          to="/status-sistem"
           className="text-sm font-semibold text-brand-600 underline-offset-4 hover:underline"
         >
           Status sistem

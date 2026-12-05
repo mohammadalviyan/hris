@@ -20,7 +20,7 @@ export function FailureBanner({
     return (
       <Banner tone="error" ref={ref}>
         <p>Sesi masuk Anda sudah berakhir. Masuk lagi dengan email dan password.</p>
-        <Link to="/login" className={linkClass}>
+        <Link to="/masuk" className={linkClass}>
           Kembali ke halaman masuk
         </Link>
       </Banner>

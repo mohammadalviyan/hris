@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -15,10 +15,11 @@ import { linkClass } from './auth-ui-utils'
 import { FailureBanner } from './failure-banner'
 import { DEFAULT_AFTER_LOGIN, type LoginNotice } from './redirect'
 import { type LoginValues, loginSchema } from './schemas'
-import { forgetSession } from './session'
+import { forgetSession, tenantQueryOptions } from './session'
 
 const noticeText: Record<LoginNotice, string> = {
   'password-reset': 'Password diperbarui. Silakan masuk.',
+  'password-set': 'Password dibuat. Silakan masuk.',
   'signed-out': 'Anda sudah keluar.',
 }
 
@@ -40,6 +41,7 @@ export function LoginPage({
     defaultValues: { email: '', password: '', remember: false },
   })
   const mutation = useMutation({ mutationFn: login })
+  const company = useQuery(tenantQueryOptions).data?.name
 
   useEffect(() => {
     if (failure && isGeneralFailure(failure)) bannerRef.current?.focus()
@@ -52,9 +54,9 @@ export function LoginPage({
       const step = await mutation.mutateAsync(values)
       const search = next ? { next } : {}
       if (step === 'mfa_verify') {
-        await navigate({ to: '/login/verify', search })
+        await navigate({ to: '/masuk/verifikasi', search })
       } else if (step === 'mfa_setup') {
-        await navigate({ to: '/login/setup-2fa', search })
+        await navigate({ to: '/masuk/aktifkan-2fa', search })
       } else {
         forgetSession(queryClient)
         await navigate({ href: next ?? DEFAULT_AFTER_LOGIN, replace: true })
@@ -90,6 +92,7 @@ export function LoginPage({
       <LockedNotice
         failure={failure}
         email={form.getValues('email')}
+        company={company}
         onBack={() => {
           setFailure(null)
         }}
@@ -101,7 +104,7 @@ export function LoginPage({
   const pending = mutation.isPending
 
   return (
-    <AuthLayout>
+    <AuthLayout company={company}>
       {notice && !failure ? <Banner tone="success">{noticeText[notice]}</Banner> : null}
       {failure?.kind === 'invalid_credentials' ? (
         <Banner tone="error">
@@ -154,7 +157,7 @@ export function LoginPage({
               Ingat saya
             </Label>
           </div>
-          <Link to="/forgot-password" className={linkClass}>
+          <Link to="/lupa-password" className={linkClass}>
             Lupa password
           </Link>
         </div>
@@ -172,10 +175,12 @@ export function LoginPage({
 function LockedNotice({
   failure,
   email,
+  company,
   onBack,
 }: {
   readonly failure: LockedFailure
   readonly email: string
+  readonly company: string | undefined
   readonly onBack: () => void
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -183,7 +188,7 @@ function LockedNotice({
     headingRef.current?.focus()
   }, [])
   return (
-    <AuthLayout>
+    <AuthLayout company={company}>
       <Banner tone="locked">
         <p>Akun dikunci sementara setelah 5 kali gagal masuk.</p>
       </Banner>
@@ -203,7 +208,7 @@ function LockedNotice({
         <li>Atur ulang password lewat email kerja Anda. Akun langsung terbuka setelahnya.</li>
       </ol>
       <Button asChild size="lg" className="w-full font-semibold">
-        <Link to="/forgot-password">Atur ulang password</Link>
+        <Link to="/lupa-password">Atur ulang password</Link>
       </Button>
       <button type="button" onClick={onBack} className={`${linkClass} self-start`}>
         Kembali ke halaman masuk

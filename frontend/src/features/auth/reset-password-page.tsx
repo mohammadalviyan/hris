@@ -19,15 +19,55 @@ const fieldLabels: Record<keyof NewPasswordValues, string> = {
   confirm: 'Ulangi password',
 }
 
-/** A02 langkah 2, dibuka dari tautan email `/reset-password?token=...`. */
-export function ResetPasswordPage({ token }: { readonly token?: string | undefined }) {
+export type PasswordLinkVariant = 'reset' | 'invite'
+
+const variantCopy: Record<
+  PasswordLinkVariant,
+  {
+    title: string
+    description: string
+    invalidTitle: string
+    invalidText: string
+    notice: 'password-reset' | 'password-set'
+  }
+> = {
+  reset: {
+    title: 'Buat password baru',
+    description: 'Setelah disimpan, semua sesi lain akun Anda diakhiri.',
+    invalidTitle: 'Tautan tidak berlaku lagi',
+    invalidText:
+      'Tautan atur ulang password sudah kedaluwarsa atau sudah dipakai. Setiap tautan hanya berlaku 30 menit dan sekali pakai.',
+    notice: 'password-reset',
+  },
+  invite: {
+    title: 'Buat password akun Anda',
+    description: 'Anda diundang ke HRIS perusahaan. Buat password untuk mulai masuk.',
+    invalidTitle: 'Tautan undangan tidak berlaku lagi',
+    invalidText:
+      'Tautan undangan sudah kedaluwarsa atau sudah dipakai. Setiap undangan berlaku 7 hari dan sekali pakai. Minta HR atau Super Admin perusahaan mengirim undangan baru, atau minta tautan atur ulang password bila akun Anda sudah aktif.',
+    notice: 'password-set',
+  },
+}
+
+/**
+ * A02 langkah 2, dibuka dari tautan email `/atur-ulang-password#token=...`. Tautan undangan
+ * (`/undangan#token=...`) memakai form dan endpoint yang sama.
+ */
+export function ResetPasswordPage({
+  token,
+  variant,
+}: {
+  readonly token?: string | undefined
+  readonly variant: PasswordLinkVariant
+}) {
   const [tokenInvalid, setTokenInvalid] = useState(!token)
   if (!token || tokenInvalid) {
-    return <InvalidLink />
+    return <InvalidLink variant={variant} />
   }
   return (
     <ResetPasswordForm
       token={token}
+      variant={variant}
       onTokenInvalid={() => {
         setTokenInvalid(true)
       }}
@@ -35,7 +75,8 @@ export function ResetPasswordPage({ token }: { readonly token?: string | undefin
   )
 }
 
-function InvalidLink() {
+function InvalidLink({ variant }: { readonly variant: PasswordLinkVariant }) {
+  const t = variantCopy[variant]
   const headingRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     headingRef.current?.focus()
@@ -43,16 +84,13 @@ function InvalidLink() {
   return (
     <AuthLayout>
       <h1 ref={headingRef} tabIndex={-1} className="text-xl font-semibold text-ink outline-none">
-        Tautan tidak berlaku lagi
+        {t.invalidTitle}
       </h1>
-      <p className="text-[13px] leading-[1.45] text-ink-muted">
-        Tautan atur ulang password sudah kedaluwarsa atau sudah dipakai. Setiap tautan hanya berlaku
-        30 menit dan sekali pakai.
-      </p>
+      <p className="text-[13px] leading-[1.45] text-ink-muted">{t.invalidText}</p>
       <Button asChild size="lg" className="w-full font-semibold">
-        <Link to="/forgot-password">Minta tautan baru</Link>
+        <Link to="/lupa-password">Minta tautan baru</Link>
       </Button>
-      <Link to="/login" className={`${linkClass} self-start`}>
+      <Link to="/masuk" className={`${linkClass} self-start`}>
         Kembali ke halaman masuk
       </Link>
     </AuthLayout>
@@ -61,9 +99,11 @@ function InvalidLink() {
 
 function ResetPasswordForm({
   token,
+  variant,
   onTokenInvalid,
 }: {
   readonly token: string
+  readonly variant: PasswordLinkVariant
   readonly onTokenInvalid: () => void
 }) {
   const navigate = useNavigate()
@@ -92,7 +132,11 @@ function ResetPasswordForm({
       try {
         await mutation.mutateAsync({ token, password })
         forgetSession(queryClient)
-        await navigate({ to: '/login', search: { notice: 'password-reset' }, replace: true })
+        await navigate({
+          to: '/masuk',
+          search: { notice: variantCopy[variant].notice },
+          replace: true,
+        })
       } catch (error) {
         const result = classifyAuthError(error, 'reset')
         if (result.kind === 'invalid_token') {
@@ -105,9 +149,6 @@ function ResetPasswordForm({
             if (fieldError.field === 'password') {
               errors.password = { type: fieldError.code, message: fieldError.message }
               form.setError('password', { message: fieldError.message }, { shouldFocus: true })
-            } else if (fieldError.field === 'token') {
-              onTokenInvalid()
-              return
             }
           }
           if (errors.password) {
@@ -147,8 +188,8 @@ function ResetPasswordForm({
         </Banner>
       ) : null}
       <AuthHeading
-        title="Buat password baru"
-        description="Setelah disimpan, semua sesi lain akun Anda diakhiri."
+        title={variantCopy[variant].title}
+        description={variantCopy[variant].description}
       />
       <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
         {/* Bantu pengelola password mengaitkan password baru dengan akun yang benar. */}

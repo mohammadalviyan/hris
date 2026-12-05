@@ -4,16 +4,23 @@ import userEvent from '@testing-library/user-event'
 import { fakeApi, json, me, problem, renderApp, unauthorized } from '@/test/fake-api'
 
 const RECOVERY_CODES = Array.from({ length: 10 }, (_, index) => `kode-${index}-abcd`)
-const SETUP = { secret: 'JBSWY3DPEHPK3PXPJBSW', qr_image: 'data:image/png;base64,AAAA' }
+const SETUP = {
+  secret: 'JBSWY3DPEHPK3PXPJBSW',
+  otpauth_uri: 'otpauth://totp/HRIS:siti?secret=JBSWY3DPEHPK3PXPJBSW',
+  qr_code: 'data:image/png;base64,AAAA',
+}
+const verified = () => new Response(null, { status: 204 })
+const wrongCode = (field: string) => () =>
+  problem(422, 'validation', { errors: [{ field, code: 'invalid', message: 'Kode salah.' }] })
 
 describe('A01 langkah 2FA', () => {
   it('kode benar: masuk ke next dan memakai input one-time-code', async () => {
     const api = fakeApi({
-      'POST /api/v1/auth/2fa/verify': json({ next: 'done' }),
+      'POST /api/v1/auth/2fa/verify': verified,
       'GET /api/v1/auth/me': json(me),
     })
     const user = userEvent.setup()
-    const { router } = renderApp('/login/verify?next=%2F%3Ftab%3Dpayroll')
+    const { router } = renderApp('/masuk/verifikasi?next=%2F%3Ftab%3Dpayroll')
 
     const code = await screen.findByLabelText('Kode verifikasi')
     expect(code).toHaveAttribute('autocomplete', 'one-time-code')
@@ -27,9 +34,9 @@ describe('A01 langkah 2FA', () => {
   })
 
   it('kode salah: pesan di bawah field, kode dikosongkan, fokus kembali ke field', async () => {
-    fakeApi({ 'POST /api/v1/auth/2fa/verify': () => problem(422, 'validation') })
+    fakeApi({ 'POST /api/v1/auth/2fa/verify': wrongCode('code') })
     const user = userEvent.setup()
-    renderApp('/login/verify')
+    renderApp('/masuk/verifikasi')
 
     const code = await screen.findByLabelText('Kode verifikasi')
     await user.type(code, '000000')
@@ -44,7 +51,7 @@ describe('A01 langkah 2FA', () => {
   it('kode kurang dari 6 digit ditolak sebelum dikirim', async () => {
     const api = fakeApi({})
     const user = userEvent.setup()
-    renderApp('/login/verify')
+    renderApp('/masuk/verifikasi')
 
     await user.type(await screen.findByLabelText('Kode verifikasi'), '123')
     await user.click(screen.getByRole('button', { name: 'Verifikasi kode' }))
@@ -57,28 +64,28 @@ describe('A01 langkah 2FA', () => {
 
   it('Pakai kode pemulihan mengganti field dan mengirim recovery_code', async () => {
     const api = fakeApi({
-      'POST /api/v1/auth/2fa/verify': json({ next: 'done' }),
+      'POST /api/v1/auth/2fa/verify': verified,
       'GET /api/v1/auth/me': json(me),
     })
     const user = userEvent.setup()
-    renderApp('/login/verify')
+    renderApp('/masuk/verifikasi')
 
     await user.click(await screen.findByRole('button', { name: 'Pakai kode pemulihan' }))
     const recovery = screen.getByLabelText('Kode pemulihan')
     expect(recovery).toHaveFocus()
     expect(screen.queryByLabelText('Kode verifikasi')).not.toBeInTheDocument()
 
-    await user.type(recovery, 'kode-3-abcd')
+    await user.type(recovery, 'k7m2q-9xw4d')
     await user.click(screen.getByRole('button', { name: 'Verifikasi kode' }))
 
     expect(await screen.findByRole('heading', { name: /Selamat datang/ })).toBeInTheDocument()
-    expect(api.lastBody('POST /api/v1/auth/2fa/verify')).toEqual({ recovery_code: 'kode-3-abcd' })
+    expect(api.lastBody('POST /api/v1/auth/2fa/verify')).toEqual({ recovery_code: 'k7m2q-9xw4d' })
   })
 
   it('sesi login sementara habis: arahkan kembali ke halaman masuk', async () => {
     fakeApi({ 'POST /api/v1/auth/2fa/verify': unauthorized })
     const user = userEvent.setup()
-    renderApp('/login/verify')
+    renderApp('/masuk/verifikasi')
 
     await user.type(await screen.findByLabelText('Kode verifikasi'), '123456')
     await user.click(screen.getByRole('button', { name: 'Verifikasi kode' }))
@@ -87,7 +94,7 @@ describe('A01 langkah 2FA', () => {
     expect(alert).toHaveTextContent('Sesi masuk Anda sudah berakhir')
     expect(within(alert).getByRole('link', { name: 'Kembali ke halaman masuk' })).toHaveAttribute(
       'href',
-      '/login',
+      '/masuk',
     )
   })
 })
@@ -103,10 +110,10 @@ describe('A01 setup 2FA wajib', () => {
     fakeApi({ 'POST /api/v1/auth/2fa/setup': json(SETUP) })
     const user = userEvent.setup()
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
-    renderApp('/login/setup-2fa')
+    renderApp('/masuk/aktifkan-2fa')
 
     const qr = await screen.findByRole('img', { name: /Kode QR/ })
-    expect(qr).toHaveAttribute('src', SETUP.qr_image)
+    expect(qr).toHaveAttribute('src', SETUP.qr_code)
     expect(screen.getByLabelText('Kunci rahasia')).toHaveTextContent('JBSW Y3DP EHPK 3PXP JBSW')
 
     await user.click(screen.getByRole('button', { name: 'Salin kunci' }))
@@ -119,7 +126,7 @@ describe('A01 setup 2FA wajib', () => {
       'POST /api/v1/auth/2fa/setup': [() => problem(500, 'internal'), json(SETUP)],
     })
     const user = userEvent.setup()
-    renderApp('/login/setup-2fa')
+    renderApp('/masuk/aktifkan-2fa')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Terjadi gangguan di server')
     await user.click(screen.getByRole('button', { name: 'Coba lagi' }))
@@ -131,10 +138,10 @@ describe('A01 setup 2FA wajib', () => {
   it('kode salah saat aktivasi: pesan di bawah field dan kode dikosongkan', async () => {
     fakeApi({
       'POST /api/v1/auth/2fa/setup': json(SETUP),
-      'POST /api/v1/auth/2fa/enable': () => problem(422, 'validation'),
+      'POST /api/v1/auth/2fa/enable': wrongCode('code'),
     })
     const user = userEvent.setup()
-    renderApp('/login/setup-2fa')
+    renderApp('/masuk/aktifkan-2fa')
 
     await user.type(await screen.findByLabelText('Kode verifikasi'), '111111')
     await user.click(screen.getByRole('button', { name: 'Aktifkan verifikasi dua langkah' }))
@@ -155,7 +162,7 @@ describe('A01 setup 2FA wajib', () => {
     const revokeObjectURL = vi.fn()
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }))
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
-    const { router } = renderApp('/login/setup-2fa?next=%2F%3Ftab%3Dpayroll')
+    const { router } = renderApp('/masuk/aktifkan-2fa?next=%2F%3Ftab%3Dpayroll')
 
     const heading = await enable(user)
     expect(heading).toHaveFocus()
@@ -181,7 +188,7 @@ describe('A01 setup 2FA wajib', () => {
     const checkbox = screen.getByRole('checkbox', { name: 'Saya sudah menyimpan kode pemulihan' })
     expect(checkbox).toHaveFocus()
     expect(checkbox).toHaveAccessibleDescription(/Centang setelah Anda menyimpan/)
-    expect(router.state.location.pathname).toBe('/login/setup-2fa')
+    expect(router.state.location.pathname).toBe('/masuk/aktifkan-2fa')
 
     await user.click(checkbox)
     await user.click(screen.getByRole('button', { name: 'Lanjut ke aplikasi' }))
@@ -197,11 +204,11 @@ describe('A01 setup 2FA wajib', () => {
       'GET /api/v1/auth/me': json(me),
     })
     const user = userEvent.setup()
-    const { router } = renderApp('/login/setup-2fa')
+    const { router } = renderApp('/masuk/aktifkan-2fa')
 
     await enable(user)
-    await router.navigate({ to: '/login' })
-    await router.navigate({ to: '/login/setup-2fa' })
+    await router.navigate({ to: '/masuk' })
+    await router.navigate({ to: '/masuk/aktifkan-2fa' })
 
     expect(
       await screen.findByRole('heading', { name: 'Aktifkan verifikasi dua langkah' }),

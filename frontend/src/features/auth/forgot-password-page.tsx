@@ -69,7 +69,7 @@ export function ForgotPasswordPage() {
           >
             Minta tautan lagi
           </button>
-          <Link to="/login" className={linkClass}>
+          <Link to="/masuk" className={linkClass}>
             Kembali ke halaman masuk
           </Link>
         </div>
@@ -100,7 +100,7 @@ export function ForgotPasswordPage() {
           Kirim tautan
         </SubmitButton>
       </form>
-      <Link to="/login" className={`${linkClass} self-start`}>
+      <Link to="/masuk" className={`${linkClass} self-start`}>
         Kembali ke halaman masuk
       </Link>
     </AuthLayout>

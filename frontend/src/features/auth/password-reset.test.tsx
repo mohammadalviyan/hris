@@ -5,12 +5,14 @@ import { fakeApi, problem, renderApp, unauthorized } from '@/test/fake-api'
 
 const GENERIC = 'Bila email terdaftar, tautan dikirim. Tautan berlaku 30 menit.'
 const noContent = () => new Response(null, { status: 204 })
+const accepted = () => new Response(null, { status: 202 })
+const TOKEN = 'tok-0123456789abcdef'
 
 describe('A02 lupa password', () => {
   it('selalu menampilkan pesan yang sama setelah tautan diminta', async () => {
-    const api = fakeApi({ 'POST /api/v1/auth/password/forgot': noContent })
+    const api = fakeApi({ 'POST /api/v1/auth/password/forgot': accepted })
     const user = userEvent.setup()
-    renderApp('/forgot-password')
+    renderApp('/lupa-password')
 
     await user.type(await screen.findByLabelText('Email kerja'), 'tidak.ada@nusantara.co.id')
     await user.click(screen.getByRole('button', { name: 'Kirim tautan' }))
@@ -24,7 +26,7 @@ describe('A02 lupa password', () => {
   it('format email salah ditolak di browser', async () => {
     const api = fakeApi({})
     const user = userEvent.setup()
-    renderApp('/forgot-password')
+    renderApp('/lupa-password')
 
     const email = await screen.findByLabelText('Email kerja')
     await user.type(email, 'siti@')
@@ -39,11 +41,11 @@ describe('A02 lupa password', () => {
     fakeApi({
       'POST /api/v1/auth/password/forgot': [
         () => Promise.reject(new TypeError('offline')),
-        noContent,
+        accepted,
       ],
     })
     const user = userEvent.setup()
-    renderApp('/forgot-password')
+    renderApp('/lupa-password')
 
     await user.type(await screen.findByLabelText('Email kerja'), 'siti@nusantara.co.id')
     await user.click(screen.getByRole('button', { name: 'Kirim tautan' }))
@@ -63,7 +65,7 @@ describe('A02 buat password baru', () => {
       'GET /api/v1/auth/me': unauthorized,
     })
     const user = userEvent.setup()
-    const { router } = renderApp('/reset-password?token=tok-123')
+    const { router } = renderApp(`/atur-ulang-password#token=${TOKEN}`)
 
     const password = await screen.findByLabelText('Password baru')
     expect(password).toHaveAttribute('autocomplete', 'new-password')
@@ -74,9 +76,9 @@ describe('A02 buat password baru', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Password diperbarui. Silakan masuk.',
     )
-    expect(router.state.location.pathname).toBe('/login')
+    expect(router.state.location.pathname).toBe('/masuk')
     expect(api.lastBody('POST /api/v1/auth/password/reset')).toEqual({
-      token: 'tok-123',
+      token: TOKEN,
       password: PASSWORD,
     })
   })
@@ -84,7 +86,7 @@ describe('A02 buat password baru', () => {
   it('aturan password: error di bawah field, ringkasan di atas, fokus ke error pertama', async () => {
     const api = fakeApi({})
     const user = userEvent.setup()
-    renderApp('/reset-password?token=tok-123')
+    renderApp(`/atur-ulang-password#token=${TOKEN}`)
 
     const password = await screen.findByLabelText('Password baru')
     expect(password).toHaveAccessibleDescription(/Minimal 12 karakter, maksimal 128 karakter/)
@@ -106,7 +108,7 @@ describe('A02 buat password baru', () => {
   it('password lebih dari 128 karakter ditolak', async () => {
     fakeApi({})
     const user = userEvent.setup()
-    renderApp('/reset-password?token=tok-123')
+    renderApp(`/atur-ulang-password#token=${TOKEN}`)
 
     const long = 'a'.repeat(129)
     const password = await screen.findByLabelText('Password baru')
@@ -126,14 +128,14 @@ describe('A02 buat password baru', () => {
           errors: [
             {
               field: 'password',
-              code: 'invalid',
+              code: 'same_as_email',
               message: 'Password tidak boleh sama dengan email.',
             },
           ],
         }),
     })
     const user = userEvent.setup()
-    renderApp('/reset-password?token=tok-123')
+    renderApp(`/atur-ulang-password#token=${TOKEN}`)
 
     await user.type(await screen.findByLabelText('Password baru'), PASSWORD)
     await user.type(screen.getByLabelText('Ulangi password'), PASSWORD)
@@ -146,9 +148,14 @@ describe('A02 buat password baru', () => {
   })
 
   it('tautan kedaluwarsa atau sudah dipakai: tombol Minta tautan baru', async () => {
-    fakeApi({ 'POST /api/v1/auth/password/reset': () => problem(410, 'gone') })
+    fakeApi({
+      'POST /api/v1/auth/password/reset': () =>
+        problem(422, 'validation', {
+          errors: [{ field: 'token', code: 'invalid_token', message: 'Tautan tidak berlaku.' }],
+        }),
+    })
     const user = userEvent.setup()
-    renderApp('/reset-password?token=sudah-dipakai')
+    renderApp(`/atur-ulang-password#token=${TOKEN}`)
 
     await user.type(await screen.findByLabelText('Password baru'), PASSWORD)
     await user.type(screen.getByLabelText('Ulangi password'), PASSWORD)
@@ -157,16 +164,38 @@ describe('A02 buat password baru', () => {
     expect(await screen.findByRole('heading', { name: 'Tautan tidak berlaku lagi' })).toHaveFocus()
     expect(screen.getByRole('link', { name: 'Minta tautan baru' })).toHaveAttribute(
       'href',
-      '/forgot-password',
+      '/lupa-password',
     )
   })
 
   it('tanpa token langsung menampilkan tautan tidak berlaku', async () => {
     fakeApi({})
-    renderApp('/reset-password')
+    renderApp('/atur-ulang-password')
 
     expect(
       await screen.findByRole('heading', { name: 'Tautan tidak berlaku lagi' }),
     ).toBeInTheDocument()
+  })
+
+  it('tautan undangan: membuat password lalu kembali ke login dengan pesan', async () => {
+    const api = fakeApi({
+      'POST /api/v1/auth/password/reset': noContent,
+      'GET /api/v1/auth/me': unauthorized,
+    })
+    const user = userEvent.setup()
+    renderApp(`/undangan#token=${TOKEN}`)
+
+    expect(
+      await screen.findByRole('heading', { name: 'Buat password akun Anda' }),
+    ).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Password baru'), PASSWORD)
+    await user.type(screen.getByLabelText('Ulangi password'), PASSWORD)
+    await user.click(screen.getByRole('button', { name: 'Simpan password' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Password dibuat. Silakan masuk.')
+    expect(api.lastBody('POST /api/v1/auth/password/reset')).toEqual({
+      token: TOKEN,
+      password: PASSWORD,
+    })
   })
 })

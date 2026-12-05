@@ -12,13 +12,25 @@ import { cn } from '@/lib/utils'
 
 import { describedBy } from './auth-ui-utils'
 
-export function AuthLayout({ children }: { readonly children: ReactNode }) {
+export function AuthLayout({
+  children,
+  company,
+}: {
+  readonly children: ReactNode
+  /** Nama perusahaan dari subdomain (A01); kosong di halaman yang tidak memuatnya. */
+  readonly company?: string | undefined
+}) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-surface-page px-4 py-10">
       <div className="flex w-full max-w-[400px] flex-col gap-[18px] rounded-lg border border-line bg-surface p-7 shadow-card">
         <div className="flex items-center gap-2.5">
           <span aria-hidden="true" className="size-8 rounded-[7px] bg-brand-600" />
-          <span className="text-title-2 font-bold text-ink">HRIS</span>
+          <div className="flex min-w-0 flex-col">
+            <span className="text-title-2 font-bold text-ink">HRIS</span>
+            {company ? (
+              <span className="truncate text-caption text-ink-muted">{company}</span>
+            ) : null}
+          </div>
         </div>
         {children}
       </div>

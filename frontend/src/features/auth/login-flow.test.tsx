@@ -15,12 +15,13 @@ async function fillLogin(user: ReturnType<typeof userEvent.setup>, remember = fa
 }
 
 describe('route guard', () => {
-  it('mengarahkan pengguna yang belum login ke /login dengan next', async () => {
+  it('mengarahkan pengguna yang belum login ke /masuk dengan next', async () => {
     fakeApi({ 'GET /api/v1/auth/me': unauthorized })
     const { router } = renderApp('/?tab=cuti')
 
     expect(await screen.findByRole('heading', { name: 'Masuk ke akun Anda' })).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/login')
+    expect(screen.getByText('PT Nusantara Teknologi')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/masuk')
     expect(router.state.location.search).toEqual({ next: '/?tab=cuti' })
   })
 
@@ -33,17 +34,20 @@ describe('route guard', () => {
     ).toBeInTheDocument()
   })
 
-  it('meneruskan pengguna yang sudah login dari /login ke next', async () => {
+  it('meneruskan pengguna yang sudah login dari /masuk ke next', async () => {
     fakeApi({ 'GET /api/v1/auth/me': json(me) })
-    const { router } = renderApp('/login?next=%2F')
+    const { router } = renderApp('/masuk?next=%2F')
 
     expect(await screen.findByRole('heading', { name: /Selamat datang/ })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
   })
 
   it('menampilkan "Perusahaan tidak ditemukan" untuk subdomain yang tidak dikenal', async () => {
-    fakeApi({ 'GET /api/v1/auth/me': () => problem(404, 'not-found') })
-    renderApp('/')
+    fakeApi({
+      'GET /api/v1/auth/tenant': () => problem(404, 'not-found'),
+      'GET /api/v1/auth/me': () => problem(404, 'not-found'),
+    })
+    renderApp('/masuk')
 
     expect(
       await screen.findByRole('heading', { name: 'Perusahaan tidak ditemukan' }),
@@ -72,7 +76,7 @@ describe('A01 login', () => {
       'POST /api/v1/auth/login': json({ next: 'done' }),
     })
     const user = userEvent.setup()
-    const { router } = renderApp('/login?next=%2F%3Ftab%3Dcuti')
+    const { router } = renderApp('/masuk?next=%2F%3Ftab%3Dcuti')
 
     await fillLogin(user, true)
 
@@ -90,7 +94,7 @@ describe('A01 login', () => {
   it('validasi di browser: pesan di bawah field dan fokus ke error pertama', async () => {
     const api = fakeApi({ 'GET /api/v1/auth/me': unauthorized })
     const user = userEvent.setup()
-    renderApp('/login')
+    renderApp('/masuk')
 
     await user.click(await screen.findByRole('button', { name: 'Masuk' }))
 
@@ -106,10 +110,10 @@ describe('A01 login', () => {
   it('email atau password salah: pesan di atas form, email tetap, password dikosongkan', async () => {
     fakeApi({
       'GET /api/v1/auth/me': unauthorized,
-      'POST /api/v1/auth/login': unauthorized,
+      'POST /api/v1/auth/login': () => problem(401, 'invalid-credentials'),
     })
     const user = userEvent.setup()
-    renderApp('/login')
+    renderApp('/masuk')
 
     await fillLogin(user)
 
@@ -124,10 +128,10 @@ describe('A01 login', () => {
     fakeApi({
       'GET /api/v1/auth/me': unauthorized,
       'POST /api/v1/auth/login': () =>
-        problem(423, 'locked', { locked_until: until.toISOString() }),
+        problem(423, 'account-locked', { locked_until: until.toISOString() }),
     })
     const user = userEvent.setup()
-    renderApp('/login')
+    renderApp('/masuk')
 
     await fillLogin(user)
 
@@ -136,7 +140,7 @@ describe('A01 login', () => {
     expect(screen.getByText(/Tunggu sampai pukul 10:42/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Atur ulang password' })).toHaveAttribute(
       'href',
-      '/forgot-password',
+      '/lupa-password',
     )
   })
 
@@ -149,7 +153,7 @@ describe('A01 login', () => {
       ],
     })
     const user = userEvent.setup()
-    renderApp('/login')
+    renderApp('/masuk')
 
     await fillLogin(user)
 
@@ -174,7 +178,7 @@ describe('A01 login', () => {
         }),
     })
     const user = userEvent.setup()
-    renderApp('/login')
+    renderApp('/masuk')
 
     await fillLogin(user)
 
@@ -191,14 +195,14 @@ describe('A01 login', () => {
       'POST /api/v1/auth/login': json({ next: 'mfa_verify' }),
     })
     const user = userEvent.setup()
-    const { router } = renderApp('/login?next=%2Fpayroll')
+    const { router } = renderApp('/masuk?next=%2Fpayroll')
 
     await fillLogin(user)
 
     expect(
       await screen.findByRole('heading', { name: 'Verifikasi dua langkah' }),
     ).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/login/verify')
+    expect(router.state.location.pathname).toBe('/masuk/verifikasi')
     expect(router.state.location.search).toEqual({ next: '/payroll' })
   })
 
@@ -206,17 +210,21 @@ describe('A01 login', () => {
     fakeApi({
       'GET /api/v1/auth/me': unauthorized,
       'POST /api/v1/auth/login': json({ next: 'mfa_setup' }),
-      'POST /api/v1/auth/2fa/setup': json({ secret: 'JBSWY3DPEHPK3PXP', qr_image: 'data:,' }),
+      'POST /api/v1/auth/2fa/setup': json({
+        secret: 'JBSWY3DPEHPK3PXP',
+        otpauth_uri: 'otpauth://totp/HRIS:siti?secret=JBSWY3DPEHPK3PXP',
+        qr_code: 'data:image/png;base64,AAAA',
+      }),
     })
     const user = userEvent.setup()
-    const { router } = renderApp('/login')
+    const { router } = renderApp('/masuk')
 
     await fillLogin(user)
 
     expect(
       await screen.findByRole('heading', { name: 'Aktifkan verifikasi dua langkah' }),
     ).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/login/setup-2fa')
+    expect(router.state.location.pathname).toBe('/masuk/aktifkan-2fa')
   })
 
   it('mengabaikan next yang menunjuk ke situs lain', async () => {
@@ -225,7 +233,7 @@ describe('A01 login', () => {
       'POST /api/v1/auth/login': json({ next: 'done' }),
     })
     const user = userEvent.setup()
-    const { router } = renderApp('/login?next=%2F%2Fevil.example')
+    const { router } = renderApp('/masuk?next=%2F%2Fevil.example')
 
     await fillLogin(user)
 

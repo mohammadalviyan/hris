@@ -4,7 +4,7 @@
  */
 export const DEFAULT_AFTER_LOGIN = '/'
 
-const AUTH_PATHS = ['/login', '/forgot-password', '/reset-password']
+const AUTH_PATHS = ['/masuk', '/lupa-password', '/atur-ulang-password', '/undangan']
 
 export function safeNext(value: unknown): string | undefined {
   if (typeof value !== 'string' || value.length === 0 || value.length > 2048) return undefined
@@ -38,5 +38,5 @@ export function validateNextSearch(search: Record<string, unknown>): NextSearch 
 }
 
 /** Pesan sekali tampil di halaman login setelah aksi tertentu. */
-export const LOGIN_NOTICES = ['password-reset', 'signed-out'] as const
+export const LOGIN_NOTICES = ['password-reset', 'password-set', 'signed-out'] as const
 export type LoginNotice = (typeof LOGIN_NOTICES)[number]

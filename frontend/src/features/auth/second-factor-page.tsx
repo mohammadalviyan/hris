@@ -93,11 +93,7 @@ function SecondFactorForm({
     if (mutation.isPending) return
     setFailure(null)
     try {
-      const step = await mutation.mutateAsync({ kind: mode, code })
-      if (step === 'mfa_setup') {
-        await navigate({ to: '/login/setup-2fa', search: next ? { next } : {} })
-        return
-      }
+      await mutation.mutateAsync({ kind: mode, code })
       forgetSession(queryClient)
       await navigate({ href: next ?? DEFAULT_AFTER_LOGIN, replace: true })
     } catch (error) {
@@ -126,7 +122,7 @@ function SecondFactorForm({
               : 'Coba lagi 15 menit lagi'}{' '}
             atau atur ulang password.
           </p>
-          <Link to="/forgot-password" className={linkClass}>
+          <Link to="/lupa-password" className={linkClass}>
             Atur ulang password
           </Link>
         </Banner>
@@ -163,7 +159,7 @@ function SecondFactorForm({
         <button type="button" onClick={onToggle} className={linkClass}>
           {t.toggle}
         </button>
-        <Link to="/login" search={next ? { next } : {}} className={linkClass}>
+        <Link to="/masuk" search={next ? { next } : {}} className={linkClass}>
           Kembali ke halaman masuk
         </Link>
       </div>

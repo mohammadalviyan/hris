@@ -17,7 +17,12 @@ const emailField = z
 
 export const loginSchema = z.object({
   email: emailField,
-  password: z.string().min(1, 'Isi password Anda.'),
+  password: z
+    .string()
+    .min(1, 'Isi password Anda.')
+    .refine((value) => charLength(value) <= PASSWORD_MAX, {
+      error: `Password maksimal ${PASSWORD_MAX} karakter.`,
+    }),
   remember: z.boolean(),
 })
 export type LoginValues = z.infer<typeof loginSchema>

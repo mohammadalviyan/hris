@@ -5,6 +5,7 @@
 import { createMemoryHistory } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 
+import type { components } from '@/api/schema.gen'
 import { App } from '@/app/app'
 import { createQueryClient } from '@/app/query-client'
 import { createAppRouter } from '@/app/router'
@@ -27,9 +28,28 @@ export function problem(status: number, type: string, extra: Record<string, unkn
 
 export const unauthorized = () => problem(401, 'unauthorized')
 
-export const me = {
-  user: { id: 'u-1', email: 'siti.nurhaliza@nusantara.co.id', name: 'Siti Nurhaliza' },
+export const me: components['schemas']['Me'] = {
+  user: {
+    id: '0193a5d2-7c1e-7b1a-9a4e-2f1c3d4e5f60',
+    email: 'siti.nurhaliza@nusantara.co.id',
+    name: 'Siti Nurhaliza',
+    employee_id: null,
+    totp_enabled: true,
+  },
   roles: ['hr_admin'],
+  is_manager: false,
+  scope: { all: false, entity_ids: [], branch_ids: [], department_ids: [] },
+  menu: [{ code: 'home', group: 'me' }],
+}
+
+export const tenant: components['schemas']['AuthTenant'] = {
+  slug: 'nusantara',
+  name: 'PT Nusantara Teknologi',
+}
+
+/** Handler bawaan yang dipakai hampir semua layar auth; bisa ditimpa per test. */
+const defaults: Record<string, Handler> = {
+  'GET /api/v1/auth/tenant': () => Response.json(tenant),
 }
 
 export function fakeApi(initial: Record<string, Handler | Handler[]> = {}) {
@@ -39,7 +59,7 @@ export function fakeApi(initial: Record<string, Handler | Handler[]> = {}) {
   const on = (key: string, ...responses: Handler[]) => {
     handlers.set(key, responses)
   }
-  for (const [key, value] of Object.entries(initial)) {
+  for (const [key, value] of Object.entries({ ...defaults, ...initial })) {
     on(key, ...(Array.isArray(value) ? value : [value]))
   }
 

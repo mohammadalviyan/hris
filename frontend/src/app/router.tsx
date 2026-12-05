@@ -11,12 +11,19 @@ import {
 import { ApiError } from '@/api/client'
 import { ForgotPasswordPage } from '@/features/auth/forgot-password-page'
 import { LOGIN_NOTICES, type LoginNotice, validateNextSearch } from '@/features/auth/redirect'
-import { meQueryOptions } from '@/features/auth/session'
+import { meQueryOptions, tenantQueryOptions } from '@/features/auth/session'
 import { SystemStatusPage } from '@/features/system-status/system-status-page'
 
 import { HomePage } from './home-page'
 import { NotFoundPage } from './not-found-page'
-import { LoginRoute, ResetRoute, RouteError, SetupRoute, VerifyRoute } from './route-components'
+import {
+  InviteRoute,
+  LoginRoute,
+  ResetRoute,
+  RouteError,
+  SetupRoute,
+  VerifyRoute,
+} from './route-components'
 
 export interface RouterContext {
   queryClient: QueryClient
@@ -29,24 +36,29 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
 
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/login',
+  path: '/masuk',
   validateSearch: (
     search: Record<string, unknown>,
   ): { next?: string | undefined; notice?: LoginNotice | undefined } => ({
     ...validateNextSearch(search),
     notice: LOGIN_NOTICES.find((value) => value === search.notice),
   }),
-  // Pengguna yang sudah login langsung diteruskan. Subdomain tidak dikenal (404) ditampilkan
-  // sebagai "Perusahaan tidak ditemukan"; gangguan lain tidak menghalangi form login.
+  // Subdomain tidak dikenal (404 dari /auth/tenant) ditampilkan sebagai "Perusahaan tidak
+  // ditemukan". Pengguna yang sudah login langsung diteruskan. Gangguan lain tidak menghalangi
+  // form login: nama perusahaan saja yang tidak tampil.
   beforeLoad: async ({ context, search }) => {
-    let user
-    try {
-      user = await context.queryClient.query(meQueryOptions)
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 404) throw error
-      return
+    const [tenant, user] = await Promise.allSettled([
+      context.queryClient.query(tenantQueryOptions),
+      context.queryClient.query(meQueryOptions),
+    ])
+    if (
+      tenant.status === 'rejected' &&
+      tenant.reason instanceof ApiError &&
+      tenant.reason.status === 404
+    ) {
+      throw tenant.reason
     }
-    if (user) {
+    if (user.status === 'fulfilled' && user.value) {
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- redirect TanStack Router dilempar sebagai objek
       throw redirect({ href: search.next ?? '/', replace: true })
     }
@@ -57,41 +69,45 @@ const loginRoute = createRoute({
 
 const verifyRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/login/verify',
+  path: '/masuk/verifikasi',
   validateSearch: validateNextSearch,
   component: VerifyRoute,
 })
 
 const setupRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/login/setup-2fa',
+  path: '/masuk/aktifkan-2fa',
   validateSearch: validateNextSearch,
   component: SetupRoute,
 })
 
 const forgotRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/forgot-password',
+  path: '/lupa-password',
   component: ForgotPasswordPage,
 })
 
+// Tautan email memakai fragment (`#token=...`) agar token tidak tercatat di log server/proxy.
 const resetRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/reset-password',
-  validateSearch: (search: Record<string, unknown>): { token?: string | undefined } => ({
-    token: typeof search.token === 'string' && search.token !== '' ? search.token : undefined,
-  }),
+  path: '/atur-ulang-password',
   component: ResetRoute,
+})
+
+const inviteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/undangan',
+  component: InviteRoute,
 })
 
 const statusRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/status',
+  path: '/status-sistem',
   component: SystemStatusPage,
 })
 
 /**
- * Guard semua halaman setelah login: `GET /auth/me`; belum login (401) diarahkan ke /login
+ * Guard semua halaman setelah login: `GET /auth/me`; belum login (401) diarahkan ke /masuk
  * dengan `next` = alamat yang dibuka agar pengguna kembali ke sana setelah masuk.
  */
 const appRoute = createRoute({
@@ -101,7 +117,7 @@ const appRoute = createRoute({
     const user = await context.queryClient.query(meQueryOptions)
     if (!user) {
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- redirect TanStack Router dilempar sebagai objek
-      throw redirect({ to: '/login', search: validateNextSearch({ next: location.href }) })
+      throw redirect({ to: '/masuk', search: validateNextSearch({ next: location.href }) })
     }
     return { user }
   },
@@ -121,6 +137,7 @@ const routeTree = rootRoute.addChildren([
   setupRoute,
   forgotRoute,
   resetRoute,
+  inviteRoute,
   statusRoute,
   appRoute.addChildren([homeRoute]),
 ])

@@ -33,17 +33,17 @@ function problemExtension(error: ApiError, key: string): unknown {
   return problem?.[key]
 }
 
+/** `locked_until` (RFC 3339) dari `AccountLockedProblem`. */
 function lockedUntil(error: ApiError): Date | undefined {
-  // KONTRAK: waktu buka kunci diperkirakan dikirim sebagai extension `locked_until` (RFC 3339).
   const value = problemExtension(error, 'locked_until')
   if (typeof value !== 'string') return undefined
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? undefined : date
 }
 
+/** 423 `urn:hris:problem:account-locked`: 5 kali gagal berturut-turut, terkunci 15 menit. */
 function isLocked(error: ApiError): boolean {
-  // KONTRAK: 423 Locked atau type `...:locked` untuk akun terkunci setelah 5 kali gagal.
-  return error.status === 423 || (error.problem?.type.endsWith(':locked') ?? false)
+  return error.status === 423 || error.problem?.type === 'urn:hris:problem:account-locked'
 }
 
 export function classifyAuthError(error: unknown, step: AuthStep): AuthFailure {
@@ -59,19 +59,20 @@ export function classifyAuthError(error: unknown, step: AuthStep): AuthFailure {
   }
   switch (step) {
     case 'login':
+      // 401 `invalid-credentials`: pesan tidak menyebut email atau password yang salah.
       if (error.status === 401) return { kind: 'invalid_credentials' }
       break
     case 'second_factor':
-      // KONTRAK: kode salah = 422 (atau 400); 401 = sesi login sementara habis.
-      if (error.status === 401) return { kind: 'session_expired' }
-      if (error.status === 422 || error.status === 400) return { kind: 'invalid_code' }
+      // Kode salah = 422 pada field `code`/`recovery_code`. 401 = sesi menunggu 2FA berakhir
+      // (15 menit); 409 = sesi tidak sedang menunggu langkah ini. Keduanya: masuk ulang.
+      if (error.status === 401 || error.status === 409) return { kind: 'session_expired' }
+      if (error.status === 422) return { kind: 'invalid_code' }
       break
     case 'reset':
-      // KONTRAK: tautan kedaluwarsa atau sudah dipakai = 410 Gone (atau 404 / type `...:invalid-token`).
+      // Token tidak dikenal, kedaluwarsa, atau sudah dipakai = 422 field `token`.
       if (
-        error.status === 410 ||
-        error.status === 404 ||
-        (error.problem?.type.endsWith(':invalid-token') ?? false)
+        error.status === 422 &&
+        error.fieldErrors.some((fieldError) => fieldError.field === 'token')
       ) {
         return { kind: 'invalid_token' }
       }

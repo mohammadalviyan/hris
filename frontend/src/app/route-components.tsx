@@ -1,5 +1,5 @@
 /** Komponen route yang membaca search param lalu meneruskannya ke halaman sebagai props. */
-import { getRouteApi, useRouter } from '@tanstack/react-router'
+import { getRouteApi, useLocation, useRouter } from '@tanstack/react-router'
 
 import { LoginPage } from '@/features/auth/login-page'
 import { ResetPasswordPage } from '@/features/auth/reset-password-page'
@@ -7,10 +7,16 @@ import { SecondFactorPage } from '@/features/auth/second-factor-page'
 import { SessionErrorPage } from '@/features/auth/session-error-page'
 import { TotpSetupPage } from '@/features/auth/totp-setup-page'
 
-const loginApi = getRouteApi('/login')
-const verifyApi = getRouteApi('/login/verify')
-const setupApi = getRouteApi('/login/setup-2fa')
-const resetApi = getRouteApi('/reset-password')
+const loginApi = getRouteApi('/masuk')
+const verifyApi = getRouteApi('/masuk/verifikasi')
+const setupApi = getRouteApi('/masuk/aktifkan-2fa')
+
+/** Token dari fragment `#token=...` tautan email; kosong bila tidak ada. */
+function useFragmentToken(): string | undefined {
+  const hash = useLocation({ select: (location) => location.hash })
+  const token = new URLSearchParams(hash.replace(/^#/, '')).get('token')
+  return token ?? undefined
+}
 
 export function RouteError({ error }: { readonly error: unknown }) {
   const router = useRouter()
@@ -33,6 +39,9 @@ export function SetupRoute() {
 }
 
 export function ResetRoute() {
-  const { token } = resetApi.useSearch()
-  return <ResetPasswordPage token={token} />
+  return <ResetPasswordPage variant="reset" token={useFragmentToken()} />
+}
+
+export function InviteRoute() {
+  return <ResetPasswordPage variant="invite" token={useFragmentToken()} />
 }
