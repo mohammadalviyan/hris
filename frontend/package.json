@@ -17,7 +17,7 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "gen:api": "node -e \"console.log('gen:api: belum ada kontrak OpenAPI. Client TypeScript dibuat di HRIS-002.')\""
+    "gen:api": "openapi-typescript ../backend/api/openapi.yaml --output src/api/schema.gen.ts"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "5.3.0",
@@ -26,6 +26,7 @@
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "lucide-react": "1.87.0",
+    "openapi-fetch": "0.17.0",
     "radix-ui": "1.8.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -49,6 +50,7 @@
     "eslint-plugin-react-refresh": "0.5.8",
     "globals": "17.15.0",
     "jsdom": "31.0.1",
+    "openapi-typescript": "7.13.0",
     "prettier": "3.10.2",
     "prettier-plugin-tailwindcss": "0.8.1",
     "tailwindcss": "4.3.5",

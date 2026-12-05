@@ -119,10 +119,17 @@ migration: ## Create a migration: make migration name=create_tenants
 
 # --- Code generation ----------------------------------------------------------
 
-.PHONY: gen
-gen: ## Generate Go and TS code from contracts (OpenAPI, sqlc)
+# Go generators run through //go:generate directives (tools pinned with
+# `tool` lines in backend/go.mod), so this target needs no change when a
+# generator is added. The TS client comes from frontend's gen:api script.
+.PHONY: gen gen-check
+gen: fe-install ## Generate Go and TS code from contracts (OpenAPI, sqlc)
 	cd backend && go generate ./...
 	$(FE) gen:api
+
+gen-check: gen ## Fail when generated code is out of date (run on a clean tree, as CI does)
+	@git diff --exit-code || { echo "generated code differs from the contracts: run make gen and commit"; exit 1; }
+	@test -z "$$(git ls-files --others --exclude-standard)" || { echo "untracked files after make gen:"; git ls-files --others --exclude-standard; exit 1; }
 
 # --- Security -----------------------------------------------------------------
 

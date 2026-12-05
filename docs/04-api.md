@@ -13,6 +13,42 @@ REST JSON di `/api/v1`. Kontrak lengkap ditulis di `backend/api/openapi.yaml` (s
 - Idempotency: `Idempotency-Key` wajib untuk clock-in/out, submit pengajuan, dan aksi payroll.
 - Konteks entitas/cabang dikirim lewat query `entity_id`, `branch_id`; server tetap menegakkan scope pengguna.
 
+## Kontrak dan codegen (HRIS-002)
+
+- `servers` di `openapi.yaml` adalah `/`, jadi setiap path ditulis lengkap (`/api/v1/employees`). `GET /healthz` ada di luar `/api/v1`: tanpa tenant, tanpa sesi, tanpa CSRF.
+- `make gen` menjalankan `go generate ./...` (oapi-codegen strict server + chi ke `backend/internal/httpapi/api.gen.go`, versi dikunci lewat baris `tool` di `backend/go.mod`) lalu `pnpm gen:api` (openapi-typescript ke `frontend/src/api/schema.gen.ts`). `make gen-check` gagal bila hasilnya beda dengan yang di-commit; CI menjalankannya.
+- Semua request dicek terhadap kontrak sebelum handler jalan (parameter, body, content type). Body JSON maksimal 1 MiB; file diunggah lewat presigned URL.
+- Frontend memanggil API lewat `api` dari `frontend/src/api/client.ts` (openapi-fetch). `unwrap()` melempar `ApiError` berisi problem dan `fieldErrors`.
+
+## Error (problem+json)
+
+Body mengikuti RFC 9457, ditambah `request_id` (sama dengan header `X-Request-Id`) dan `errors[]` untuk validasi. Pemetaan error ke status ada di satu tempat (`httpapi.ErrorWriter`). Respons 500 tidak pernah memuat pesan internal; penyebabnya dicatat di log bersama request id.
+
+| `type` | Status | Kapan |
+| --- | --- | --- |
+| `urn:hris:problem:bad-request` | 400 | Body bukan JSON, body wajib kosong, content type tidak didukung |
+| `urn:hris:problem:validation` | 422 | Field tidak valid; semua field dilaporkan sekaligus di `errors[]` |
+| `urn:hris:problem:unauthorized` | 401 | Belum login atau sesi berakhir |
+| `urn:hris:problem:forbidden` | 403 | Tidak berhak |
+| `urn:hris:problem:csrf` | 403 | Token CSRF salah atau request lintas origin |
+| `urn:hris:problem:not-found` | 404 | Data atau alamat tidak ada (juga data yang tidak boleh diketahui pemanggil) |
+| `urn:hris:problem:method-not-allowed` | 405 | Method salah untuk path itu |
+| `urn:hris:problem:conflict` | 409 | Bertentangan dengan keadaan data |
+| `urn:hris:problem:payload-too-large` | 413 | Body lebih dari 1 MiB |
+| `urn:hris:problem:internal` | 500 | Bug atau gangguan |
+
+`errors[].field` memakai path bertitik untuk body (`children.1.name`, cocok dengan nama field React Hook Form) dan nama parameter untuk query/header (`limit`). `errors[].code`: `required`, `invalid_type`, `too_short`, `too_long`, `too_small`, `too_large`, `invalid_enum`, `invalid_format`, `unknown_field`, `invalid`. Validasi bisnis di service memakai kode yang sama atau kode baru yang ditambahkan ke daftar ini.
+
+## Sesi dan CSRF
+
+- Cookie sesi bernama `hris_session` (dibuat HRIS-004). Cookie CSRF bernama `hris_csrf`: bisa dibaca JavaScript, `Secure`, `SameSite=Lax`, tanpa `Domain`, umur 7 hari.
+- Perlindungan untuk POST, PUT, PATCH, DELETE di `/api/` punya dua lapis:
+  1. `http.CrossOriginProtection` dari Go menolak request yang ditandai browser sebagai lintas origin (`Sec-Fetch-Site`, atau `Origin` yang tidak sama dengan `Host`). Subdomain tenant lain dihitung lintas origin.
+  2. Header `X-CSRF-Token` harus sama dengan token yang diharapkan. Bila ada cookie sesi, token = HMAC-SHA256 berkunci token sesi (`httpapi.SessionCSRFToken`), jadi terikat ke sesi tanpa kolom tambahan di `sessions`. Bila belum login (login, lupa dan reset password), token = nilai cookie `hris_csrf` (double-submit).
+- Server menyelaraskan cookie `hris_csrf` di setiap respons `/api/`. SPA selalu menyalin cookie itu ke header. Bila cookie belum ada (request tulis pertama, mis. login), client membuat token acak 43 karakter base64url, memasangnya sebagai cookie, lalu mengirimnya di header; sebelum login server hanya mencocokkan header dengan cookie.
+- Saat login berhasil, HRIS-004 memanggil `httpapi.SetCSRFCookie(w, httpapi.SessionCSRFToken(sessionToken))` di respons yang sama agar token langsung pindah ke token terikat sesi. Syaratnya: nilai cookie `hris_session` adalah token sesi mentah (DB hanya menyimpan `token_hash`), karena kunci HMAC diambil dari nilai cookie itu.
+- Kedua cookie memakai `Secure`. Chrome dan Firefox menganggap `http://{slug}.localhost` aman sehingga menyimpannya; Safari belum diuji, jadi pakai Chrome atau Firefox untuk dev lokal bila cookie tidak tersimpan.
+
 ## Endpoint
 
 ### Auth & sesi

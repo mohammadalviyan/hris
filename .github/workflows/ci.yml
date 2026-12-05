@@ -105,6 +105,13 @@ jobs:
       - name: install
         run: pnpm install --frozen-lockfile
 
+      - name: codegen sinkron
+        # make gen (go generate + pnpm gen:api), then git diff --exit-code.
+        # Go comes from the runner image; the toolchain line in backend/go.mod
+        # makes it fetch the pinned version.
+        working-directory: .
+        run: make gen-check
+
       - name: lint
         run: pnpm lint
 

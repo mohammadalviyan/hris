@@ -1,10 +1,8 @@
 /**
- * Pemeriksaan kesehatan API (`GET /healthz`).
- *
- * Endpoint ini di luar `/api/v1` dan belum masuk kontrak OpenAPI, jadi fungsinya ditulis
- * tangan. Setelah HRIS-002, panggilan ke `/api/v1` memakai client hasil `pnpm gen:api`.
- * Isi body tidak dibaca: API dianggap sehat bila menjawab 2xx.
+ * Pemeriksaan kesehatan API (`GET /healthz`, operasi `getHealthz` di kontrak OpenAPI).
+ * Endpoint ini di luar `/api/v1` dan tidak butuh tenant maupun sesi.
  */
+import { api, type ApiClient } from './client'
 
 export const HEALTH_TIMEOUT_MS = 5_000
 
@@ -21,16 +19,13 @@ export class HealthCheckError extends Error {
 /** Hasil pemeriksaan; TanStack Query menolak queryFn yang mengembalikan undefined. */
 export type Health = 'ok'
 
-export async function getHealth(
-  signal: AbortSignal,
-  fetchFn: typeof fetch = fetch,
-): Promise<Health> {
+export async function getHealth(signal: AbortSignal, client: ApiClient = api): Promise<Health> {
   let response: Response
   try {
-    response = await fetchFn('/healthz', {
-      headers: { Accept: 'application/json' },
+    const result = await client.GET('/healthz', {
       signal: AbortSignal.any([signal, AbortSignal.timeout(HEALTH_TIMEOUT_MS)]),
     })
+    response = result.response
   } catch (error) {
     throw new HealthCheckError('API tidak dapat dihubungi', { cause: error })
   }

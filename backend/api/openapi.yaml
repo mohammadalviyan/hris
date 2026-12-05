@@ -1,0 +1,208 @@
+openapi: 3.1.0
+info:
+  title: HRIS API
+  version: 0.1.0
+  description: |
+    Kontrak HTTP HRIS. File ini adalah sumber kebenaran: kode Go
+    (`backend/internal/httpapi/api.gen.go`) dan client TypeScript
+    (`frontend/src/api/schema.gen.ts`) dibuat darinya dengan `make gen`.
+    Aturan kontrak lengkap ada di `docs/04-api.md`. Ringkasnya:
+
+    - Endpoint bisnis ada di bawah `/api/v1`; tenant ditentukan dari subdomain
+      (`{slug}.<domain>`), tidak pernah dari parameter.
+    - Auth memakai cookie sesi `hris_session` (httpOnly). Setiap method yang
+      mengubah data (POST, PUT, PATCH, DELETE) wajib mengirim header
+      `X-CSRF-Token` berisi nilai cookie `hris_csrf`.
+    - Error selalu `application/problem+json` (skema `Problem`).
+    - Daftar memakai paginasi cursor (`limit`, `cursor` → `items`, `next_cursor`).
+    - Uang adalah integer rupiah penuh (skema `Money`).
+servers:
+  - url: /
+    description: Origin yang sama dengan SPA. Path di bawah sudah memuat prefix `/api/v1`.
+security:
+  - sessionCookie: []
+tags:
+  - name: system
+    description: Endpoint operasional, di luar `/api/v1` dan tanpa tenant.
+paths:
+  /healthz:
+    get:
+      operationId: getHealthz
+      tags: [system]
+      summary: Liveness probe
+      description: Menjawab 200 selama proses bisa melayani HTTP. Tidak menyentuh database dan tidak butuh tenant.
+      security: []
+      responses:
+        '200':
+          description: Proses hidup.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: hris_session
+      description: Cookie sesi httpOnly, `Secure`, `SameSite=Lax`, tanpa `Domain`. Dibuat saat login (HRIS-004).
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: |
+        Wajib untuk POST, PUT, PATCH, DELETE di `/api/v1`. Nilainya disalin dari
+        cookie `hris_csrf` yang dipasang server. Operasi yang mengubah data
+        mencantumkan skema ini bersama `sessionCookie`, atau sendiri untuk
+        endpoint sebelum login.
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      description: Jumlah item per halaman.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 25
+    Cursor:
+      name: cursor
+      in: query
+      description: Cursor buram dari `next_cursor` halaman sebelumnya. Kosongkan untuk halaman pertama.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 512
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Kunci unik per aksi dari klien (mis. UUID). Pengiriman ulang dengan kunci yang sama tidak menjalankan aksi dua kali.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: ok
+    Money:
+      description: Nominal rupiah penuh sebagai integer (tanpa desimal, tanpa float). Contoh `12500000` = Rp12.500.000.
+      type: integer
+      format: int64
+      examples: [12500000]
+    CursorPage:
+      description: |
+        Bagian bersama setiap respons daftar. Skema daftar menggabungkannya
+        dengan `allOf` lalu menambah `items` bertipe spesifik.
+      type: object
+      required: [next_cursor]
+      properties:
+        next_cursor:
+          description: Cursor untuk halaman berikutnya; `null` bila ini halaman terakhir.
+          type: [string, 'null']
+    Problem:
+      description: Error dalam format RFC 9457 (`application/problem+json`).
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          description: |
+            Jenis error yang stabil untuk dibaca mesin, mis.
+            `urn:hris:problem:validation`. Daftar lengkap di `docs/04-api.md`.
+          type: string
+          format: uri-reference
+        title:
+          description: Ringkasan singkat jenis error dalam Bahasa Indonesia.
+          type: string
+        status:
+          description: Kode status HTTP, sama dengan status respons.
+          type: integer
+          format: int32
+          minimum: 400
+          maximum: 599
+        detail:
+          description: Penjelasan untuk kejadian ini dalam Bahasa Indonesia.
+          type: string
+        instance:
+          description: Path request yang gagal.
+          type: string
+          format: uri-reference
+        request_id:
+          description: Id request untuk dilaporkan ke tim dukungan; sama dengan header `X-Request-Id`.
+          type: string
+        errors:
+          description: Error per field. Hanya ada pada error validasi.
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      required: [field, code, message]
+      properties:
+        field:
+          description: |
+            Lokasi field. Field body memakai path bertitik (`items.0.name`),
+            parameter memakai namanya (`limit`).
+          type: string
+        code:
+          description: Kode error stabil, mis. `required`, `too_long`, `invalid_format`. Daftar di `docs/04-api.md`.
+          type: string
+        message:
+          description: Pesan untuk pengguna dalam Bahasa Indonesia.
+          type: string
+  responses:
+    Problem:
+      description: Error dalam format problem+json.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    BadRequest:
+      description: Request tidak bisa dibaca (JSON rusak, content type salah).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ValidationFailed:
+      description: Satu atau lebih field tidak valid; rinciannya di `errors[]`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Belum login atau sesi berakhir.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Tidak berhak, atau token CSRF tidak valid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Data tidak ditemukan atau tidak boleh diketahui pemanggil.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Bertentangan dengan keadaan data saat ini.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'

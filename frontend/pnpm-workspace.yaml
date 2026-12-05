@@ -1,3 +1,8 @@
 permissions:
   '@tanstack/react-router':
     skills: false
+peerDependencyRules:
+  allowedVersions:
+    # openapi-typescript 7.13 declares typescript ^5 but runs on 6 (only the
+    # printer API is used). Remove once it declares ^6.
+    openapi-typescript>typescript: '6'
