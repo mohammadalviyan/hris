@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/mohammadalviyan/hris/backend/internal/platform"
+	"github.com/mohammadalviyan/hris/backend/internal/tenant"
 )
 
 const (
@@ -49,7 +50,7 @@ func run(ctx context.Context) error {
 	}
 	defer pool.Close()
 
-	handler, err := newRouter(log)
+	handler, err := newRouter(log, tenant.NewResolver(pool), cfg.TenantBaseURL.Hostname())
 	if err != nil {
 		return err
 	}

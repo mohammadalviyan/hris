@@ -56,6 +56,7 @@ Sekali di awal: `cp .env.example .env` (tanpa `.env`, Makefile memakai `.env.exa
 | `make build` | `backend/bin/{api,worker,hrisctl}` + `pnpm build` |
 | `make migrate` / `migrate-down` / `migrate-status` | goose di `backend/migrations` dengan `DATABASE_OWNER_URL` (role `hris_owner`) |
 | `make migration name=create_x` | Buat file migrasi SQL baru (urutan berurutan, bukan timestamp) |
+| `make seed` | `make migrate` lalu buat tenant dev `nusantara` (`http://nusantara.localhost:5173`); aman dijalankan ulang |
 | `make gen` | `go generate ./...` + `pnpm gen:api` |
 | `make audit` | `govulncheck ./...` + `pnpm audit --audit-level high`; wajib bersih |
 
@@ -63,7 +64,7 @@ Satu paket atau satu test: `cd backend && go test -race ./internal/platform/...`
 
 Role database: `api` dan `worker` memakai `DATABASE_URL` (`hris_app`, bukan owner, tanpa `BYPASSRLS`); migrasi dan `hrisctl` memakai `DATABASE_OWNER_URL` (`hris_owner`). Di dev, `hris_app` dibuat oleh `backend/dev/postgres-init.sh` saat volume postgres pertama kali dibuat.
 
-Tenant dev: `sh backend/dev/seed.sh` (setelah `make migrate`) membuat tenant `nusantara` lewat `hrisctl tenant create` dan mencetak tautan undangan Super Admin; aman dijalankan ulang. Test integrasi butuh `TEST_DATABASE_URL` (`hris_app`) dan `TEST_DATABASE_OWNER_URL` (`hris_owner`, untuk fixture tenant); test menerapkan migrasi sendiri lewat goose sebelum berjalan. sqlc (`backend/sqlc.yaml`, query di `internal/<modul>/queries`) dijalankan oleh `make gen`.
+Tenant dev: `make seed` (atau `sh backend/dev/seed.sh` setelah `make migrate`) membuat tenant `nusantara` lewat `hrisctl tenant create` dan mencetak tautan undangan Super Admin; aman dijalankan ulang. Test integrasi butuh `TEST_DATABASE_URL` (`hris_app`) dan `TEST_DATABASE_OWNER_URL` (`hris_owner`, untuk fixture tenant); test menerapkan migrasi sendiri lewat goose sebelum berjalan. sqlc (`backend/sqlc.yaml`, query di `internal/<modul>/queries`) dijalankan oleh `make gen`.
 
 Versi alat (dikunci, dicek 5 Des 2026; ubah semua tempat sekaligus):
 

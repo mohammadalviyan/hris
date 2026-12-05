@@ -63,11 +63,6 @@ const (
 	exitSlugTaken = 3
 )
 
-const (
-	defaultMasterKeyID   = "local:v1"
-	defaultTenantBaseURL = "http://localhost:5173"
-)
-
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	code := run(ctx, os.Args[1:], os.LookupEnv, os.Stdout, os.Stderr)
@@ -214,7 +209,7 @@ func loadConfig(env platform.LookupFunc) (config, error) {
 
 	keyID := get("FIELD_ENCRYPTION_MASTER_KEY_ID")
 	if keyID == "" {
-		keyID = defaultMasterKeyID
+		keyID = platform.DefaultFieldEncryptionMasterKeyID
 	}
 	if raw := get("FIELD_ENCRYPTION_MASTER_KEY"); raw == "" {
 		errs = append(errs, errors.New("FIELD_ENCRYPTION_MASTER_KEY is required"))
@@ -226,10 +221,10 @@ func loadConfig(env platform.LookupFunc) (config, error) {
 
 	base := get("TENANT_BASE_URL")
 	if base == "" {
-		base = defaultTenantBaseURL
+		base = platform.DefaultTenantBaseURL
 	}
-	if u, err := url.Parse(base); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || strings.Trim(u.Path, "/") != "" {
-		errs = append(errs, fmt.Errorf("TENANT_BASE_URL %q: want an origin such as http://localhost:5173", base))
+	if u, err := platform.ParseTenantBaseURL(base); err != nil {
+		errs = append(errs, err)
 	} else {
 		cfg.tenantBaseURL = u
 	}

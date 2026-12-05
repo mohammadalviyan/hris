@@ -101,7 +101,10 @@ build-frontend: fe-install ## Vite production build
 
 # --- Database -----------------------------------------------------------------
 
-.PHONY: migrate migrate-down migrate-status migration
+.PHONY: migrate migrate-down migrate-status migration seed
+seed: migrate ## Create the dev tenant nusantara (http://nusantara.localhost:5173); safe to rerun
+	sh backend/dev/seed.sh
+
 migrate: up ## Apply all migrations as the schema owner
 	@if compgen -G "$(MIGRATIONS)/*.sql" > /dev/null; then \
 	  $(GOOSE) -dir $(MIGRATIONS) postgres "$$DATABASE_OWNER_URL" up; \
