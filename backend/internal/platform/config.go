@@ -24,7 +24,7 @@ type Config struct {
 
 // Default values for optional variables.
 const (
-	DefaultHTTPAddr = ":8080"
+	DefaultHTTPAddr = ":8081"
 	DefaultLogLevel = slog.LevelInfo
 )
 

@@ -26,7 +26,7 @@ func TestLoadConfig(t *testing.T) {
 			name: "defaults",
 			env:  map[string]string{"DATABASE_URL": "postgres://app@db/hris"},
 			want: platform.Config{
-				HTTPAddr:    ":8080",
+				HTTPAddr:    ":8081",
 				DatabaseURL: "postgres://app@db/hris",
 				LogLevel:    slog.LevelInfo,
 			},
@@ -52,7 +52,7 @@ func TestLoadConfig(t *testing.T) {
 				"LOG_LEVEL":    "",
 			},
 			want: platform.Config{
-				HTTPAddr:    ":8080",
+				HTTPAddr:    ":8081",
 				DatabaseURL: "postgres://app@db/hris",
 				LogLevel:    slog.LevelInfo,
 			},

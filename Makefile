@@ -48,8 +48,8 @@ logs: ## Follow the dependency logs
 # --- Development --------------------------------------------------------------
 
 .PHONY: dev run-api run-worker fe-install
-dev: up migrate fe-install ## Start deps, migrate, then run the API (:8080) and the web app (:5173)
-	@echo "API: http://localhost:8080/healthz   Web: http://localhost:5173   Mail: http://localhost:$(MAILPIT_UI_PORT)"
+dev: up migrate fe-install ## Start deps, migrate, then run the API (:8081) and the web app (:5173)
+	@echo "API: http://localhost:8081/healthz   Web: http://localhost:5173   Mail: http://localhost:$(MAILPIT_UI_PORT)"
 	@trap 'trap - INT TERM EXIT; kill 0' INT TERM EXIT; \
 	(cd backend && go run ./cmd/api) & \
 	$(FE) dev & \
