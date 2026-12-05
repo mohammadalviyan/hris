@@ -366,7 +366,7 @@ export interface components {
         TwoFactorVerifyRequest: {
             /** @description Kode 6 digit dari aplikasi authenticator. */
             code?: string;
-            /** @description Kode pemulihan, mis. `k7m2q-9xw4d`. Tanda hubung, spasi, dan huruf besar/kecil diabaikan. */
+            /** @description Kode pemulihan, mis. `k7m2-q9xw-4dpa-8hfn` (16 karakter base32 dalam 4 grup). Tanda hubung, spasi, dan huruf besar/kecil diabaikan. */
             recovery_code?: string;
         };
         TwoFactorCodeRequest: {

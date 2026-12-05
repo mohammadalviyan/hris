@@ -555,7 +555,7 @@ components:
           type: string
           pattern: '^[0-9]{6}$'
         recovery_code:
-          description: Kode pemulihan, mis. `k7m2q-9xw4d`. Tanda hubung, spasi, dan huruf besar/kecil diabaikan.
+          description: Kode pemulihan, mis. `k7m2-q9xw-4dpa-8hfn` (16 karakter base32 dalam 4 grup). Tanda hubung, spasi, dan huruf besar/kecil diabaikan.
           type: string
           minLength: 10
           maxLength: 32
@@ -593,7 +593,7 @@ components:
           maxItems: 10
           items:
             type: string
-            examples: [k7m2q-9xw4d]
+            examples: [k7m2-q9xw-4dpa-8hfn]
     RoleCode:
       type: string
       enum: [super_admin, hr_admin, payroll_admin, employee]
