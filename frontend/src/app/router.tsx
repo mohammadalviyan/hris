@@ -5,17 +5,22 @@ import {
   createRouter,
   Outlet,
   redirect,
+  type RouteComponent,
   type RouterHistory,
 } from '@tanstack/react-router'
 
 import { ApiError } from '@/api/client'
+import { requireMenu } from '@/features/access/forbidden'
+import { MENU_ROUTES, type MenuCode } from '@/features/access/menu'
 import { ForgotPasswordPage } from '@/features/auth/forgot-password-page'
 import { LOGIN_NOTICES, type LoginNotice, validateNextSearch } from '@/features/auth/redirect'
 import { meQueryOptions, tenantQueryOptions } from '@/features/auth/session'
 import { SystemStatusPage } from '@/features/system-status/system-status-page'
 
 import { HomePage } from './home-page'
+import { MenuPlaceholderPage } from './menu-placeholder-page'
 import { NotFoundPage } from './not-found-page'
+import { PageError } from './page-error'
 import {
   InviteRoute,
   LoginRoute,
@@ -110,7 +115,7 @@ const statusRoute = createRoute({
  * Guard semua halaman setelah login: `GET /auth/me`; belum login (401) diarahkan ke /masuk
  * dengan `next` = alamat yang dibuka agar pengguna kembali ke sana setelah masuk.
  */
-const appRoute = createRoute({
+export const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'app',
   beforeLoad: async ({ context, location }) => {
@@ -125,11 +130,58 @@ const appRoute = createRoute({
   component: Outlet,
 })
 
+/** Beranda (`/`) terbuka untuk semua pengguna yang masuk; lihat `MENU_ROUTES.home`. */
 const homeRoute = createRoute({
   getParentRoute: () => appRoute,
-  path: '/',
+  path: MENU_ROUTES.home.path,
   component: HomePage,
 })
+
+/**
+ * Route halaman modul untuk menu `code`: path dari `MENU_ROUTES`, dan guard yang menolak
+ * (`AccessDeniedError` → "Tidak punya akses") bila `code` tidak ada di `me.menu`. Guard berjalan
+ * sebelum loader dan komponen, jadi data modul yang ditolak tidak pernah diminta. Route anak
+ * (mis. `/karyawan/$employeeId`) ikut terjaga karena `beforeLoad` induk selalu berjalan lebih dulu.
+ */
+// TCode menjaga path tiap route sebagai literal (mis. '/karyawan'), bukan gabungan semua path.
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
+function createMenuRoute<TCode extends Exclude<MenuCode, 'home'>>(
+  code: TCode,
+  component: RouteComponent,
+) {
+  return createRoute({
+    getParentRoute: () => appRoute,
+    path: MENU_ROUTES[code].path,
+    beforeLoad: ({ context }) => {
+      requireMenu(context.user, code)
+    },
+    component,
+  })
+}
+
+function placeholder(code: MenuCode) {
+  return function Placeholder() {
+    return <MenuPlaceholderPage code={code} />
+  }
+}
+
+/** Ganti `placeholder(...)` dengan halaman modul saat modulnya dibangun. */
+export const menuRoutes = {
+  clock_in: createMenuRoute('clock_in', placeholder('clock_in')),
+  my_attendance: createMenuRoute('my_attendance', placeholder('my_attendance')),
+  my_leave: createMenuRoute('my_leave', placeholder('my_leave')),
+  my_payslips: createMenuRoute('my_payslips', placeholder('my_payslips')),
+  my_profile: createMenuRoute('my_profile', placeholder('my_profile')),
+  hr_dashboard: createMenuRoute('hr_dashboard', placeholder('hr_dashboard')),
+  employees: createMenuRoute('employees', placeholder('employees')),
+  organization: createMenuRoute('organization', placeholder('organization')),
+  attendance_recap: createMenuRoute('attendance_recap', placeholder('attendance_recap')),
+  approvals: createMenuRoute('approvals', placeholder('approvals')),
+  payroll: createMenuRoute('payroll', placeholder('payroll')),
+  reports: createMenuRoute('reports', placeholder('reports')),
+  settings: createMenuRoute('settings', placeholder('settings')),
+  audit_log: createMenuRoute('audit_log', placeholder('audit_log')),
+}
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
@@ -139,7 +191,23 @@ const routeTree = rootRoute.addChildren([
   resetRoute,
   inviteRoute,
   statusRoute,
-  appRoute.addChildren([homeRoute]),
+  appRoute.addChildren([
+    homeRoute,
+    menuRoutes.clock_in,
+    menuRoutes.my_attendance,
+    menuRoutes.my_leave,
+    menuRoutes.my_payslips,
+    menuRoutes.my_profile,
+    menuRoutes.hr_dashboard,
+    menuRoutes.employees,
+    menuRoutes.organization,
+    menuRoutes.attendance_recap,
+    menuRoutes.approvals,
+    menuRoutes.payroll,
+    menuRoutes.reports,
+    menuRoutes.settings,
+    menuRoutes.audit_log,
+  ]),
 ])
 
 /** `history` diisi di test (memory history); default riwayat browser. */
@@ -150,6 +218,9 @@ export function createAppRouter(queryClient: QueryClient, history?: RouterHistor
     defaultPreload: 'intent',
     // Data sesi dikelola TanStack Query; router tidak menyimpan cache preload sendiri.
     defaultPreloadStaleTime: 0,
+    // Error di halaman (termasuk 403 dari query/mutation, lihat query-client.ts) ditangkap per
+    // route; penolakan hak akses tampil sebagai "Tidak punya akses".
+    defaultErrorComponent: PageError,
     ...(history ? { history } : {}),
   })
 }
