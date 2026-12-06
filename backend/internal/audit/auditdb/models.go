@@ -25,6 +25,43 @@ type AuditLog struct {
 	At          time.Time
 }
 
+type Branch struct {
+	ID                uuid.UUID
+	TenantID          uuid.UUID
+	EntityID          uuid.UUID
+	Name              string
+	Address           *string
+	Timezone          string
+	Lat               *float64
+	Lng               *float64
+	GeofenceRadiusM   int32
+	MinWageRegionCode *string
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	CreatedBy         *uuid.UUID
+}
+
+type CompanyProfile struct {
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	DisplayName     string
+	TimezoneDefault string
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	CreatedBy       *uuid.UUID
+}
+
+type Department struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	ParentID   *uuid.UUID
+	Name       string
+	CostCenter *string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	CreatedBy  *uuid.UUID
+}
+
 type Entity struct {
 	ID            uuid.UUID
 	TenantID      uuid.UUID
@@ -41,6 +78,34 @@ type Entity struct {
 	CreatedBy     *uuid.UUID
 }
 
+type Grade struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Name      string
+	SalaryMin []byte
+	SalaryMax []byte
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	CreatedBy *uuid.UUID
+}
+
+type MinWageRegion struct {
+	Code     string
+	Name     string
+	Province string
+	Kind     string
+}
+
+type Position struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	DepartmentID *uuid.UUID
+	Name         string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	CreatedBy    *uuid.UUID
+}
+
 type Role struct {
 	ID        uuid.UUID
 	TenantID  uuid.UUID
@@ -49,6 +114,13 @@ type Role struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	CreatedBy *uuid.UUID
+}
+
+type RuleMinWage struct {
+	ID            uuid.UUID
+	RegionCode    string
+	Amount        int64
+	EffectiveFrom pgtype.Date
 }
 
 type Session struct {
