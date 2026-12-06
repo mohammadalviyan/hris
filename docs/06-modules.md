@@ -23,6 +23,13 @@ Aturan:
 - Atasan bukan peran yang ditetapkan: siapa pun yang menjadi `manager_employee_id` di `employee_jobs` aktif otomatis mendapat menu Atasan untuk tim langsungnya, tanpa perlu scope.
 - Menu Saya (data diri sendiri) selalu tersedia untuk pengguna yang tertaut ke data karyawan.
 
+Penegakan (HRIS-005):
+- Matriks di atas ditulis sekali di kode, `backend/internal/rbac/matrix.go`: setiap izin (mis. `employees.view`, `employees.salary.manage`, `settings.users`) punya daftar penerima dan menu yang dibukanya. Menu `GET /auth/me` dan penolakan endpoint memakai tabel yang sama, jadi tidak bisa berbeda. Mengubah matriks berarti mengubah dokumen ini dan `matrix.go` bersamaan.
+- Penerima izin: peran tersimpan (`super_admin`, `hr_admin`, `payroll_admin`, `employee`) ditambah dua turunan: Atasan (dari relasi atasan aktif) dan Saya (pengguna yang tertaut ke data karyawan; semua izin grup Saya). Kolom Karyawan = izin Saya ditambah peran `employee` untuk bagan organisasi.
+- Jangkauan baris mengikuti penerima yang memberi izin: Super Admin semua data; HR Admin dan Payroll Admin gabungan entitas, cabang, dan departemen di `user_scopes` (tanpa scope = kosong); Atasan tim langsung (`manager_employee_id` = karyawan pengguna, tanpa scope); Saya hanya data diri sendiri. Pengguna dengan beberapa penerima mendapat gabungannya (mis. HR Admin yang juga atasan melihat scope + tim langsung).
+- Payroll Admin "Lihat" pada Cuti & lembur tidak membuka menu Persetujuan (C04 hanya untuk Atasan dan HR); menu Persetujuan dibuka oleh izin memutuskan approval.
+- Operasi tanpa aturan ditolak (deny by default). 403 tidak dicatat di log audit (bukan bagian daftar di [Log audit](#log-audit)).
+
 ## Auth
 
 - Login di subdomain perusahaan dengan email + password; Super Admin/HR/Payroll wajib 2FA TOTP.
@@ -32,7 +39,7 @@ Aturan:
 - Setelah password benar, pengguna yang butuh 2FA mendapat sesi "menunggu 2FA" yang hanya berlaku untuk langkah 2FA dan berakhir 15 menit setelah login; token sesi diganti begitu 2FA selesai.
 - Sesi idle 8 jam, maksimal absolut 7 hari. "Ingat saya" hanya membuat cookie bertahan setelah browser ditutup; batas sesi tetap sama. Logout menghapus sesi di server.
 - Reset password lewat tautan email berlaku 30 menit, sekali pakai; berhasil reset mengakhiri semua sesi lain. Respons permintaan reset sama untuk email terdaftar maupun tidak (email dikirim di latar belakang agar waktu respons juga sama). Tautan baru membatalkan tautan reset lama. Tautan undangan memakai endpoint yang sama untuk mengatur password pertama.
-- Menu di `GET /auth/me` mengikuti matriks RBAC: menu masuk daftar bila peran punya akses apa pun (termasuk Lihat); grup Saya hanya untuk pengguna yang tertaut ke karyawan. Penegakan per endpoint di HRIS-005.
+- Menu di `GET /auth/me` mengikuti matriks RBAC: menu masuk daftar bila peran punya akses apa pun (termasuk Lihat); grup Saya hanya untuk pengguna yang tertaut ke karyawan. Menu dan penegakan per endpoint dibangun dari matriks yang sama (lihat [RBAC](#rbac)).
 - Tenant dan Super Admin pertama dibuat dengan `hrisctl tenant create` (lihat [02-architecture.md](02-architecture.md#operator-platform)).
 
 ## Organisasi

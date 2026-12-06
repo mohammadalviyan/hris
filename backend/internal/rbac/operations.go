@@ -1,0 +1,106 @@
+package rbac
+
+// Authentication is the session an operation needs.
+type Authentication int
+
+const (
+	// AuthComplete needs a session that passed every factor. It is the
+	// default, also for requests that match no operation.
+	AuthComplete Authentication = iota
+	// AuthPending accepts a session still waiting for 2FA.
+	AuthPending
+	// AuthPublic needs no session; one is still resolved when present.
+	AuthPublic
+)
+
+// Rule is what an operation needs: a session and, for most operations, a
+// permission. Build it with Public, PendingSession, SignedIn or Require.
+type Rule struct {
+	auth Authentication
+	// checked means the caller needs one of anyOf; an empty anyOf then
+	// grants nothing. Unchecked rules (public or own-account operations)
+	// need no permission.
+	checked bool
+	anyOf   []Permission
+}
+
+var (
+	// Public needs no session (login, password reset, healthz).
+	Public = Rule{auth: AuthPublic}
+	// PendingSession accepts a session waiting for 2FA (the 2FA steps).
+	PendingSession = Rule{auth: AuthPending}
+	// SignedIn needs a complete session and no permission: operations on
+	// the caller's own account (GET /auth/me, recovery codes).
+	SignedIn = Rule{auth: AuthComplete}
+)
+
+// Require needs a complete session and at least one of perms. Pass the
+// permission of the action; list several only when any of them is enough
+// (the service then narrows the rows with Subject.Filter).
+func Require(perms ...Permission) Rule {
+	if len(perms) == 0 {
+		panic("rbac: Require needs a permission")
+	}
+	return Rule{auth: AuthComplete, checked: true, anyOf: perms}
+}
+
+// Authentication returns the session the rule needs.
+func (r Rule) Authentication() Authentication { return r.auth }
+
+// Checked reports whether the rule needs a permission, so the caller's
+// Subject must be loaded.
+func (r Rule) Checked() bool { return r.checked }
+
+// Permissions returns the permissions of which the caller needs one.
+func (r Rule) Permissions() []Permission { return r.anyOf }
+
+// Allows reports whether s may call an operation with rule r.
+func (r Rule) Allows(s Subject) bool {
+	if !r.checked {
+		return true
+	}
+	for _, p := range r.anyOf {
+		if s.Can(p) {
+			return true
+		}
+	}
+	return false
+}
+
+// operations maps every operation of backend/api/openapi.yaml to its rule.
+// Keys are operation names as the generated code spells them: the
+// operationId in PascalCase with Go initialisms, which is also the method
+// of httpapi.StrictServerInterface (operationId getMe → GetMe). Deny by
+// default: an operation missing here is refused with 403 after
+// authentication, and TestEveryOperationHasARule fails. A new operation
+// adds its line here in the same change as the contract.
+var operations = map[string]Rule{
+	// system
+	"GetHealthz": Public,
+
+	// auth (HRIS-004)
+	"GetAuthTenant":           Public,
+	"Login":                   Public,
+	"Logout":                  Public,
+	"ForgotPassword":          Public,
+	"ResetPassword":           Public,
+	"VerifyTwoFactor":         PendingSession,
+	"SetupTwoFactor":          PendingSession,
+	"EnableTwoFactor":         PendingSession,
+	"RegenerateRecoveryCodes": SignedIn,
+	"GetMe":                   SignedIn,
+}
+
+// denyAll is the rule of an operation missing from operations: a complete
+// session, then 403.
+var denyAll = Rule{auth: AuthComplete, checked: true}
+
+// RuleFor returns the rule of an operation (its name in the generated
+// code, see operations). An unknown operation gets a rule that needs a
+// complete session and grants nothing, so it ends in 403.
+func RuleFor(operationID string) Rule {
+	if r, ok := operations[operationID]; ok {
+		return r
+	}
+	return denyAll
+}

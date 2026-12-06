@@ -33,6 +33,7 @@ backend/
   internal/
     platform/      config, db pool, tx helper, RLS session, logger, errors, money
     auth/          login, session, 2FA, reset password
+    rbac/          matriks izin peran, aturan per operasi API, menu, filter scope data
     tenant/        tenant, entitas, pengguna, peran, scope
     org/           cabang, departemen, jabatan, grade
     employee/      data karyawan, kontrak, keluarga, dokumen, rekening, BPJS, pajak
@@ -62,7 +63,8 @@ Aturan dependensi antar modul: modul memanggil modul lain lewat interface servic
 - Helper `platform.InTenantTx` membuka transaksi dan menjalankan `set_config('app.tenant_id' / 'app.user_id', ..., true)` sebagai statement pertama; middleware `tenant.Middleware` menaruh tenant hasil resolusi `Host` di context request.
 - Test invariant (`backend/migrations/rls_test.go`) berjalan sebagai `hris_app` di Postgres nyata dan gagal bila ada tabel ber-`tenant_id` yang belum diuji atau tanpa RLS.
 - Setiap request membuka transaksi dan `SET LOCAL app.tenant_id`, `app.user_id`. Role DB aplikasi bukan owner tabel (agar RLS tidak di-bypass).
-- Lingkup data per pengguna (entitas/cabang/departemen) ditegakkan di service layer + filter query.
+- Lingkup data per pengguna (entitas/cabang/departemen) ditegakkan di service layer + filter query: service mengambil `rbac.SubjectFrom(ctx).Filter(<izin>)` lalu memasang predikatnya (`Filter.SQL`, atau predikat yang sama dengan `sqlc.arg` di query sqlc) ke WHERE; untuk satu baris yang sudah dimuat dipakai `Filter.Allows`. Aturan jangkauan di [06-modules.md](06-modules.md#rbac).
+- Otorisasi (HRIS-005, `internal/rbac`): rantai `/api/` adalah resolusi tenant → pencocokan operasi OpenAPI → sesi → CSRF → otorisasi, sebelum validasi request. Setiap operasi kontrak punya satu aturan di `internal/rbac/operations.go` (publik, sesi menunggu 2FA, sesi penuh, atau izin dari matriks); operasi tanpa aturan ditolak 403 dan test gagal bila ada operasi kontrak tanpa aturan. Status atasan diturunkan lewat `auth.ManagerResolver` (implementasi kosong sampai `employee_jobs` ada di HRIS-008).
 - Test wajib: data tenant A tidak terlihat dari sesi tenant B di setiap repository.
 
 ## Operator platform
