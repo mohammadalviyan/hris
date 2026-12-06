@@ -56,7 +56,9 @@ const (
 	ActionGradeDelete          = "grade.delete"
 )
 
-// Columns sealed with fieldcrypt.
+// Columns sealed with fieldcrypt (names, not credentials).
+//
+//nolint:gosec // G101: column names
 const (
 	fieldEntityNPWP     = "entities.npwp"
 	fieldGradeSalaryMin = "grades.salary_min"

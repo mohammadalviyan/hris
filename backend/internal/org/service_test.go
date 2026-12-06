@@ -206,8 +206,14 @@ func (f *fixture) auditAfter(action string, entityID uuid.UUID) string {
 	return s
 }
 
-// wantError asserts err is an *httpapi.Error with status and returns it.
-func wantError(t *testing.T, err error, status int) *httpapi.Error {
+// wantError asserts err is an *httpapi.Error with status.
+func wantError(t *testing.T, err error, status int) {
+	t.Helper()
+	_ = asError(t, err, status)
+}
+
+// asError asserts err is an *httpapi.Error with status and returns it.
+func asError(t *testing.T, err error, status int) *httpapi.Error {
 	t.Helper()
 	var he *httpapi.Error
 	if !errors.As(err, &he) {
@@ -222,7 +228,7 @@ func wantError(t *testing.T, err error, status int) *httpapi.Error {
 // wantField asserts a 422 with a field error on field with code.
 func wantField(t *testing.T, err error, field, code string) httpapi.FieldError {
 	t.Helper()
-	he := wantError(t, err, http.StatusUnprocessableEntity)
+	he := asError(t, err, http.StatusUnprocessableEntity)
 	for _, fe := range he.Fields {
 		if fe.Field == field {
 			if fe.Code != code {
@@ -500,7 +506,7 @@ func TestBranchValidationAndDelete(t *testing.T) {
 
 	f.counter.n[b.ID] = 3
 	err = f.svc.DeleteBranch(f.ctx(), sa, b.ID)
-	he := wantError(t, err, http.StatusConflict)
+	he := asError(t, err, http.StatusConflict)
 	if he.Detail != "Cabang Jakarta Pusat masih punya 3 karyawan aktif. Pindahkan mereka ke cabang lain sebelum menghapus." {
 		t.Fatalf("detail = %q", he.Detail)
 	}
@@ -535,13 +541,13 @@ func TestDepartments(t *testing.T) {
 	f := newFixture(t)
 	sa := f.superAdmin()
 
-	root := f.department(nil, "Operasional")
+	root := f.department(nil, "Produksi")
 	child := f.department(&root.ID, "Gudang")
 	grandchild := f.department(&child.ID, "Gudang Timur")
 
-	_, err := f.svc.CreateDepartment(f.ctx(), sa, httpapi.DepartmentCreate{Name: "operasional"})
+	_, err := f.svc.CreateDepartment(f.ctx(), sa, httpapi.DepartmentCreate{Name: "produksi"})
 	wantField(t, err, "name", httpapi.FieldCodeDuplicate)
-	if _, err := f.svc.CreateDepartment(f.ctx(), sa, httpapi.DepartmentCreate{ParentID: &child.ID, Name: "Operasional"}); err != nil {
+	if _, err := f.svc.CreateDepartment(f.ctx(), sa, httpapi.DepartmentCreate{ParentID: &child.ID, Name: "Produksi"}); err != nil {
 		t.Fatalf("same name under another parent: %v", err)
 	}
 	_, err = f.svc.CreateDepartment(f.ctx(), sa, httpapi.DepartmentCreate{ParentID: ptr(uuid.New()), Name: "X"})
@@ -584,7 +590,7 @@ func TestDepartments(t *testing.T) {
 
 	// Deletes: subdepartments, positions and active employees block.
 	err = f.svc.DeleteDepartment(f.ctx(), sa, root.ID)
-	he := wantError(t, err, http.StatusConflict)
+	he := asError(t, err, http.StatusConflict)
 	if !strings.Contains(he.Detail, "subdepartemen") {
 		t.Fatalf("detail = %q", he.Detail)
 	}
@@ -593,7 +599,7 @@ func TestDepartments(t *testing.T) {
 		t.Fatal(err)
 	}
 	err = f.svc.DeleteDepartment(f.ctx(), sa, grandchild.ID)
-	he = wantError(t, err, http.StatusConflict)
+	he = asError(t, err, http.StatusConflict)
 	if !strings.Contains(he.Detail, "1 jabatan") {
 		t.Fatalf("detail = %q", he.Detail)
 	}
@@ -602,7 +608,7 @@ func TestDepartments(t *testing.T) {
 	}
 	f.counter.n[grandchild.ID] = 2
 	err = f.svc.DeleteDepartment(f.ctx(), sa, grandchild.ID)
-	he = wantError(t, err, http.StatusConflict)
+	he = asError(t, err, http.StatusConflict)
 	if he.Detail != "Departemen Gudang Timur masih punya 2 karyawan aktif. Pindahkan mereka ke departemen lain sebelum menghapus." {
 		t.Fatalf("detail = %q", he.Detail)
 	}
@@ -620,7 +626,7 @@ func TestDepartments(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// root, child, "Operasional" under child and levels 2..10 (9); the
+	// root, child, "Produksi" under child and levels 2..10 (9); the
 	// grandchild is gone.
 	if len(list) != 12 {
 		t.Fatalf("departments = %d, want 12", len(list))
@@ -652,7 +658,7 @@ func TestPositions(t *testing.T) {
 
 	f.counter.n[p.ID] = 1
 	err = f.svc.DeletePosition(f.ctx(), sa, p.ID)
-	he := wantError(t, err, http.StatusConflict)
+	he := asError(t, err, http.StatusConflict)
 	if !strings.Contains(he.Detail, "1 karyawan aktif") {
 		t.Fatalf("detail = %q", he.Detail)
 	}
