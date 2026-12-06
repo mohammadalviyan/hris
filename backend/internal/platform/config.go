@@ -8,9 +8,11 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/mohammadalviyan/hris/backend/internal/fieldcrypt"
+	"github.com/mohammadalviyan/hris/backend/internal/mailer"
 )
 
 // Config is the runtime configuration read from environment variables.
@@ -33,7 +35,17 @@ type Config struct {
 	// FieldEncryptionMasterKeyID names the master key in wrapped keys
 	// (FIELD_ENCRYPTION_MASTER_KEY_ID).
 	FieldEncryptionMasterKeyID string
+	// AppEnv is the deployment environment (APP_ENV): "development" or
+	// "production". Development-only behavior, such as logging email links
+	// while email is off, checks IsDevelopment.
+	AppEnv string
+	// Email configures internal/mailer (EMAIL_ENABLED, SMTP_ADDR,
+	// EMAIL_FROM). Development is derived from AppEnv.
+	Email mailer.Config
 }
+
+// IsDevelopment reports whether APP_ENV is development.
+func (c Config) IsDevelopment() bool { return c.AppEnv == EnvDevelopment }
 
 // Default values for optional variables.
 const (
@@ -41,6 +53,15 @@ const (
 	DefaultLogLevel                   = slog.LevelInfo
 	DefaultTenantBaseURL              = "http://localhost:5173"
 	DefaultFieldEncryptionMasterKeyID = "local:v1"
+	DefaultSMTPAddr                   = "localhost:1025"
+	DefaultEmailFrom                  = "HRIS <no-reply@hris.localhost>"
+)
+
+// APP_ENV values. Unset means production, so a deploy that forgets the
+// variable never logs development details.
+const (
+	EnvDevelopment = "development"
+	EnvProduction  = "production"
 )
 
 // LookupFunc reads one environment variable. os.LookupEnv satisfies it.
@@ -96,6 +117,32 @@ func LoadConfig(lookup LookupFunc) (Config, error) {
 	} else {
 		cfg.FieldEncryptionMasterKey = key
 	}
+
+	cfg.AppEnv = EnvProduction
+	if v, ok := nonEmpty(lookup, "APP_ENV"); ok {
+		switch v {
+		case EnvDevelopment, EnvProduction:
+			cfg.AppEnv = v
+		default:
+			errs = append(errs, fmt.Errorf("APP_ENV %q: want %s or %s", v, EnvDevelopment, EnvProduction))
+		}
+	}
+
+	cfg.Email = mailer.Config{SMTPAddr: DefaultSMTPAddr, From: DefaultEmailFrom}
+	if v, ok := nonEmpty(lookup, "EMAIL_ENABLED"); ok {
+		enabled, err := strconv.ParseBool(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("EMAIL_ENABLED %q: want true or false", v))
+		}
+		cfg.Email.Enabled = enabled
+	}
+	if v, ok := nonEmpty(lookup, "SMTP_ADDR"); ok {
+		cfg.Email.SMTPAddr = v
+	}
+	if v, ok := nonEmpty(lookup, "EMAIL_FROM"); ok {
+		cfg.Email.From = v
+	}
+	cfg.Email.Development = cfg.IsDevelopment()
 
 	if err := errors.Join(errs...); err != nil {
 		return Config{}, fmt.Errorf("load config: %w", err)

@@ -12,6 +12,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/mohammadalviyan/hris/backend/internal/auth"
+	"github.com/mohammadalviyan/hris/backend/internal/fieldcrypt"
+	"github.com/mohammadalviyan/hris/backend/internal/mailer"
 	"github.com/mohammadalviyan/hris/backend/internal/platform"
 	"github.com/mohammadalviyan/hris/backend/internal/tenant"
 )
@@ -50,7 +53,18 @@ func run(ctx context.Context) error {
 	}
 	defer pool.Close()
 
-	handler, err := newRouter(log, tenant.NewResolver(pool), cfg.TenantBaseURL.Hostname())
+	wrapper, err := fieldcrypt.NewLocalWrapper(cfg.FieldEncryptionMasterKeyID, cfg.FieldEncryptionMasterKey)
+	if err != nil {
+		return err
+	}
+	mail, err := mailer.New(cfg.Email, log)
+	if err != nil {
+		return err
+	}
+	authSvc := auth.NewService(pool, fieldcrypt.NewKeyring(wrapper), mail, cfg.TenantBaseURL, log)
+	defer authSvc.Wait()
+
+	handler, err := newRouter(log, tenant.NewResolver(pool), cfg.TenantBaseURL.Hostname(), auth.NewHandler(authSvc))
 	if err != nil {
 		return err
 	}

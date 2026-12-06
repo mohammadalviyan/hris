@@ -64,6 +64,7 @@ type Session struct {
 	MfaVerifiedAt     *time.Time
 	Ip                *netip.Addr
 	UserAgent         *string
+	MfaPending        *string
 }
 
 type Tenant struct {
@@ -100,6 +101,7 @@ type User struct {
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	CreatedBy        *uuid.UUID
+	TotpLastStep     *int64
 }
 
 type UserRecoveryCode struct {

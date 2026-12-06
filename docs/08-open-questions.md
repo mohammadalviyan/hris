@@ -18,6 +18,7 @@
 | 14 | Approval tingkat 2 "HR": siapa approver-nya (semua HR Admin dalam scope, siapa pun yang pertama memutuskan?) | HRIS-020 | Selesai 5 Des 2026: pool HR Admin dalam scope, keputusan pertama berlaku |
 | 15 | Mode pembulatan per komponen (half-up atau ke bawah) | HRIS-024 | Sebagian: mekanisme `rule_rounding` diputuskan 5 Des 2026; nilai per komponen menunggu konsultan (#4) |
 | 16 | Provider email produksi dan tujuan exporter OpenTelemetry yang datanya tetap di Indonesia | HRIS-033 (tidak memblokir: keduanya di belakang flag nonaktif) | Ditunda 5 Des 2026: `EMAIL_ENABLED` dan `OTEL_ENABLED` default nonaktif, tanpa layanan tambahan di docker. Provider email dipilih saat ada layanan yang bisa dilanggani (bersama #8); backend OTel diputuskan nanti, datanya wajib di Indonesia |
+| 17 | Rate limit login dan lupa password per IP, dan alamat klien di balik proxy/load balancer (header tepercaya) | HRIS-033 | Terbuka 6 Des 2026: HRIS-004 hanya mengunci akun (5 gagal → 15 menit) dan mencatat `RemoteAddr`. Catatan: pesan akun terkunci membuktikan email terdaftar; diterima demi pesan yang jelas di A01 |
 
 ## Keputusan 5 Des 2026
 
@@ -41,3 +42,9 @@
 | #14 Approver tingkat HR | Pool HR Admin yang scope-nya mencakup pemohon, keputusan pertama berlaku, pemohon dikecualikan, pool kosong → Super Admin; `approval_steps.approver_role` + `decided_by_employee_id` | 03, 04, 06, 09, tasks HRIS-020/022 |
 | #15 Pembulatan | Tabel platform `rule_rounding` bertanggal; seed `half_up` rupiah penuh per komponen, PKP `floor` ribuan; nilai ⚠ menunggu konsultan | 03, 05, tasks HRIS-023/024 |
 | #16 Email dan telemetri | Email tanpa data sensitif (slip hanya tautan) lewat `mailer.Sender`, di belakang `EMAIL_ENABLED` default nonaktif (dev: tautan ke log; `hrisctl` mencetak tautan undangan). OpenTelemetry di belakang `OTEL_ENABLED` default nonaktif, tanpa collector/backend di docker; log `slog` ke stdout tetap. Log tanpa PII; layanan di luar Indonesia tidak dipakai. Provider dan backend ditunda; mailpit tetap di compose untuk mencoba email dev dengan flag aktif | 02, 06, tasks HRIS-003/004/028/032/033 |
+
+## Keputusan 6 Des 2026
+
+| Topik | Keputusan | Dicatat di |
+| --- | --- | --- |
+| HRIS-004 auth | Lockout 423 `account-locked` + `locked_until`; login salah 401 `invalid-credentials`; sesi "menunggu 2FA" (`sessions.mfa_pending`, 15 menit, hanya endpoint 2FA, token diganti setelah 2FA); `GET /auth/tenant` publik untuk A01; `POST /auth/password/reset` juga menerima token undangan; QR 2FA dibuat server sebagai PNG data URI; `APP_ENV` default `production` | 02, 03, 04, 06 |

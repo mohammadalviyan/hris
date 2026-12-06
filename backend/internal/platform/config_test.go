@@ -169,3 +169,31 @@ func TestParseLogLevel(t *testing.T) {
 		})
 	}
 }
+
+func TestLoadConfigEmailAndEnv(t *testing.T) {
+	cfg, err := platform.LoadConfig(lookupFrom(requiredEnv(nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.AppEnv != platform.EnvProduction || cfg.IsDevelopment() {
+		t.Errorf("default APP_ENV = %q, want production", cfg.AppEnv)
+	}
+	if cfg.Email.Enabled || cfg.Email.Development || cfg.Email.SMTPAddr != platform.DefaultSMTPAddr || cfg.Email.From != platform.DefaultEmailFrom {
+		t.Errorf("default email = %+v", cfg.Email)
+	}
+
+	cfg, err = platform.LoadConfig(lookupFrom(requiredEnv(map[string]string{
+		"APP_ENV": "development", "EMAIL_ENABLED": "true", "SMTP_ADDR": "mail:25", "EMAIL_FROM": "HRIS <a@b.id>",
+	})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.IsDevelopment() || !cfg.Email.Enabled || !cfg.Email.Development || cfg.Email.SMTPAddr != "mail:25" || cfg.Email.From != "HRIS <a@b.id>" {
+		t.Errorf("config = %+v", cfg.Email)
+	}
+
+	_, err = platform.LoadConfig(lookupFrom(requiredEnv(map[string]string{"APP_ENV": "staging", "EMAIL_ENABLED": "kadang"})))
+	if err == nil || !strings.Contains(err.Error(), "APP_ENV") || !strings.Contains(err.Error(), "EMAIL_ENABLED") {
+		t.Errorf("error = %v, want both APP_ENV and EMAIL_ENABLED reported", err)
+	}
+}
