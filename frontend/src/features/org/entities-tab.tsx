@@ -62,7 +62,15 @@ function columns(onEdit: ((entity: Entity) => void) | null) {
     col.accessor('jkk_risk_rate', {
       header: 'Tarif JKK',
       meta: { align: 'end' },
-      cell: ({ getValue }) => formatRate(getValue()),
+      cell: ({ getValue }) => {
+        // Entitas lama bisa belum punya tarif; tampil sebagai belum diisi.
+        const rate = getValue()
+        return rate === null ? (
+          <span className="text-ink-muted">Belum diisi</span>
+        ) : (
+          formatRate(rate)
+        )
+      },
     }),
     ...(onEdit
       ? [
@@ -150,7 +158,7 @@ function EntityPanel({
     bpjs_tk_number: item?.bpjs_tk_number ?? '',
     bpjs_kes_number: item?.bpjs_kes_number ?? '',
     address: item?.address ?? '',
-    jkk_risk_rate: item ? rateToPercentInput(item.jkk_risk_rate) : '',
+    jkk_risk_rate: item?.jkk_risk_rate ? rateToPercentInput(item.jkk_risk_rate) : '',
   })
 
   return (

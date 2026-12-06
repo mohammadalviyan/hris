@@ -57,7 +57,7 @@ function CompanyProfile() {
   } else {
     body = (
       <dl className="grid gap-4 px-5 pb-5 sm:grid-cols-3">
-        <Item label="Nama perusahaan" value={query.data.name} />
+        <Item label="Nama tampilan" value={query.data.name} />
         <Item label="Subdomain" value={query.data.slug} />
         <Item label="Zona waktu bawaan" value={formatTimeZone(query.data.timezone_default)} />
       </dl>
@@ -141,15 +141,15 @@ function TenantPanel({
       form={form}
       onSave={async (values) => {
         await orgClient.tenant.update(values)
-        // Nama perusahaan juga tampil di halaman Masuk dan app shell.
+        // Nama tampilan juga dipakai halaman Masuk (GET /auth/tenant) dan app shell.
         await queryClient.invalidateQueries({ queryKey: tenantQueryOptions.queryKey })
       }}
       savedMessage={() => 'Profil perusahaan disimpan'}
     >
       <TextField
         name="name"
-        label="Nama perusahaan"
-        hint="Tampil di halaman Masuk dan di menu, contoh: Grup Nusantara"
+        label="Nama tampilan"
+        hint="Tampil di halaman Masuk dan di menu, contoh: Grup Nusantara. Nama terdaftar dan subdomain tidak berubah."
         required
       />
       <SelectField

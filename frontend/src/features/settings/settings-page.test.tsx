@@ -38,8 +38,8 @@ describe('Pengaturan, S01 Profil perusahaan', () => {
 
     await user.click(within(section).getByRole('button', { name: 'Ubah profil' }))
     const panel = await screen.findByRole('dialog', { name: 'Ubah profil perusahaan' })
-    await user.clear(within(panel).getByLabelText(/Nama perusahaan/))
-    await user.type(within(panel).getByLabelText(/Nama perusahaan/), 'PT Nusantara Group')
+    await user.clear(within(panel).getByLabelText(/Nama tampilan/))
+    await user.type(within(panel).getByLabelText(/Nama tampilan/), 'PT Nusantara Group')
     await user.selectOptions(within(panel).getByLabelText(/Zona waktu bawaan/), 'Asia/Makassar')
     await user.click(within(panel).getByRole('button', { name: 'Simpan profil' }))
 
@@ -50,6 +50,11 @@ describe('Pengaturan, S01 Profil perusahaan', () => {
       })
     })
     expect(await screen.findByText('Profil perusahaan disimpan')).toBeInTheDocument()
+    // Nama tampilan di halaman Masuk dan app shell dibaca ulang dari GET /auth/tenant.
+    await waitFor(() => {
+      expect(api.calls('GET /api/v1/auth/tenant')).toBeGreaterThanOrEqual(1)
+    })
+    expect(api.calls('GET /api/v1/tenant')).toBeGreaterThanOrEqual(2)
   })
 
   it('HR Admin tidak melihat profil perusahaan dan tidak memanggil GET /tenant', async () => {

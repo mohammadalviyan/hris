@@ -223,6 +223,22 @@ describe('Organisasi: entitas', () => {
     })
   })
 
+  it('entitas lama tanpa tarif JKK tampil "Belum diisi" dan form meminta tarifnya', async () => {
+    const api = orgApi(hrAdmin, {
+      'GET /api/v1/entities': items([{ ...entities[0], jkk_risk_rate: null }]),
+    })
+    const user = userEvent.setup()
+    renderApp('/organisasi')
+
+    expect(await screen.findByText('Belum diisi')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ubah PT Nusantara Teknologi' }))
+    const panel = await screen.findByRole('dialog', { name: 'Ubah PT Nusantara Teknologi' })
+    expect(within(panel).getByLabelText(/Tarif JKK/)).toHaveValue('')
+    await user.click(within(panel).getByRole('button', { name: 'Simpan entitas' }))
+    expect((await within(panel).findAllByText('Isi tarif JKK.')).length).toBeGreaterThan(0)
+    expect(api.calls(`PATCH /api/v1/entities/${ENTITY_A}`)).toBe(0)
+  })
+
   it('HR Admin tanpa lingkup data melihat pesan lingkup belum diatur', async () => {
     const { hrAdminWithoutScope } = await import('@/test/roles')
     orgApi(hrAdminWithoutScope)
@@ -482,6 +498,38 @@ describe('Organisasi: jabatan dan grade', () => {
     await user.type(within(panel).getByLabelText(/Nama grade/), 'G4')
     await user.click(within(panel).getByRole('button', { name: 'Tambah grade' }))
 
+    await waitFor(() => {
+      expect(api.lastBody('POST /api/v1/grades')).toEqual({ name: 'G4' })
+    })
+  })
+
+  it('Super Admin: mengubah nama dan rentang sekaligus; menambah tanpa rentang tidak mengirim field rentang', async () => {
+    const api = orgApi(superAdmin, {
+      'PATCH /api/v1/grades/g-3': json(grades[0]),
+      'POST /api/v1/grades': json({ ...grades[0], id: 'g-4', name: 'G4' }, 201),
+    })
+    const user = userEvent.setup()
+    renderApp('/organisasi?tab=grade')
+
+    await user.click(await screen.findByRole('button', { name: 'Ubah G3' }))
+    let panel = await screen.findByRole('dialog', { name: 'Ubah grade G3' })
+    await user.clear(within(panel).getByLabelText(/Gaji pokok minimum/))
+    await user.click(within(panel).getByRole('button', { name: 'Simpan grade' }))
+    await waitFor(() => {
+      expect(api.lastBody('PATCH /api/v1/grades/g-3')).toEqual({
+        name: 'G3',
+        salary_min: null,
+        salary_max: 12_000_000,
+      })
+    })
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Tambah grade' }))
+    panel = await screen.findByRole('dialog', { name: 'Tambah grade' })
+    await user.type(within(panel).getByLabelText(/Nama grade/), 'G4')
+    await user.click(within(panel).getByRole('button', { name: 'Tambah grade' }))
     await waitFor(() => {
       expect(api.lastBody('POST /api/v1/grades')).toEqual({ name: 'G4' })
     })

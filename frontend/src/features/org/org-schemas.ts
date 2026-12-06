@@ -164,6 +164,6 @@ export const gradeSchema = z
   )
 
 export const tenantSchema = z.object({
-  name: requiredText('nama perusahaan', 200),
+  name: requiredText('nama tampilan perusahaan', 200),
   timezone_default: z.enum(TIME_ZONE_VALUES, { error: 'Pilih zona waktu bawaan.' }),
 })
