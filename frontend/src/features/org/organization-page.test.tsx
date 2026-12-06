@@ -207,7 +207,7 @@ describe('Organisasi: entitas', () => {
     renderApp('/organisasi')
 
     await user.click(await screen.findByRole('button', { name: 'Ubah PT Nusantara Teknologi' }))
-    const panel = await screen.findByRole('dialog', { name: 'Ubah PT Nusantara Teknologi' })
+    const panel = await screen.findByRole('dialog', { name: 'Ubah entitas PT Nusantara Teknologi' })
     expect(within(panel).getByLabelText(/Tarif JKK/)).toHaveValue('0,24')
     await user.clear(within(panel).getByLabelText(/Nomor BPJS Kesehatan/))
     await user.click(within(panel).getByRole('button', { name: 'Simpan entitas' }))
@@ -232,7 +232,7 @@ describe('Organisasi: entitas', () => {
 
     expect(await screen.findByText('Belum diisi')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Ubah PT Nusantara Teknologi' }))
-    const panel = await screen.findByRole('dialog', { name: 'Ubah PT Nusantara Teknologi' })
+    const panel = await screen.findByRole('dialog', { name: 'Ubah entitas PT Nusantara Teknologi' })
     expect(within(panel).getByLabelText(/Tarif JKK/)).toHaveValue('')
     await user.click(within(panel).getByRole('button', { name: 'Simpan entitas' }))
     expect((await within(panel).findAllByText('Isi tarif JKK.')).length).toBeGreaterThan(0)
@@ -321,6 +321,26 @@ describe('Organisasi: cabang', () => {
 
     expect(await screen.findByText('Cabang Makassar disimpan')).toBeInTheDocument()
     expect(screen.queryByText('Cabang Cabang Makassar disimpan')).not.toBeInTheDocument()
+  })
+
+  it('judul ubah dan hapus tidak mengulang kata "Cabang" yang sudah ada di nama', async () => {
+    orgApi(hrAdmin, {
+      'GET /api/v1/branches': items([{ ...branches[1], name: 'Cabang Makassar' }]),
+    })
+    const user = userEvent.setup()
+    renderApp('/organisasi?tab=cabang')
+
+    await user.click(await screen.findByRole('button', { name: 'Ubah Cabang Makassar' }))
+    const panel = await screen.findByRole('dialog', { name: 'Ubah Cabang Makassar' })
+    await user.click(within(panel).getByRole('button', { name: 'Batal' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Hapus Cabang Makassar' }))
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Hapus Cabang Makassar?' }),
+    ).toBeInTheDocument()
   })
 
   it('koordinat harus diisi berdua', async () => {

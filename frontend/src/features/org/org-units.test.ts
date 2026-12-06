@@ -3,6 +3,8 @@ import { branches, ENTITY_A, ENTITY_B } from '@/test/org-fixtures'
 
 import {
   deletedToast,
+  deleteTitle,
+  editTitle,
   formatCoordinates,
   formatRate,
   formatRegion,
@@ -63,6 +65,20 @@ describe('toast Organisasi', () => {
     ['Jabatan', '  Staf Keuangan ', 'Jabatan Staf Keuangan'],
   ])('%s + "%s" → "%s"', (word, name, expected) => {
     expect(withObjectWord(word, name)).toBe(expected)
+  })
+
+  it.each([
+    ['Cabang', 'Bandung', 'Ubah cabang Bandung', 'Hapus cabang Bandung?'],
+    ['Cabang', 'Cabang Makassar', 'Ubah Cabang Makassar', 'Hapus Cabang Makassar?'],
+    ['Cabang', 'cabang makassar', 'Ubah cabang makassar', 'Hapus cabang makassar?'],
+    ['Cabang', 'Cabangbaru', 'Ubah cabang Cabangbaru', 'Hapus cabang Cabangbaru?'],
+    ['Departemen', 'Departemen Keuangan', 'Ubah Departemen Keuangan', 'Hapus Departemen Keuangan?'],
+    ['Entitas', 'PT Nusantara', 'Ubah entitas PT Nusantara', 'Hapus entitas PT Nusantara?'],
+    ['Jabatan', ' Staf Keuangan ', 'Ubah jabatan Staf Keuangan', 'Hapus jabatan Staf Keuangan?'],
+    ['Grade', 'G3', 'Ubah grade G3', 'Hapus grade G3?'],
+  ])('judul %s + "%s" → "%s" / "%s"', (word, name, edit, remove) => {
+    expect(editTitle(word, name)).toBe(edit)
+    expect(deleteTitle(word, name)).toBe(remove)
   })
 
   it('pola sama untuk simpan dan hapus', () => {

@@ -11,6 +11,8 @@ import { useAppForm } from '@/components/form/form-utils'
 import { type Branch, type Entity, type MinWageRegion, orgClient } from './org-api'
 import {
   deletedToast,
+  deleteTitle,
+  editTitle,
   formatCoordinates,
   formatMeters,
   formatRegion,
@@ -144,7 +146,7 @@ export function BranchesTab({ canManage }: { readonly canManage: boolean }) {
         onClose={() => {
           setDeleting(null)
         }}
-        title={(branch) => `Hapus cabang ${branch.name}?`}
+        title={(branch) => deleteTitle('Cabang', branch.name)}
         description="Cabang hilang dari daftar dan pemilih cabang. Cabang yang masih punya karyawan aktif tidak bisa dihapus: pindahkan karyawannya lebih dulu."
         confirmLabel="Hapus cabang"
         onDelete={(branch) => orgClient.branches.remove(branch.id)}
@@ -196,7 +198,7 @@ function BranchPanel({
     <OrgFormPanel
       open
       onClose={onClose}
-      title={item ? `Ubah cabang ${item.name}` : 'Tambah cabang'}
+      title={item ? editTitle('Cabang', item.name) : 'Tambah cabang'}
       submitLabel={item ? 'Simpan cabang' : 'Tambah cabang'}
       form={form}
       onSave={(values) =>

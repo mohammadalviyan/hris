@@ -10,7 +10,7 @@ import { LoadingRegion, SkeletonText } from '@/components/skeleton'
 import { Button } from '@/components/ui/button'
 
 import { type Department, orgClient } from './org-api'
-import { deletedToast, savedToast } from './org-format'
+import { deletedToast, deleteTitle, editTitle, savedToast } from './org-format'
 import { departmentsQuery } from './org-queries'
 import { departmentSchema } from './org-schemas'
 import { buildTree, flattenTree, type TreeNode } from './org-tree'
@@ -103,7 +103,7 @@ export function DepartmentsTab({ canManage }: { readonly canManage: boolean }) {
         onClose={() => {
           setDeleting(null)
         }}
-        title={(department) => `Hapus departemen ${department.name}?`}
+        title={(department) => deleteTitle('Departemen', department.name)}
         description="Departemen hilang dari daftar. Departemen yang masih punya karyawan aktif atau subdepartemen tidak bisa dihapus."
         confirmLabel="Hapus departemen"
         onDelete={(department) => orgClient.departments.remove(department.id)}
@@ -224,7 +224,7 @@ function DepartmentPanel({
   })
 
   let title = 'Tambah departemen'
-  if (item) title = `Ubah departemen ${item.name}`
+  if (item) title = editTitle('Departemen', item.name)
   else if (parentName) title = `Tambah subdepartemen di ${parentName}`
 
   return (

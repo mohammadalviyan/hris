@@ -11,7 +11,7 @@ import { HIDDEN_VALUE } from '@/components/sensitive-value'
 import { formatRupiah } from '@/lib/format'
 
 import { type Department, type Grade, orgClient, type Position } from './org-api'
-import { deletedToast, savedToast } from './org-format'
+import { deletedToast, deleteTitle, editTitle, savedToast } from './org-format'
 import { departmentsQuery, gradesQuery, positionsQuery } from './org-queries'
 import { gradeSchema, positionSchema } from './org-schemas'
 import { buildTree, flattenTree } from './org-tree'
@@ -127,7 +127,7 @@ export function PositionsTab({ canManage }: { readonly canManage: boolean }) {
         onClose={() => {
           setDeleting(null)
         }}
-        title={(position) => `Hapus jabatan ${position.name}?`}
+        title={(position) => deleteTitle('Jabatan', position.name)}
         description="Jabatan hilang dari daftar dan tidak bisa dipilih untuk karyawan baru. Jabatan yang masih dipakai karyawan aktif tidak bisa dihapus."
         confirmLabel="Hapus jabatan"
         onDelete={(position) => orgClient.positions.remove(position.id)}
@@ -167,7 +167,7 @@ function PositionPanel({
     <OrgFormPanel
       open
       onClose={onClose}
-      title={item ? `Ubah jabatan ${item.name}` : 'Tambah jabatan'}
+      title={item ? editTitle('Jabatan', item.name) : 'Tambah jabatan'}
       submitLabel={item ? 'Simpan jabatan' : 'Tambah jabatan'}
       form={form}
       onSave={(values) =>
@@ -291,7 +291,7 @@ export function GradesTab({
         onClose={() => {
           setDeleting(null)
         }}
-        title={(grade) => `Hapus grade ${grade.name}?`}
+        title={(grade) => deleteTitle('Grade', grade.name)}
         description="Grade hilang dari daftar dan tidak bisa dipilih untuk karyawan baru. Grade yang masih dipakai karyawan aktif tidak bisa dihapus."
         confirmLabel="Hapus grade"
         onDelete={(grade) => orgClient.grades.remove(grade.id)}
@@ -326,7 +326,7 @@ function GradePanel({
     <OrgFormPanel
       open
       onClose={onClose}
-      title={item ? `Ubah grade ${item.name}` : 'Tambah grade'}
+      title={item ? editTitle('Grade', item.name) : 'Tambah grade'}
       submitLabel={item ? 'Simpan grade' : 'Tambah grade'}
       form={form}
       onSave={(values) => {

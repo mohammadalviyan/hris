@@ -88,6 +88,12 @@ function sameWords(a: string, b: string): boolean {
   return a.trim().toLocaleLowerCase('id-ID') === b.trim().toLocaleLowerCase('id-ID')
 }
 
+/** Nama sudah diawali kata jenisnya sebagai kata utuh, tanpa membedakan huruf besar. */
+function startsWithObjectWord(word: string, name: string): boolean {
+  const rest = name.slice(word.length)
+  return sameWords(name.slice(0, word.length), word) && (rest === '' || /^\s/.test(rest))
+}
+
 /**
  * Nama objek dengan kata jenisnya di depan, tanpa mengulang kata yang sudah ada di nama:
  * `("Cabang", "Makassar")` → `"Cabang Makassar"`, `("Cabang", "Cabang Makassar")` → `"Cabang
@@ -95,12 +101,32 @@ function sameWords(a: string, b: string): boolean {
  */
 export function withObjectWord(word: string, name: string): string {
   const trimmed = name.trim()
-  const head = trimmed.slice(0, word.length)
-  const rest = trimmed.slice(word.length)
-  if (sameWords(head, word) && (rest === '' || /^\s/.test(rest))) {
+  if (startsWithObjectWord(word, trimmed)) {
     return trimmed.charAt(0).toLocaleUpperCase('id-ID') + trimmed.slice(1)
   }
   return `${word} ${trimmed}`
+}
+
+/**
+ * Judul aksi atas satu objek dengan aturan yang sama: nama yang sudah diawali kata jenisnya
+ * ditulis apa adanya (`"Ubah Cabang Makassar"`), selain itu kata jenis ditulis huruf kecil
+ * (`"Ubah cabang Bandung"`).
+ */
+function actionTitle(verb: string, word: string, name: string): string {
+  const trimmed = name.trim()
+  return startsWithObjectWord(word, trimmed)
+    ? `${verb} ${trimmed}`
+    : `${verb} ${word.toLocaleLowerCase('id-ID')} ${trimmed}`
+}
+
+/** Judul panel ubah Organisasi, mis. "Ubah cabang Bandung" atau "Ubah Cabang Makassar". */
+export function editTitle(word: string, name: string): string {
+  return actionTitle('Ubah', word, name)
+}
+
+/** Judul dialog hapus Organisasi, mis. "Hapus cabang Bandung?" atau "Hapus Cabang Makassar?". */
+export function deleteTitle(word: string, name: string): string {
+  return `${actionTitle('Hapus', word, name)}?`
 }
 
 /** Toast hasil simpan Organisasi, mis. "Cabang Makassar disimpan". */
