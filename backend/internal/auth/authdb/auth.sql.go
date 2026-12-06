@@ -210,6 +210,19 @@ func (q *Queries) EnableTOTP(ctx context.Context, arg EnableTOTPParams) error {
 	return err
 }
 
+const getCompanyDisplayName = `-- name: GetCompanyDisplayName :one
+SELECT display_name FROM company_profiles WHERE tenant_id = $1
+`
+
+// The tenant's own display name (company_profiles, S01); no row until the
+// profile is first saved.
+func (q *Queries) GetCompanyDisplayName(ctx context.Context, tenantID uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, getCompanyDisplayName, tenantID)
+	var display_name string
+	err := row.Scan(&display_name)
+	return display_name, err
+}
+
 const getSessionByTokenHash = `-- name: GetSessionByTokenHash :one
 SELECT s.id, s.user_id, s.remember, s.last_seen_at, s.idle_expires_at, s.absolute_expires_at,
        s.mfa_pending, u.status AS user_status

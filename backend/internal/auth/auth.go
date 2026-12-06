@@ -128,6 +128,13 @@ func withRequestState(ctx context.Context, s requestState) context.Context {
 	return context.WithValue(ctx, requestKey{}, s)
 }
 
+// RequestMetaFrom returns what the session middleware recorded about the
+// client of the request (address, user agent), for audit entries of other
+// modules. It is zero outside the /api/ chain.
+func RequestMetaFrom(ctx context.Context) RequestMeta {
+	return requestStateFrom(ctx).meta
+}
+
 func requestStateFrom(ctx context.Context) requestState {
 	s, _ := ctx.Value(requestKey{}).(requestState)
 	return s
