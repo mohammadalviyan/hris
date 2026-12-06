@@ -32,7 +32,7 @@ Body mengikuti RFC 9457, ditambah `request_id` (sama dengan header `X-Request-Id
 | `urn:hris:problem:invalid-credentials` | 401 | Login gagal: email atau password salah (tanpa menyebut yang mana; juga email tidak terdaftar, akun undangan, akun nonaktif) |
 | `urn:hris:problem:mfa-required` | 401 | Sesi masih menunggu 2FA; hanya endpoint 2FA dan logout yang menerimanya |
 | `urn:hris:problem:account-locked` | 423 | Akun terkunci setelah 5 gagal berturut-turut; body memuat `locked_until` (RFC 3339) |
-| `urn:hris:problem:forbidden` | 403 | Tidak berhak |
+| `urn:hris:problem:forbidden` | 403 | Tidak berhak: operasi di luar peran pengguna menurut matriks RBAC (title "Akses ditolak"). Tidak dicatat di log audit |
 | `urn:hris:problem:csrf` | 403 | Token CSRF salah atau request lintas origin |
 | `urn:hris:problem:not-found` | 404 | Data atau alamat tidak ada (juga data yang tidak boleh diketahui pemanggil) |
 | `urn:hris:problem:method-not-allowed` | 405 | Method salah untuk path itu |
@@ -53,6 +53,7 @@ Problem boleh membawa anggota tambahan (RFC 9457 bagian 3.2) lewat `httpapi.Erro
 - Server menyelaraskan cookie `hris_csrf` di setiap respons `/api/`. SPA selalu menyalin cookie itu ke header. Bila cookie belum ada (request tulis pertama, mis. login), client membuat token acak 43 karakter base64url, memasangnya sebagai cookie, lalu mengirimnya di header; sebelum login server hanya mencocokkan header dengan cookie.
 - Saat login berhasil, HRIS-004 memanggil `httpapi.SetCSRFCookie(w, httpapi.SessionCSRFToken(sessionToken))` di respons yang sama agar token langsung pindah ke token terikat sesi. Syaratnya: nilai cookie `hris_session` adalah token sesi mentah (DB hanya menyimpan `token_hash`), karena kunci HMAC diambil dari nilai cookie itu.
 - Middleware sesi (HRIS-004, `internal/auth`) berjalan setelah resolusi tenant dan sebelum CSRF, dan menolak secara default: setiap operasi di `/api/` butuh sesi lengkap kecuali yang terdaftar publik (`GET /auth/tenant`, `POST /auth/login`, `/auth/logout`, `/auth/password/forgot`, `/auth/password/reset`) atau menerima sesi yang menunggu 2FA (`/auth/2fa/verify`, `/auth/2fa/setup`, `/auth/2fa/enable`). Tanpa sesi → 401 `unauthorized`; sesi menunggu 2FA → 401 `mfa-required`. Cookie sesi yang tidak berlaku lagi dihapus di respons yang sama. Respons di `/api/v1/auth/` memakai `Cache-Control: no-store`.
+- Otorisasi (HRIS-005) berjalan setelah CSRF dan sebelum validasi request: operasi yang butuh izin menjawab 403 `forbidden` bila peran pengguna tidak punya izin itu, juga bila body-nya tidak valid. Aturan setiap operasi ada di `backend/internal/rbac/operations.go` dengan kunci nama operasi seperti di kode hasil generate (`operationId` `getMe` → `GetMe`); operasi baru di kontrak wajib menambah aturannya di perubahan yang sama, dan operasi yang memeriksa izin wajib mencantumkan respons `403`.
 - Setelah 2FA berhasil (`/auth/2fa/verify`, atau `/auth/2fa/enable` saat setup wajib) token sesi diganti, jadi `hris_session` dan `hris_csrf` dipasang ulang. Logout menghapus `hris_session` dan memasang `hris_csrf` acak baru.
 - Kedua cookie memakai `Secure`. Chrome dan Firefox menganggap `http://{slug}.localhost` aman sehingga menyimpannya; Safari belum diuji, jadi pakai Chrome atau Firefox untuk dev lokal bila cookie tidak tersimpan.
 

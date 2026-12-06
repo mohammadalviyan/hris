@@ -19,6 +19,10 @@
 | 15 | Mode pembulatan per komponen (half-up atau ke bawah) | HRIS-024 | Sebagian: mekanisme `rule_rounding` diputuskan 5 Des 2026; nilai per komponen menunggu konsultan (#4) |
 | 16 | Provider email produksi dan tujuan exporter OpenTelemetry yang datanya tetap di Indonesia | HRIS-033 (tidak memblokir: keduanya di belakang flag nonaktif) | Ditunda 5 Des 2026: `EMAIL_ENABLED` dan `OTEL_ENABLED` default nonaktif, tanpa layanan tambahan di docker. Provider email dipilih saat ada layanan yang bisa dilanggani (bersama #8); backend OTel diputuskan nanti, datanya wajib di Indonesia |
 | 17 | Rate limit login dan lupa password per IP, dan alamat klien di balik proxy/load balancer (header tepercaya) | HRIS-033 | Terbuka 6 Des 2026: HRIS-004 hanya mengunci akun (5 gagal → 15 menit) dan mencatat `RemoteAddr`. Catatan: pesan akun terkunci membuktikan email terdaftar; diterima demi pesan yang jelas di A01 |
+| 18 | Jangkauan "Lihat" Organisasi: Atasan, Karyawan (bagan), dan admin ber-scope melihat seluruh struktur dan bagan tenant, atau hanya bagian dalam scope/timnya? | HRIS-009 (organisasi, bagan) | Terbuka 6 Des 2026: HRIS-005 memberi izin `organization.chart`/`organization.view` sesuai matriks; filter baris bawaan untuk Atasan = tim langsung, Karyawan = diri sendiri, jadi modul organisasi perlu keputusan ini |
+| 19 | Atasan "Lihat tim langsung" pada Karyawan: termasuk dokumen pribadi dan field sensitif (NIK, NPWP, rekening, nilai `reveal`)? Siapa saja yang boleh `reveal`? | HRIS-008, HRIS-010 | Terbuka 6 Des 2026: sementara dokumen pribadi hanya Super Admin dan HR Admin (`employees.documents.view`), gaji hanya Super Admin dan Payroll Admin; izin `reveal` belum ada di matriks |
+| 20 | Payroll Admin "Lihat" Cuti & lembur: di layar mana? Tidak ada layar untuk Payroll (C04/C05 untuk Atasan dan HR) dan menu Persetujuan tidak tampil baginya | HRIS-019, HRIS-020 | Terbuka 6 Des 2026: izin `leave.view` ada untuk Payroll Admin tanpa menu |
+| 21 | Scope Payroll Admin pada payroll run (objek per entitas): Payroll Admin yang hanya punya scope cabang/departemen boleh membuat atau mengunci run entitas itu? Atau run dibatasi scope entitas saja? | HRIS-026 | Terbuka 6 Des 2026 |
 
 ## Keputusan 5 Des 2026
 
@@ -48,3 +52,4 @@
 | Topik | Keputusan | Dicatat di |
 | --- | --- | --- |
 | HRIS-004 auth | Lockout 423 `account-locked` + `locked_until`; login salah 401 `invalid-credentials`; sesi "menunggu 2FA" (`sessions.mfa_pending`, 15 menit, hanya endpoint 2FA, token diganti setelah 2FA); `GET /auth/tenant` publik untuk A01; `POST /auth/password/reset` juga menerima token undangan; QR 2FA dibuat server sebagai PNG data URI; `APP_ENV` default `production` | 02, 03, 04, 06 |
+| HRIS-005 RBAC | Satu matriks izin di `backend/internal/rbac` (izin × penerima × menu) dipakai untuk 403 per operasi dan menu `/auth/me`; setiap operasi kontrak wajib punya aturan (test), deny by default; otorisasi setelah CSRF, sebelum validasi; jangkauan baris dari penerima (Super Admin semua, admin `user_scopes`, Atasan tim langsung, Saya diri sendiri) lewat `Subject.Filter`; Atasan dari `auth.ManagerResolver` (kosong sampai HRIS-008); 403 tidak diaudit | 02, 04, 06 |
