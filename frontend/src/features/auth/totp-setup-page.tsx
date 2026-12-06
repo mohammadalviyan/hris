@@ -313,7 +313,7 @@ function RecoveryCodesStep({
           }
         />
       </div>
-      <Button size="lg" className="w-full font-semibold" onClick={() => void finish()}>
+      <Button className="w-full" onClick={() => void finish()}>
         Lanjut ke aplikasi
       </Button>
     </>

@@ -1,9 +1,10 @@
-import { Link } from '@tanstack/react-router'
+import { Construction } from 'lucide-react'
 
+import { EmptyState } from '@/components/empty-state'
+import { PageHeader } from '@/components/page-header'
 import { MENU_ROUTES, type MenuCode } from '@/features/access/menu'
 import { ScopeNotSetNotice } from '@/features/access/scope-not-set'
 import { useNavigation, useScopeMissing } from '@/features/access/use-access'
-import { linkClass } from '@/features/auth/auth-ui-utils'
 
 /**
  * Halaman sementara untuk menu yang modulnya belum dibangun. Route-nya sudah terdaftar dan
@@ -17,16 +18,19 @@ export function MenuPlaceholderPage({ code }: { readonly code: MenuCode }) {
   )
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-4 px-4 py-12">
-      <h1 className="text-title-1 font-bold text-ink">{MENU_ROUTES[code].label}</h1>
+    <>
+      <PageHeader title={MENU_ROUTES[code].label} />
       {inWorkArea && scopeMissing ? (
         <ScopeNotSetNotice />
       ) : (
-        <p className="text-sm text-ink-muted">Halaman ini sedang disiapkan.</p>
+        <div className="rounded-lg border border-line bg-surface shadow-card">
+          <EmptyState
+            icon={Construction}
+            title="Halaman ini sedang disiapkan"
+            description="Menu sudah tersedia untuk peran Anda. Isinya hadir di rilis berikutnya."
+          />
+        </div>
       )}
-      <Link to="/" className={linkClass}>
-        Kembali ke beranda
-      </Link>
-    </main>
+    </>
   )
 }

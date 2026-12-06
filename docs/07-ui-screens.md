@@ -46,6 +46,17 @@ Sidebar dua grup: **Saya** (semua peran: Beranda, Clock-in, Kehadiran saya, Cuti
 
 Pemilih entitas/cabang hanya mempersempit tampilan dan disimpan di `localStorage` per id pengguna (tidak ikut ke perangkat lain, tanpa endpoint baru). Server tetap menegakkan scope; pilihan tersimpan yang sudah di luar scope kembali ke "Semua entitas".
 
+### Perilaku app shell (HRIS-006)
+
+Kode: `frontend/src/components/app-shell/`, dipasang sebagai layout route `appRoute` (`frontend/src/app/app-layout.tsx`).
+
+- **Sidebar.** Grup dan item dari `useNavigation()` (menu `GET /auth/me`), jadi menu mengikuti peran tanpa daftar kedua di frontend. Menu aktif memakai `aria-current="page"`. Di ≥ 1024 px sidebar tetap di kiri dan bisa diciutkan ke ikon saja ("Ciutkan menu"/"Lebarkan menu"); pilihan disimpan di `localStorage` `hris.sidebar.collapsed`. Di < 1024 px (termasuk 375 px) sidebar menjadi drawer dari tombol "Buka menu" di header; drawer tertutup setelah memilih menu dan fokus kembali ke tombol.
+- **Header.** Pemilih entitas/cabang lalu menu akun (nama, email, "Lihat status sistem", "Keluar"). Pencarian global dan notifikasi **belum** dipasang karena belum ada endpointnya; menyusul bersama modul yang menyediakannya.
+- **Pemilih entitas/cabang.** Hanya tampil untuk Super Admin, HR Admin, dan Payroll Admin (peran yang melihat data lintas cabang). Kunci penyimpanan `hris.work-context.{userId}`; nilai `{entityId, branchId}`, "Semua entitas" = kunci dihapus. Pilihan dicek terhadap daftar opsi dan `scope` dari `/auth/me`; bila entitas tidak bisa dipilih utuh, tidak ada di daftar, atau di luar scope, kembali ke "Semua entitas" dan kunci dihapus. Entitas induk dari cabang dalam scope tampil sebagai judul grup tanpa opsi "Semua cabang". Zona waktu tampilan jam mengikuti cabang terpilih (default `Asia/Jakarta`). Halaman membaca pilihan lewat `useWorkContext()` dan mengirimnya sebagai `entity_id`/`branch_id` (`selectionQuery`).
+- **Sumber daftar entitas/cabang.** Sampai HRIS-007 menyediakan endpoint, `workContextOptionsQuery` (`frontend/src/features/work-context/work-context-source.ts`) mengembalikan daftar kosong sehingga pemilih hanya berisi "Semua entitas". HRIS-007 perlu menyediakan: `GET /entities` (id, nama; terfilter scope) dan `GET /branches` (id, nama, `entity_id`, zona waktu IANA `time_zone`; terfilter scope, termasuk cabang yang entitasnya di luar scope entitas), keduanya daftar ringan tanpa paginasi untuk pemilih, lalu ganti `queryFn` tersebut. Endpoint daftar lain menerima `entity_id`/`branch_id` (sudah di `04-api.md`).
+- **Konten.** Satu `<main id="konten-utama">` dengan tautan lewati "Lewati ke konten utama". Setiap halaman membuka dengan `PageHeader` (h1). Halaman auth (A01/A02, undangan) dan `/status-sistem` tetap di luar shell.
+- **Galeri komponen.** `/dev/komponen` (di dalam shell, tidak di menu) menampilkan setiap komponen bersama dengan state siap, loading, kosong, dan error. Route hanya didaftarkan bila `import.meta.env.DEV`, jadi tidak ikut build produksi.
+
 ### Route
 
 Sumber di kode: `MENU_ROUTES` di `frontend/src/features/access/menu.ts`. Route menu dijaga oleh kode menu dari `GET /auth/me`; tanpa akses tampil "Tidak punya akses". `/` terbuka untuk semua pengguna yang sudah masuk, termasuk yang belum tertaut ke karyawan.
@@ -94,6 +105,8 @@ Route di luar app shell (tanpa kode menu):
 | ConfirmDialog | Judul = aksi, isi = dampak, tombol = kata kerja (bukan Ya/Tidak) |
 | Toast & Banner | Toast hasil aksi (+ Urungkan bila bisa); banner untuk kondisi menetap |
 | SensitiveValue | Masking + tombol Tampilkan sesuai hak akses |
+
+Implementasi di `frontend/src/components/` (lihat `docs/design/README.md` bagian *Komponen di kode*). Contoh semua state ada di galeri `/dev/komponen` (hanya mode pengembangan).
 
 ## State wajib
 

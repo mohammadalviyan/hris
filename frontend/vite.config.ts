@@ -17,6 +17,24 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        // React jarang berubah: chunk sendiri agar tetap di cache browser saat kode aplikasi
+        // dirilis ulang. Pustaka lain tetap ikut chunk yang memakainya, jadi Zod dan React Hook
+        // Form hanya dimuat oleh halaman ber-form (halaman auth dan galeri dev di-split per route
+        // lewat lazyRouteComponent di app/router.tsx).
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react',
+              test: /node_modules[\\/](\.pnpm[\\/])?(react|react-dom|scheduler)[@\\/]/,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     strictPort: true,
