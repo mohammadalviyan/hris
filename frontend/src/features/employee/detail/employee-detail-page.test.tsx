@@ -23,6 +23,7 @@ import {
   unavailableMinWage,
 } from './detail-fixtures'
 import type { EmployeeDetail } from './employee-api'
+import type { HistoryPage } from './history-api'
 
 const BASE = `/api/v1/employees/${EMPLOYEE_ID}`
 const DETAIL = `GET ${BASE}`
@@ -553,20 +554,114 @@ describe('K02: pekerjaan, kontrak, dan riwayat', () => {
   })
 
   it('tab Riwayat perubahan memuat halaman berikutnya lewat cursor', async () => {
-    detailApi(hrAdmin, detail(ACCESS.hrAdmin))
+    const urls: URL[] = []
+    const page = (body: HistoryPage) => (request: Request) => {
+      urls.push(new URL(request.url))
+      return Response.json(body)
+    }
+    detailApi(hrAdmin, detail(ACCESS.hrAdmin), {
+      [`GET ${BASE}/history`]: [
+        page({
+          items: [
+            {
+              id: '0193a5d2-0000-7000-8000-000000009001',
+              at: '2026-12-04T09:15:00+07:00',
+              actor: { user_id: '0193a5d2-7c1e-7b1a-9a4e-2f1c3d4e5f60', name: 'Siti Nurhaliza' },
+              action: 'employee.job.create',
+              label: 'Jabatan baru dicatat',
+              detail: null,
+              changes: [
+                {
+                  field: 'job.branch',
+                  label: 'Cabang',
+                  kind: 'text',
+                  before: 'Kantor Pusat Jakarta',
+                  after: 'Cabang Bandung',
+                },
+                {
+                  field: 'job.effective_from',
+                  label: 'Berlaku mulai',
+                  kind: 'date',
+                  before: null,
+                  after: '2027-01-01',
+                },
+              ],
+            },
+            {
+              id: '0193a5d2-0000-7000-8000-000000009002',
+              at: '2026-11-20T14:02:00+07:00',
+              actor: { user_id: '0193a5d2-7c1e-7b1a-9a4e-2f1c3d4e5f60', name: 'Siti Nurhaliza' },
+              action: 'employee.update',
+              label: 'Data karyawan diubah',
+              detail: null,
+              changes: [
+                {
+                  field: 'nik',
+                  label: 'NIK',
+                  kind: 'sensitive',
+                  before: '3174********0011',
+                  after: '3174********0012',
+                },
+              ],
+            },
+          ],
+          next_cursor: 'halaman-2',
+        }),
+        page({
+          items: [
+            {
+              id: '0193a5d2-0000-7000-8000-000000009003',
+              at: '2024-02-20T09:00:00+07:00',
+              actor: { user_id: null, name: 'Sistem' },
+              action: 'employee.document.create',
+              label: 'Dokumen diunggah',
+              detail: 'KTP',
+              changes: [],
+            },
+          ],
+          next_cursor: null,
+        }),
+      ],
+    })
     const user = userEvent.setup()
     renderApp(`${PAGE}?tab=riwayat`)
 
-    expect(await screen.findByText('Jabatan baru ditambahkan')).toBeInTheDocument()
-    expect(screen.getByText('Contoh tampilan')).toBeInTheDocument()
-    expect(screen.queryByText('Karyawan ditambahkan')).not.toBeInTheDocument()
+    const list = await screen.findByRole('list', { name: 'Riwayat perubahan' })
+    const first = within(list).getAllByRole('listitem')[0]
+    expect(first).toHaveTextContent('Jabatan baru dicatat')
+    expect(first).toHaveTextContent('oleh Siti Nurhaliza')
+    expect(first).toHaveTextContent('Kantor Pusat Jakarta')
+    expect(first).toHaveTextContent('Cabang Bandung')
+    expect(first).toHaveTextContent('1 Jan 2027')
+    expect(within(list).getByText('3174********0012')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Tampilkan NIK/ })).not.toBeInTheDocument()
+    expect(urls[0]?.searchParams.get('cursor')).toBeNull()
+    expect(urls[0]?.searchParams.get('limit')).toBe('25')
 
     await user.click(screen.getByRole('button', { name: 'Muat riwayat sebelumnya' }))
 
-    expect(await screen.findByText('Karyawan ditambahkan')).toBeInTheDocument()
+    expect(await screen.findByText('Dokumen diunggah')).toBeInTheDocument()
+    expect(screen.getByText(/· KTP/)).toBeInTheDocument()
+    expect(screen.getByText(/oleh Sistem/)).toBeInTheDocument()
+    expect(urls[1]?.searchParams.get('cursor')).toBe('halaman-2')
     expect(
       screen.queryByRole('button', { name: 'Muat riwayat sebelumnya' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('tab Riwayat perubahan: kosong dan gagal dimuat', async () => {
+    detailApi(hrAdmin, detail(ACCESS.hrAdmin), {
+      [`GET ${BASE}/history`]: [
+        () => problem(501, 'internal'),
+        json({ items: [], next_cursor: null }),
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp(`${PAGE}?tab=riwayat`)
+
+    await user.click(await screen.findByRole('button', { name: 'Coba lagi' }))
+
+    expect(await screen.findByText('Belum ada perubahan tercatat')).toBeInTheDocument()
   })
 })
 
