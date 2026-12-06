@@ -139,7 +139,26 @@ func schemaFieldErrors(prefix string, err error) []FieldError {
 		}
 	}
 
+	// kin-openapi's own validator reports an unknown property of an object
+	// with additionalProperties: false on the object, as the "properties"
+	// keyword with the reason `property "x" is unsupported`.
+	if se.SchemaField == "properties" {
+		if name, ok := unsupportedProperty(se.Reason); ok {
+			return propertyFieldErrors(path, []string{name}, FieldCodeUnknownField)
+		}
+	}
+
 	return []FieldError{newFieldError(path, fieldCode(se), se.Schema)}
+}
+
+// unsupportedProperty extracts x from `property "x" is unsupported`.
+func unsupportedProperty(reason string) (string, bool) {
+	rest, ok := strings.CutPrefix(reason, `property "`)
+	if !ok {
+		return "", false
+	}
+	name, ok := strings.CutSuffix(rest, `" is unsupported`)
+	return name, ok && name != ""
 }
 
 func propertyFieldErrors(parent string, names []string, code string) []FieldError {
