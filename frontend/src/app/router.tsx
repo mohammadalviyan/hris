@@ -15,6 +15,7 @@ import { requireMenu } from '@/features/access/forbidden'
 import { MENU_ROUTES, type MenuCode } from '@/features/access/menu'
 import { LOGIN_NOTICES, type LoginNotice, validateNextSearch } from '@/features/auth/redirect'
 import { meQueryOptions, tenantQueryOptions } from '@/features/auth/session'
+import { validateEmployeeListSearch } from '@/features/employee/list/employee-list-search'
 import { validateOrgSearch } from '@/features/org/org-tabs'
 
 import { AppLayout } from './app-layout'
@@ -190,7 +191,19 @@ export const menuRoutes = {
   my_payslips: createMenuRoute('my_payslips', placeholder('my_payslips')),
   my_profile: createMenuRoute('my_profile', placeholder('my_profile')),
   hr_dashboard: createMenuRoute('hr_dashboard', placeholder('hr_dashboard')),
-  employees: createMenuRoute('employees', placeholder('employees')),
+  // K01 Daftar karyawan: filter, pencarian, dan sort di search param (HRIS-009).
+  employees: createRoute({
+    getParentRoute: () => appRoute,
+    path: MENU_ROUTES.employees.path,
+    validateSearch: validateEmployeeListSearch,
+    beforeLoad: ({ context }) => {
+      requireMenu(context.user, 'employees')
+    },
+    component: lazyRouteComponent(
+      () => import('@/features/employee/list/employee-list-page'),
+      'EmployeeListPage',
+    ),
+  }),
   organization: organizationRoute,
   attendance_recap: createMenuRoute('attendance_recap', placeholder('attendance_recap')),
   approvals: createMenuRoute('approvals', placeholder('approvals')),
