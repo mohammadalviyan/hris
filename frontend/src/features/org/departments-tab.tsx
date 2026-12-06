@@ -10,6 +10,7 @@ import { LoadingRegion, SkeletonText } from '@/components/skeleton'
 import { Button } from '@/components/ui/button'
 
 import { type Department, orgClient } from './org-api'
+import { deletedToast, savedToast } from './org-format'
 import { departmentsQuery } from './org-queries'
 import { departmentSchema } from './org-schemas'
 import { buildTree, flattenTree, type TreeNode } from './org-tree'
@@ -106,7 +107,7 @@ export function DepartmentsTab({ canManage }: { readonly canManage: boolean }) {
         description="Departemen hilang dari daftar. Departemen yang masih punya karyawan aktif atau subdepartemen tidak bisa dihapus."
         confirmLabel="Hapus departemen"
         onDelete={(department) => orgClient.departments.remove(department.id)}
-        deletedMessage={(department) => `Departemen ${department.name} dihapus`}
+        deletedMessage={(department) => deletedToast('Departemen', department.name)}
       />
     </div>
   )
@@ -236,7 +237,7 @@ function DepartmentPanel({
       onSave={(values) =>
         item ? orgClient.departments.update(item.id, values) : orgClient.departments.create(values)
       }
-      savedMessage={(values) => `Departemen ${values.name} disimpan`}
+      savedMessage={(values) => savedToast('Departemen', values.name)}
     >
       <TextField name="name" label="Nama departemen" hint="Contoh: Keuangan" required />
       <SelectField

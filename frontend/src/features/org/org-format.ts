@@ -2,7 +2,7 @@
  * Konversi dan format nilai Organisasi tanpa hitungan float: tarif JKK disimpan API sebagai
  * pecahan desimal dalam string (`"0.0024"`) dan diisi pengguna sebagai persen (`0,24`).
  */
-import type { TimeZone } from './org-api'
+import type { MinWageRegion, TimeZone } from './org-api'
 
 const DECIMAL = /^(\d+)(?:[.,](\d+))?$/
 
@@ -72,4 +72,43 @@ const meters = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 })
 
 export function formatMeters(value: number): string {
   return `${meters.format(value)} m`
+}
+
+/**
+ * Label wilayah upah minimum: provinsi hanya ditulis bila berbeda dari nama. Wilayah tingkat
+ * provinsi (seed awal) bernama sama dengan provinsinya, jadi `"Aceh"`, bukan `"Aceh, Aceh"`.
+ */
+export function formatRegion(region: Pick<MinWageRegion, 'name' | 'province'>): string {
+  return sameWords(region.name, region.province)
+    ? region.name
+    : `${region.name}, ${region.province}`
+}
+
+function sameWords(a: string, b: string): boolean {
+  return a.trim().toLocaleLowerCase('id-ID') === b.trim().toLocaleLowerCase('id-ID')
+}
+
+/**
+ * Nama objek dengan kata jenisnya di depan, tanpa mengulang kata yang sudah ada di nama:
+ * `("Cabang", "Makassar")` → `"Cabang Makassar"`, `("Cabang", "Cabang Makassar")` → `"Cabang
+ * Makassar"` (bukan `"Cabang Cabang Makassar"`).
+ */
+export function withObjectWord(word: string, name: string): string {
+  const trimmed = name.trim()
+  const head = trimmed.slice(0, word.length)
+  const rest = trimmed.slice(word.length)
+  if (sameWords(head, word) && (rest === '' || /^\s/.test(rest))) {
+    return trimmed.charAt(0).toLocaleUpperCase('id-ID') + trimmed.slice(1)
+  }
+  return `${word} ${trimmed}`
+}
+
+/** Toast hasil simpan Organisasi, mis. "Cabang Makassar disimpan". */
+export function savedToast(word: string, name: string): string {
+  return `${withObjectWord(word, name)} disimpan`
+}
+
+/** Toast hasil hapus Organisasi, mis. "Cabang Makassar dihapus". */
+export function deletedToast(word: string, name: string): string {
+  return `${withObjectWord(word, name)} dihapus`
 }

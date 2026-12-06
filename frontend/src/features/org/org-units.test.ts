@@ -1,7 +1,16 @@
 import { buildWorkContextOptions } from '@/features/work-context/work-context-source'
 import { branches, ENTITY_A, ENTITY_B } from '@/test/org-fixtures'
 
-import { formatCoordinates, formatRate, percentInputToRate, rateToPercentInput } from './org-format'
+import {
+  deletedToast,
+  formatCoordinates,
+  formatRate,
+  formatRegion,
+  percentInputToRate,
+  rateToPercentInput,
+  savedToast,
+  withObjectWord,
+} from './org-format'
 import { buildTree, countTree, flattenTree } from './org-tree'
 
 describe('tarif JKK tanpa float', () => {
@@ -23,6 +32,42 @@ describe('tarif JKK tanpa float', () => {
 
   it('koordinat memakai koma desimal Indonesia', () => {
     expect(formatCoordinates(-6.2088, 106.8456)).toBe('-6,2088; 106,8456')
+  })
+})
+
+describe('label wilayah upah minimum', () => {
+  it('provinsi tidak diulang bila sama dengan nama (seed wilayah tingkat provinsi)', () => {
+    expect(formatRegion({ name: 'Aceh', province: 'Aceh' })).toBe('Aceh')
+    expect(formatRegion({ name: 'Sulawesi Selatan', province: ' sulawesi selatan ' })).toBe(
+      'Sulawesi Selatan',
+    )
+  })
+
+  it('provinsi ditulis bila berbeda dari nama', () => {
+    expect(formatRegion({ name: 'Kota Bandung', province: 'Jawa Barat' })).toBe(
+      'Kota Bandung, Jawa Barat',
+    )
+  })
+})
+
+describe('toast Organisasi', () => {
+  it.each([
+    ['Cabang', 'Makassar', 'Cabang Makassar'],
+    ['Cabang', 'Cabang Makassar', 'Cabang Makassar'],
+    ['Cabang', 'cabang makassar', 'Cabang makassar'],
+    ['Cabang', 'Cabang', 'Cabang'],
+    ['Cabang', 'Cabangbaru', 'Cabang Cabangbaru'],
+    ['Departemen', 'Departemen Keuangan', 'Departemen Keuangan'],
+    ['Entitas', 'PT Nusantara Teknologi', 'Entitas PT Nusantara Teknologi'],
+    ['Grade', 'G3', 'Grade G3'],
+    ['Jabatan', '  Staf Keuangan ', 'Jabatan Staf Keuangan'],
+  ])('%s + "%s" → "%s"', (word, name, expected) => {
+    expect(withObjectWord(word, name)).toBe(expected)
+  })
+
+  it('pola sama untuk simpan dan hapus', () => {
+    expect(savedToast('Cabang', 'Cabang Makassar')).toBe('Cabang Makassar disimpan')
+    expect(deletedToast('Cabang', 'Surabaya')).toBe('Cabang Surabaya dihapus')
   })
 })
 

@@ -9,7 +9,15 @@ import { SelectField, TextareaField, TextField } from '@/components/form/form'
 import { useAppForm } from '@/components/form/form-utils'
 
 import { type Branch, type Entity, type MinWageRegion, orgClient } from './org-api'
-import { formatCoordinates, formatMeters, formatTimeZone, TIME_ZONES } from './org-format'
+import {
+  deletedToast,
+  formatCoordinates,
+  formatMeters,
+  formatRegion,
+  formatTimeZone,
+  savedToast,
+  TIME_ZONES,
+} from './org-format'
 import { branchesQuery, entitiesQuery, minWageRegionsQuery } from './org-queries'
 import { branchSchema } from './org-schemas'
 import { AddButton, DeleteDialog, OrgFormPanel, RowActions, TabToolbar } from './org-ui'
@@ -22,7 +30,7 @@ function RegionName({ code }: { readonly code: string | null }) {
   const regions = useQuery(minWageRegionsQuery)
   if (code === null) return <span className="text-ink-muted">Belum diatur</span>
   const region = regions.data?.find((candidate) => candidate.code === code)
-  return region ? `${region.name} (${region.province})` : code
+  return region ? formatRegion(region) : code
 }
 
 interface RowHandlers {
@@ -140,7 +148,7 @@ export function BranchesTab({ canManage }: { readonly canManage: boolean }) {
         description="Cabang hilang dari daftar dan pemilih cabang. Cabang yang masih punya karyawan aktif tidak bisa dihapus: pindahkan karyawannya lebih dulu."
         confirmLabel="Hapus cabang"
         onDelete={(branch) => orgClient.branches.remove(branch.id)}
-        deletedMessage={(branch) => `Cabang ${branch.name} dihapus`}
+        deletedMessage={(branch) => deletedToast('Cabang', branch.name)}
       />
     </div>
   )
@@ -154,7 +162,7 @@ function entityOptions(entities: readonly Entity[] | undefined) {
 function regionOptions(regions: readonly MinWageRegion[] | undefined, current: string | null) {
   const options = (regions ?? []).map((region) => ({
     value: region.code,
-    label: `${region.name}, ${region.province}`,
+    label: formatRegion(region),
   }))
   // Kode lama yang sudah tidak ada di daftar tetap tampil agar tidak terhapus diam-diam.
   if (current !== null && !options.some((option) => option.value === current)) {
@@ -194,7 +202,7 @@ function BranchPanel({
       onSave={(values) =>
         item ? orgClient.branches.update(item.id, values) : orgClient.branches.create(values)
       }
-      savedMessage={(values) => `Cabang ${values.name} disimpan`}
+      savedMessage={(values) => savedToast('Cabang', values.name)}
     >
       {item ? (
         <div className="flex flex-col gap-1">

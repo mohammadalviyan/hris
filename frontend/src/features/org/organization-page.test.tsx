@@ -287,6 +287,42 @@ describe('Organisasi: cabang', () => {
     })
   })
 
+  it('wilayah UMK: provinsi tidak diulang di tabel dan di pilihan form', async () => {
+    orgApi(hrAdmin)
+    const user = userEvent.setup()
+    renderApp('/organisasi?tab=cabang')
+
+    expect(await screen.findByText('DKI Jakarta')).toBeInTheDocument()
+    expect(screen.queryByText(/DKI Jakarta \(DKI Jakarta\)/)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Tambah cabang' }))
+    const panel = await screen.findByRole('dialog', { name: 'Tambah cabang' })
+    const region = within(panel).getByLabelText(/Wilayah upah minimum/)
+    expect(await within(region).findByRole('option', { name: 'DKI Jakarta' })).toBeInTheDocument()
+    expect(
+      within(region).getByRole('option', { name: 'Kota Bandung, Jawa Barat' }),
+    ).toBeInTheDocument()
+    expect(within(region).queryByRole('option', { name: /DKI Jakarta, DKI Jakarta/ })).toBeNull()
+  })
+
+  it('toast simpan tidak mengulang kata "Cabang" yang sudah ada di nama', async () => {
+    orgApi(hrAdmin, {
+      'PATCH /api/v1/branches/b-sby': json({ ...branches[1], name: 'Cabang Makassar' }),
+    })
+    const user = userEvent.setup()
+    renderApp('/organisasi?tab=cabang')
+
+    await user.click(await screen.findByRole('button', { name: 'Ubah Surabaya' }))
+    const panel = await screen.findByRole('dialog', { name: 'Ubah cabang Surabaya' })
+    const name = within(panel).getByLabelText(/Nama cabang/)
+    await user.clear(name)
+    await user.type(name, 'Cabang Makassar')
+    await user.click(within(panel).getByRole('button', { name: 'Simpan cabang' }))
+
+    expect(await screen.findByText('Cabang Makassar disimpan')).toBeInTheDocument()
+    expect(screen.queryByText('Cabang Cabang Makassar disimpan')).not.toBeInTheDocument()
+  })
+
   it('koordinat harus diisi berdua', async () => {
     const api = orgApi(hrAdmin)
     const user = userEvent.setup()
