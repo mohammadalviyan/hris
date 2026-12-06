@@ -35,7 +35,9 @@ export interface paths {
          * Perusahaan dari subdomain
          * @description Nama perusahaan untuk halaman Masuk (A01), tanpa login. Tenant diambil
          *     dari subdomain; subdomain tidak dikenal atau tenant nonaktif → 404
-         *     ("Perusahaan tidak ditemukan").
+         *     ("Perusahaan tidak ditemukan"). `name` adalah nama tampilan dari profil
+         *     perusahaan (`PATCH /tenant`), atau nama tenant terdaftar bila profil
+         *     belum diisi.
          */
         get: operations["getAuthTenant"];
         put?: never;
@@ -289,9 +291,11 @@ export interface paths {
         };
         /**
          * Profil tenant (perusahaan grup)
-         * @description Nama perusahaan dan zona waktu bawaan tenant dari subdomain (S01,
-         *     sebagian). Untuk pemegang `settings.company` (Super Admin) dan
-         *     `organization.view` (admin, judul akar O01).
+         * @description Profil perusahaan tenant dari subdomain (S01, sebagian): nama tampilan
+         *     dan zona waktu bawaan. Profil disimpan per tenant, terpisah dari data
+         *     tenant platform; selama belum pernah diubah, nilainya sama dengan nama
+         *     dan zona waktu tenant terdaftar. Untuk pemegang `settings.company`
+         *     (Super Admin) dan `organization.view` (admin, judul akar O01).
          */
         get: operations["getTenant"];
         put?: never;
@@ -301,9 +305,11 @@ export interface paths {
         head?: never;
         /**
          * Ubah profil tenant
-         * @description Hanya Super Admin (`settings.company`). Field yang tidak dikirim tetap.
-         *     Slug (subdomain), status, dan paket tidak bisa diubah dari aplikasi.
-         *     Tercatat di log audit (`tenant.update`).
+         * @description Hanya Super Admin (`settings.company`). Mengubah profil perusahaan
+         *     (nama tampilan, zona waktu bawaan); data tenant platform (slug atau
+         *     subdomain, status, paket, nama terdaftar) tidak bisa diubah dari
+         *     aplikasi. Field yang tidak dikirim tetap. Tercatat di log audit
+         *     (`company_profile.update`).
          */
         patch: operations["updateTenant"];
         trace?: never;
@@ -593,17 +599,20 @@ export interface paths {
          * Daftar grade
          * @description Daftar referensi seluruh tenant untuk pemegang `organization.view`.
          *     Rentang gaji (`salary_min`, `salary_max`) hanya terisi bagi pemegang
-         *     `employees.salary.view` (Super Admin, Payroll Admin); bagi yang lain
-         *     `null` dengan `salary_range_hidden: true`. Tanpa paginasi, urut nama.
+         *     `organization.grade_salary.view` (Super Admin, Payroll Admin); bagi
+         *     yang lain `null` dengan `salary_range_hidden: true`. Tanpa paginasi,
+         *     urut nama.
          */
         get: operations["listGrades"];
         put?: never;
         /**
          * Tambah grade
-         * @description Nama unik per tenant (422 `duplicate`). Mengisi `salary_min` atau
-         *     `salary_max` butuh `employees.salary.manage` (403 bila tidak punya);
-         *     `salary_min` ≤ `salary_max` (422 di field `salary_max`). Tercatat di
-         *     log audit (`grade.create`).
+         * @description Butuh `organization.manage` (Super Admin, HR Admin). Nama unik per
+         *     tenant (422 `duplicate`). Mengirim `salary_min` atau `salary_max` butuh
+         *     `organization.grade_salary.manage` (Super Admin, Payroll Admin): tanpa
+         *     izin itu → 403, juga bila nilainya kosong. `salary_min` ≤ `salary_max`
+         *     (422 di field `salary_max`). Tercatat di log audit (`grade.create`,
+         *     tanpa nominal).
          */
         post: operations["createGrade"];
         delete?: never;
@@ -627,15 +636,20 @@ export interface paths {
         post?: never;
         /**
          * Hapus grade
-         * @description Grade yang masih dipakai karyawan aktif → 409. Tercatat di log audit (`grade.delete`).
+         * @description Butuh `organization.manage`. Grade yang masih dipakai karyawan aktif → 409. Tercatat di log audit (`grade.delete`).
          */
         delete: operations["deleteGrade"];
         options?: never;
         head?: never;
         /**
          * Ubah grade
-         * @description Field yang tidak dikirim tetap; aturan rentang gaji sama dengan
-         *     `POST /grades`. Tercatat di log audit (`grade.update`).
+         * @description Butuh `organization.manage` atau `organization.grade_salary.manage`,
+         *     dan setiap field diperiksa: `name` butuh `organization.manage` (HR
+         *     Admin, Super Admin); `salary_min` dan `salary_max` butuh
+         *     `organization.grade_salary.manage` (Payroll Admin, Super Admin). Field
+         *     tanpa izin → 403. Field yang tidak dikirim tetap; `null` mengosongkan
+         *     batas itu; `salary_min` ≤ `salary_max` setelah perubahan (422 di field
+         *     `salary_max`). Tercatat di log audit (`grade.update`, tanpa nominal).
          */
         patch: operations["updateGrade"];
         trace?: never;
@@ -881,7 +895,7 @@ export interface components {
              * @example nusantara
              */
             slug: string;
-            /** @description Nama perusahaan (grup) yang tampil di halaman Masuk dan app shell. */
+            /** @description Nama tampilan perusahaan (grup) di halaman Masuk dan app shell. */
             name: string;
             timezone_default: components["schemas"]["TimeZone"];
         };
@@ -901,7 +915,7 @@ export interface components {
          * @description Tarif iuran JKK sesuai tingkat risiko entitas, pecahan desimal sebagai
          *     string (bukan float), mis. `"0.0024"` = 0,24%. Tingkat yang umum:
          *     `0.0024`, `0.0054`, `0.0089`, `0.0127`, `0.0174`. Harus lebih dari 0
-         *     dan kurang dari 0,1.
+         *     dan kurang dari 0,1, paling banyak 5 angka desimal.
          * @example 0.0024
          */
         JkkRiskRate: string;
@@ -920,7 +934,11 @@ export interface components {
             /** @description Kode badan usaha BPJS Kesehatan. */
             bpjs_kes_number: string | null;
             address: string | null;
-            jkk_risk_rate: components["schemas"]["JkkRiskRate"];
+            /**
+             * @description Tarif JKK sebagai string desimal (lihat `JkkRiskRate`), mis. `"0.0024"`; `null` hanya untuk entitas lama yang belum diisi.
+             * @example 0.0024
+             */
+            jkk_risk_rate: string | null;
         };
         EntityList: {
             items: components["schemas"]["Entity"][];

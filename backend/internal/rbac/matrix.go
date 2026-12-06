@@ -35,6 +35,12 @@ const (
 	OrganizationChart  Permission = "organization.chart" // org chart ("Lihat bagan"), people in reach (decision #18)
 	OrganizationView   Permission = "organization.view"  // entities, branches, departments, positions, grades
 	OrganizationManage Permission = "organization.manage"
+	// OrganizationGradeSalaryView shows the salary range of grades; others
+	// see grades without it. OrganizationGradeSalaryManage sets the range,
+	// while names stay with OrganizationManage (HR Admin never sees or sends
+	// the range).
+	OrganizationGradeSalaryView   Permission = "organization.grade_salary.view"
+	OrganizationGradeSalaryManage Permission = "organization.grade_salary.manage"
 
 	AttendanceView   Permission = "attendance.view" // T03 rekap kehadiran
 	AttendanceManage Permission = "attendance.manage"
@@ -140,6 +146,10 @@ var matrix = map[Permission]permissionDef{
 	// have the chart only (#18).
 	OrganizationView:   grant(httpapi.MenuCodeOrganization, SuperAdmin, HRAdmin, PayrollAdmin),
 	OrganizationManage: grant(httpapi.MenuCodeOrganization, SuperAdmin, HRAdmin),
+	// Grade salary ranges are salary amounts: Super Admin and Payroll Admin
+	// only, like salaries themselves (#19).
+	OrganizationGradeSalaryView:   grant(httpapi.MenuCodeOrganization, SuperAdmin, PayrollAdmin),
+	OrganizationGradeSalaryManage: grant(httpapi.MenuCodeOrganization, SuperAdmin, PayrollAdmin),
 
 	AttendanceView:   grant(httpapi.MenuCodeAttendanceRecap, SuperAdmin, HRAdmin, PayrollAdmin, Manager),
 	AttendanceManage: grant(httpapi.MenuCodeAttendanceRecap, SuperAdmin, HRAdmin),
