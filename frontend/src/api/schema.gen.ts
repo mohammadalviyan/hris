@@ -2405,9 +2405,10 @@ export interface components {
              */
             label: string;
             /**
-             * @description Keterangan singkat objek yang terlibat tanpa data sensitif, mis.
-             *     jenis dokumen ("KTP"), bank rekening ("BCA"), atau kontrak
-             *     ("PKWT mulai 2026-01-05"); `null` bila tidak ada.
+             * @description Keterangan singkat tanpa data sensitif: tanggal berlaku untuk
+             *     jabatan, profil pajak, dan gaji ("Berlaku mulai 1 Mar 2025"), jenis
+             *     dokumen ("KTP"), atau kode bank rekening ("Kode bank 014"); `null`
+             *     bila tidak ada.
              */
             detail: string | null;
             /** @description Field yang berubah, urut seperti form. Kosong untuk aksi tanpa perubahan data (tampilkan, unduh). */
