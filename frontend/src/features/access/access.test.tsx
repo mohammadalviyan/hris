@@ -110,7 +110,7 @@ async function renderHomeAs(me: Me) {
   return view
 }
 
-describe('menu per peran di beranda', () => {
+describe('menu per peran di sidebar AppShell', () => {
   it.each([
     ['hr_admin', hrAdmin, HR_ADMIN_WORK],
     ['payroll_admin', payrollAdmin, PAYROLL_ADMIN_WORK],
@@ -268,13 +268,13 @@ describe('403 dari API', () => {
 })
 
 describe('Lingkup data belum diatur', () => {
-  it('hr_admin tanpa lingkup melihat pesan di Area kerja dan di halaman area kerja', async () => {
+  it('hr_admin tanpa lingkup melihat pesan di beranda dan di halaman area kerja', async () => {
     const user = userEvent.setup()
     await renderHomeAs(hrAdminWithoutScope)
 
-    const work = screen.getByRole('region', { name: 'Area kerja' })
+    const main = screen.getByRole('main')
     expect(
-      within(work).getByRole('status', { name: 'Lingkup data belum diatur' }),
+      within(main).getByRole('status', { name: 'Lingkup data belum diatur' }),
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Karyawan' }))

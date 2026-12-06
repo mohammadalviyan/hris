@@ -207,7 +207,7 @@ function LockedNotice({
         </li>
         <li>Atur ulang password lewat email kerja Anda. Akun langsung terbuka setelahnya.</li>
       </ol>
-      <Button asChild size="lg" className="w-full font-semibold">
+      <Button asChild className="w-full">
         <Link to="/lupa-password">Atur ulang password</Link>
       </Button>
       <button type="button" onClick={onBack} className={`${linkClass} self-start`}>

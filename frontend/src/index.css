@@ -1,13 +1,15 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+/* Font di-bundle dari paket npm dan dilayani dari origin aplikasi sendiri (tanpa CDN font pihak
+   ketiga, docs/design/README.md#tipografi). */
 @import '@fontsource-variable/plus-jakarta-sans';
 
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Token desain HRIS (docs/design/tokens.json). Baru sebagian yang dipetakan:
- * font, warna merek, teks, permukaan, garis, dan status. Pemetaan lengkap ada di HRIS-006.
- * Nama variabel mengikuti token (--hr-<nama>) agar mudah dicocokkan dengan tokens.json.
+ * Token desain HRIS (docs/design/tokens.json), satu tema terang. Nama variabel mengikuti token
+ * (--hr-<nama>) agar mudah dicocokkan dengan tokens.json; kelas Tailwind memakai nama yang sama
+ * tanpa awalan (bg-brand-600, text-ink-muted, shadow-panel, h-control-md, w-sidebar, ...).
  */
 :root {
   --hr-brand-600: #0b6e69;
@@ -21,15 +23,26 @@
   --hr-line: #e1e4e7;
   --hr-line-strong: #c9ced2;
   --hr-focus: #0b6e69;
+  --hr-overlay: rgba(26, 29, 31, 0.4);
+
+  --hr-status-kuning-bg: #fef3c7;
+  --hr-status-kuning-fg: #8a4b08;
+  --hr-status-kuning-line: #f5c76b;
   --hr-status-hijau-bg: #dcf5e4;
   --hr-status-hijau-fg: #16653a;
   --hr-status-merah-bg: #fde4e2;
   --hr-status-merah-fg: #a3231b;
   --hr-status-merah-solid: #b42318;
-  --hr-status-kuning-bg: #fef3c7;
-  --hr-status-kuning-fg: #8a4b08;
-  --hr-status-kuning-line: #f5c76b;
+  --hr-status-abu-bg: #edeff1;
+  --hr-status-abu-fg: #454b50;
+  --hr-status-biru-bg: #dfebfd;
+  --hr-status-biru-fg: #1e4fb8;
+  --hr-status-ungu-bg: #eee8fd;
+  --hr-status-ungu-fg: #5b32b5;
+
   --hr-shadow-card: 0 1px 2px rgba(26, 29, 31, 0.06);
+  --hr-shadow-panel: -12px 0 32px rgba(26, 29, 31, 0.14);
+  --hr-shadow-dialog: 0 16px 40px rgba(26, 29, 31, 0.2);
 
   /* Variabel shadcn/ui, diarahkan ke token HRIS. */
   --radius: 0.5rem;
@@ -54,16 +67,48 @@
 }
 
 @theme inline {
-  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
+  /* Tipografi (tokens.json type.groups). Tidak ada teks isi di bawah 12px. */
+  --text-display: 28px;
+  --text-display--line-height: 34px;
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 700;
   --text-title-1: 22px;
-  --text-title-1--line-height: 1.3;
+  --text-title-1--line-height: 30px;
+  --text-title-1--letter-spacing: -0.01em;
+  --text-title-1--font-weight: 700;
   --text-title-2: 16px;
-  --text-title-2--line-height: 1.5;
+  --text-title-2--line-height: 24px;
+  --text-title-2--font-weight: 600;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-table: 13px;
+  --text-table--line-height: 18px;
+  --text-label: 13px;
+  --text-label--line-height: 18px;
+  --text-label--font-weight: 600;
   --text-caption: 12px;
-  --text-caption--line-height: 1.4;
+  --text-caption--line-height: 16px;
+  --text-number-xl: 28px;
+  --text-number-xl--line-height: 32px;
+  --text-number-xl--letter-spacing: -0.02em;
+  --text-number-xl--font-weight: 700;
 
   --shadow-card: var(--hr-shadow-card);
+  --shadow-panel: var(--hr-shadow-panel);
+  --shadow-dialog: var(--hr-shadow-dialog);
+
+  /* Ukuran (tokens.json size): kontrol 32/40/48, sidebar 240 (diciutkan 64), header 64/56. */
+  --spacing-control-sm: 32px;
+  --spacing-control-md: 40px;
+  --spacing-control-lg: 48px;
+  --spacing-sidebar: 240px;
+  --spacing-sidebar-collapsed: 64px;
+  --spacing-header: 64px;
+  --spacing-header-mobile: 56px;
+  --spacing-panel: 440px;
+  --spacing-dialog: 480px;
 
   --color-brand-50: var(--hr-brand-50);
   --color-brand-600: var(--hr-brand-600);
@@ -75,13 +120,22 @@
   --color-surface-page: var(--hr-surface-page);
   --color-line: var(--hr-line);
   --color-line-strong: var(--hr-line-strong);
+  --color-focus: var(--hr-focus);
+  --color-overlay: var(--hr-overlay);
+  --color-status-kuning-bg: var(--hr-status-kuning-bg);
+  --color-status-kuning-fg: var(--hr-status-kuning-fg);
+  --color-status-kuning-line: var(--hr-status-kuning-line);
   --color-status-hijau-bg: var(--hr-status-hijau-bg);
   --color-status-hijau-fg: var(--hr-status-hijau-fg);
   --color-status-merah-bg: var(--hr-status-merah-bg);
   --color-status-merah-fg: var(--hr-status-merah-fg);
-  --color-status-kuning-bg: var(--hr-status-kuning-bg);
-  --color-status-kuning-fg: var(--hr-status-kuning-fg);
-  --color-status-kuning-line: var(--hr-status-kuning-line);
+  --color-status-merah-solid: var(--hr-status-merah-solid);
+  --color-status-abu-bg: var(--hr-status-abu-bg);
+  --color-status-abu-fg: var(--hr-status-abu-fg);
+  --color-status-biru-bg: var(--hr-status-biru-bg);
+  --color-status-biru-fg: var(--hr-status-biru-fg);
+  --color-status-ungu-bg: var(--hr-status-ungu-bg);
+  --color-status-ungu-fg: var(--hr-status-ungu-fg);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: var(--radius);
@@ -118,8 +172,14 @@
     outline-offset: 2px;
   }
 
+  html {
+    /* Tidak ada scroll horizontal di tingkat halaman; tabel lebar menggulir di wadahnya. */
+    overflow-x: clip;
+  }
+
   body {
-    @apply bg-background font-sans text-foreground antialiased;
+    @apply bg-background font-sans text-body text-foreground antialiased;
+    /* Angka selalu tabular agar kolom Rupiah sejajar. */
     font-variant-numeric: tabular-nums;
   }
 }

@@ -3,6 +3,7 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Outlet,
   redirect,
   type RouteComponent,
@@ -12,23 +13,20 @@ import {
 import { ApiError } from '@/api/client'
 import { requireMenu } from '@/features/access/forbidden'
 import { MENU_ROUTES, type MenuCode } from '@/features/access/menu'
-import { ForgotPasswordPage } from '@/features/auth/forgot-password-page'
 import { LOGIN_NOTICES, type LoginNotice, validateNextSearch } from '@/features/auth/redirect'
 import { meQueryOptions, tenantQueryOptions } from '@/features/auth/session'
-import { SystemStatusPage } from '@/features/system-status/system-status-page'
 
+import { AppLayout } from './app-layout'
 import { HomePage } from './home-page'
 import { MenuPlaceholderPage } from './menu-placeholder-page'
 import { NotFoundPage } from './not-found-page'
 import { PageError } from './page-error'
-import {
-  InviteRoute,
-  LoginRoute,
-  ResetRoute,
-  RouteError,
-  SetupRoute,
-  VerifyRoute,
-} from './route-components'
+import { RouteError } from './route-error'
+
+// Halaman di luar AppShell dimuat terpisah dari chunk utama (code splitting per route).
+const authRoute = (
+  name: 'LoginRoute' | 'VerifyRoute' | 'SetupRoute' | 'ForgotRoute' | 'ResetRoute' | 'InviteRoute',
+) => lazyRouteComponent(() => import('./route-components'), name)
 
 export interface RouterContext {
   queryClient: QueryClient
@@ -69,51 +67,55 @@ const loginRoute = createRoute({
     }
   },
   errorComponent: RouteError,
-  component: LoginRoute,
+  component: authRoute('LoginRoute'),
 })
 
 const verifyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/masuk/verifikasi',
   validateSearch: validateNextSearch,
-  component: VerifyRoute,
+  component: authRoute('VerifyRoute'),
 })
 
 const setupRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/masuk/aktifkan-2fa',
   validateSearch: validateNextSearch,
-  component: SetupRoute,
+  component: authRoute('SetupRoute'),
 })
 
 const forgotRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/lupa-password',
-  component: ForgotPasswordPage,
+  component: authRoute('ForgotRoute'),
 })
 
 // Tautan email memakai fragment (`#token=...`) agar token tidak tercatat di log server/proxy.
 const resetRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/atur-ulang-password',
-  component: ResetRoute,
+  component: authRoute('ResetRoute'),
 })
 
 const inviteRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/undangan',
-  component: InviteRoute,
+  component: authRoute('InviteRoute'),
 })
 
 const statusRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/status-sistem',
-  component: SystemStatusPage,
+  component: lazyRouteComponent(
+    () => import('@/features/system-status/system-status-page'),
+    'SystemStatusPage',
+  ),
 })
 
 /**
  * Guard semua halaman setelah login: `GET /auth/me`; belum login (401) diarahkan ke /masuk
- * dengan `next` = alamat yang dibuka agar pengguna kembali ke sana setelah masuk.
+ * dengan `next` = alamat yang dibuka agar pengguna kembali ke sana setelah masuk. Semua route
+ * anaknya dirender di dalam AppShell (`AppLayout`); error halaman anak juga tampil di dalam shell.
  */
 export const appRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -127,7 +129,7 @@ export const appRoute = createRoute({
     return { user }
   },
   errorComponent: RouteError,
-  component: Outlet,
+  component: AppLayout,
 })
 
 /** Beranda (`/`) terbuka untuk semua pengguna yang masuk; lihat `MENU_ROUTES.home`. */
@@ -183,6 +185,21 @@ export const menuRoutes = {
   audit_log: createMenuRoute('audit_log', placeholder('audit_log')),
 }
 
+/**
+ * Galeri komponen bersama dengan contoh state loading/kosong/error (`/dev/komponen`). Hanya di
+ * build dev (`pnpm dev`): di build produksi cabang ini dibuang beserta chunk galerinya, dan
+ * route-nya tidak pernah ada di menu.
+ */
+const devRoutes = import.meta.env.DEV
+  ? [
+      createRoute({
+        getParentRoute: () => appRoute,
+        path: '/dev/komponen',
+        component: lazyRouteComponent(() => import('@/dev/component-gallery'), 'ComponentGallery'),
+      }),
+    ]
+  : []
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   verifyRoute,
@@ -207,6 +224,7 @@ const routeTree = rootRoute.addChildren([
     menuRoutes.reports,
     menuRoutes.settings,
     menuRoutes.audit_log,
+    ...devRoutes,
   ]),
 ])
 

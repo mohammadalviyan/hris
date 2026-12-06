@@ -87,7 +87,7 @@ function InvalidLink({ variant }: { readonly variant: PasswordLinkVariant }) {
         {t.invalidTitle}
       </h1>
       <p className="text-[13px] leading-[1.45] text-ink-muted">{t.invalidText}</p>
-      <Button asChild size="lg" className="w-full font-semibold">
+      <Button asChild className="w-full">
         <Link to="/lupa-password">Minta tautan baru</Link>
       </Button>
       <Link to="/masuk" className={`${linkClass} self-start`}>

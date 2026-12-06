@@ -249,7 +249,8 @@ describe('A01 login', () => {
     const user = userEvent.setup()
     renderApp('/')
 
-    await user.click(await screen.findByRole('button', { name: 'Keluar' }))
+    await user.click(await screen.findByRole('button', { name: /Menu akun/ }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Keluar' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('Anda sudah keluar.')
     await waitFor(() => {

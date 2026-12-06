@@ -218,9 +218,9 @@ export function SubmitButton({
   return (
     <Button
       type="submit"
-      size="lg"
+
       aria-busy={pending || undefined}
-      className={cn('w-full font-semibold', className)}
+      className={cn('w-full', className)}
       {...props}
     >
       {pending ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : null}
