@@ -10,7 +10,7 @@ api/openapi.yaml    kontrak API, sumber codegen backend dan frontend (HRIS-002)
 internal/platform/  config dari env, logger slog JSON, pool pgx, helper transaksi
 internal/<modul>/   auth, tenant, org, employee, attendance, leave, approval, payroll, report, audit
 migrations/         migrasi goose (SQL)
-dev/                skrip khusus lingkungan dev (init role postgres)
+dev/                skrip khusus lingkungan dev (init role dan database postgres, seed, hapus sisa tenant test)
 ```
 
 Konfigurasi dari environment (`.env.example` di root):
@@ -21,4 +21,5 @@ Konfigurasi dari environment (`.env.example` di root):
 | `HTTP_ADDR` | tidak | `:8081` | api |
 | `LOG_LEVEL` | tidak | `info` | api, worker (`debug`, `info`, `warn`, `error`) |
 | `DATABASE_OWNER_URL` | untuk migrasi dan hrisctl | | `make migrate`, hrisctl (role `hris_owner`) |
-| `TEST_DATABASE_URL` | tidak | | test integrasi; dilewati bila kosong |
+| `TEST_DATABASE_URL` | tidak | | test integrasi (role `hris_app`, database `hris_test`); dilewati bila kosong |
+| `TEST_DATABASE_OWNER_URL` | bila `TEST_DATABASE_URL` diisi | | fixture dan migrasi test (role `hris_owner`, database yang sama) |

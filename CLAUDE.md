@@ -52,7 +52,8 @@ Sekali di awal: `cp .env.example .env` (tanpa `.env`, Makefile memakai `.env.exa
 | `make up` / `make down` / `make reset-db` | Dependensi docker compose (postgres, minio, mailpit); `reset-db` menghapus volume |
 | `make run-api` / `make run-worker` | Jalankan satu binary saja |
 | `make lint` | Backend: `gofmt -l`, `golangci-lint run`, `go build`. Frontend: `pnpm lint`, `typecheck`, `format:check` |
-| `make test` | Backend: `go test -race ./...` (menyalakan postgres; test integrasi memakai `TEST_DATABASE_URL`). Frontend: `pnpm test` |
+| `make test` | Backend: `make test-db` lalu `go test -race ./...` (test integrasi memakai database `hris_test`, bukan `hris`). Frontend: `pnpm test` |
+| `make test-db` | Buat database test `hris_test` (role dan grant sama dengan `hris`) bila belum ada; aman dijalankan ulang, tanpa `reset-db`. Menolak bila `TEST_DATABASE_*` menunjuk database `DATABASE_URL` |
 | `make build` | `backend/bin/{api,worker,hrisctl}` + `pnpm build` |
 | `make migrate` / `migrate-down` / `migrate-status` | goose di `backend/migrations` dengan `DATABASE_OWNER_URL` (role `hris_owner`) |
 | `make migration name=create_x` | Buat file migrasi SQL baru (urutan berurutan, bukan timestamp) |
@@ -64,7 +65,7 @@ Satu paket atau satu test: `cd backend && go test -race ./internal/platform/...`
 
 Role database: `api` dan `worker` memakai `DATABASE_URL` (`hris_app`, bukan owner, tanpa `BYPASSRLS`); migrasi dan `hrisctl` memakai `DATABASE_OWNER_URL` (`hris_owner`). Di dev, `hris_app` dibuat oleh `backend/dev/postgres-init.sh` saat volume postgres pertama kali dibuat.
 
-Tenant dev: `make seed` (atau `sh backend/dev/seed.sh` setelah `make migrate`) membuat tenant `nusantara` lewat `hrisctl tenant create` dan mencetak tautan undangan Super Admin; aman dijalankan ulang. Test integrasi butuh `TEST_DATABASE_URL` (`hris_app`) dan `TEST_DATABASE_OWNER_URL` (`hris_owner`, untuk fixture tenant); test menerapkan migrasi sendiri lewat goose sebelum berjalan. sqlc (`backend/sqlc.yaml`, query di `internal/<modul>/queries`) dijalankan oleh `make gen`.
+Tenant dev: `make seed` (atau `sh backend/dev/seed.sh` setelah `make migrate`) membuat tenant `nusantara` lewat `hrisctl tenant create` dan mencetak tautan undangan Super Admin; aman dijalankan ulang. Test integrasi butuh `TEST_DATABASE_URL` (`hris_app`) dan `TEST_DATABASE_OWNER_URL` (`hris_owner`, untuk fixture tenant), keduanya ke database `hris_test` di container postgres yang sama, tidak pernah ke database dev `hris`: test meninggalkan tenant `test-*` dan menerapkan migrasi sendiri lewat goose sebelum berjalan. `backend/dev/postgres-init.sh` membuat `hris_test` untuk volume baru, `make test-db` untuk volume lama; `dbtest.Open` gagal bila URL test sama dengan `DATABASE_URL`. `.env` lama yang masih menunjuk `hris` harus disalin ulang dari `.env.example`. Sisa tenant test di database dev (sebelum `hris_test` ada) dihapus sekali jalan dengan `sh backend/dev/purge-test-tenants.sh` (dry run, hanya slug `test-<12 hex>`), lalu `--yes` untuk menghapus. sqlc (`backend/sqlc.yaml`, query di `internal/<modul>/queries`) dijalankan oleh `make gen`.
 
 Versi alat (dikunci, dicek 5 Des 2026; ubah semua tempat sekaligus):
 

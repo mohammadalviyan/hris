@@ -10,6 +10,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-hris_owner}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hris_owner_dev}
       POSTGRES_DB: ${POSTGRES_DB:-hris}
+      # Integration test database, created next to the dev one by the init
+      # script (and by `make test-db` on an existing volume).
+      POSTGRES_TEST_DB: ${POSTGRES_TEST_DB:-hris_test}
       HRIS_APP_DB_PASSWORD: ${HRIS_APP_DB_PASSWORD:-hris_app_dev}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
