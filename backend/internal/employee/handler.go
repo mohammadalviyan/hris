@@ -3,7 +3,6 @@ package employee
 import (
 	"context"
 	"errors"
-	"net/http"
 
 	"github.com/mohammadalviyan/hris/backend/internal/auth"
 	"github.com/mohammadalviyan/hris/backend/internal/httpapi"
@@ -370,15 +369,14 @@ func (h *Handler) CreateEmployeeSalary(ctx context.Context, req httpapi.CreateEm
 	return httpapi.CreateEmployeeSalary201JSONResponse(out), nil
 }
 
-// errNotImplemented answers operations whose contract exists but whose
-// implementation has not landed yet.
-var errNotImplemented = &httpapi.Error{
-	Status: http.StatusNotImplemented,
-	Type:   httpapi.ProblemTypeInternal,
-	Title:  "Belum tersedia",
-	Detail: "Fitur ini belum tersedia.",
-}
-
-func (h *Handler) ListEmployeeHistory(context.Context, httpapi.ListEmployeeHistoryRequestObject) (httpapi.ListEmployeeHistoryResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) ListEmployeeHistory(ctx context.Context, req httpapi.ListEmployeeHistoryRequestObject) (httpapi.ListEmployeeHistoryResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.svc.ListHistory(ctx, c, req.ID, req.Params)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.ListEmployeeHistory200JSONResponse(out), nil
 }

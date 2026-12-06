@@ -497,6 +497,42 @@ func (q *Queries) HasPrimaryBankAccount(ctx context.Context, employeeID uuid.UUI
 	return found, err
 }
 
+const historyRefNames = `-- name: HistoryRefNames :many
+SELECT id, legal_name AS name FROM entities WHERE id = ANY($1::uuid[])
+UNION ALL SELECT id, name FROM branches WHERE id = ANY($1::uuid[])
+UNION ALL SELECT id, name FROM departments WHERE id = ANY($1::uuid[])
+UNION ALL SELECT id, name FROM positions WHERE id = ANY($1::uuid[])
+UNION ALL SELECT id, name FROM grades WHERE id = ANY($1::uuid[])
+UNION ALL SELECT id, full_name FROM employees WHERE id = ANY($1::uuid[])
+`
+
+type HistoryRefNamesRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+// Names of the entities, branches, departments, positions, grades and
+// employees (managers) that history snapshots refer to by id.
+func (q *Queries) HistoryRefNames(ctx context.Context, ids []uuid.UUID) ([]HistoryRefNamesRow, error) {
+	rows, err := q.db.Query(ctx, historyRefNames, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []HistoryRefNamesRow{}
+	for rows.Next() {
+		var i HistoryRefNamesRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const insertBankAccount = `-- name: InsertBankAccount :one
 INSERT INTO employee_bank_accounts (tenant_id, employee_id, bank_code, account_number, account_name, is_primary, created_by)
 VALUES ($1, $2, $3, $4, $5,
@@ -1031,6 +1067,79 @@ func (q *Queries) ListFamily(ctx context.Context, employeeID uuid.UUID) ([]Emplo
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.CreatedBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listHistory = `-- name: ListHistory :many
+SELECT a.id, a.at, a.actor_user_id, a.action, a.before, a.after,
+       coalesce(ae.full_name, u.email, '')::text AS actor_name
+FROM audit_logs a
+LEFT JOIN users u ON u.id = a.actor_user_id
+LEFT JOIN employees ae ON ae.id = u.employee_id
+WHERE a.tenant_id = $1
+  AND a.employee_id = $2
+  AND a.action = ANY($3::text[])
+  AND ($4::timestamptz IS NULL
+       OR (a.at, a.id) < ($4::timestamptz, $5::uuid))
+ORDER BY a.at DESC, a.id DESC
+LIMIT $6
+`
+
+type ListHistoryParams struct {
+	TenantID   uuid.UUID
+	EmployeeID *uuid.UUID
+	Actions    []string
+	CursorAt   *time.Time
+	CursorID   *uuid.UUID
+	PageSize   int32
+}
+
+type ListHistoryRow struct {
+	ID          uuid.UUID
+	At          time.Time
+	ActorUserID *uuid.UUID
+	Action      string
+	Before      []byte
+	After       []byte
+	ActorName   string
+}
+
+// One page of the employee's audit entries, newest first, on
+// audit_logs_employee_idx. Only the given actions; the cursor is the
+// (at, id) of the last entry of the previous page. The actor name is the
+// linked employee's name, else the user's email.
+func (q *Queries) ListHistory(ctx context.Context, arg ListHistoryParams) ([]ListHistoryRow, error) {
+	rows, err := q.db.Query(ctx, listHistory,
+		arg.TenantID,
+		arg.EmployeeID,
+		arg.Actions,
+		arg.CursorAt,
+		arg.CursorID,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListHistoryRow{}
+	for rows.Next() {
+		var i ListHistoryRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.At,
+			&i.ActorUserID,
+			&i.Action,
+			&i.Before,
+			&i.After,
+			&i.ActorName,
 		); err != nil {
 			return nil, err
 		}

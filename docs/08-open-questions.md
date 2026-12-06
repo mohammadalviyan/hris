@@ -65,6 +65,7 @@
 | HRIS-008 file | Unggah dua langkah lewat URL presigned dan tabel `employee_uploads` (sekali pakai, 24 jam, ukuran dicek dengan HEAD); object storage opsional lewat `S3_*` (tanpa itu 503); objek dokumen yang dihapus belum dibersihkan (tindak lanjut) | 02, 03, 04 |
 | HRIS-008 gaji | `salary_assignment_items` menyusul HRIS-025; kode validasi baru `below_min_wage` (problem membawa `min_wage`); nominal tidak pernah masuk log audit | 03, 04 |
 | HRIS-008 batas modul | `employee` boleh JOIN tabel referensi organisasi dan tabel platform upah minimum (baca saja); `org`/`auth` memanggil `employee.Directory` lewat interface | 02 |
+| HRIS-010 riwayat karyawan | `GET /employees/{id}/history` membaca log audit lewat kolom baru `audit_logs.employee_id` (diisi setiap tulis modul `employee`), karena entri jabatan, kontrak, rekening, dokumen, gaji, pajak, BPJS memakai id baris anak sebagai `entity_id`. Entri sebelum migrasi 00010 tidak tampil (trigger melarang UPDATE; belum ada data produksi). Audit `employee.job.create` dan `employee.tax_profile.set` kini menyimpan `before` (jabatan/profil yang berlaku sebelumnya). Entri `reveal` tampil untuk semua yang menjangkau karyawan (tanpa nilai); gaji hanya Super Admin dan Payroll Admin; dokumen hanya Super Admin dan HR Admin. Usulan hub, pengguna masih bisa mengubah | 03, 04 |
 | HRIS-008 tindak lanjut | FK `users.employee_id` → `employees` ditunda (test auth memakai id karyawan acak); pembersihan objek storage yatim | — |
 
 ### Dasar keputusan #21
