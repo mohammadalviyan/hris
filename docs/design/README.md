@@ -68,7 +68,7 @@ Token di `tokens.json` dipetakan ke variabel CSS `--hr-*` dan tema Tailwind (`@t
 | AppShell | `components/app-shell/` (`AppShell`, `SidebarNav`, `UserMenu`), `features/work-context/` (pemilih entitas/cabang) |
 | TabelData | `components/data-table/` (`DataTable`, `dataTableColumns`, `useCursorPagination`) |
 | PanelSamping | `components/side-panel.tsx` (`SidePanel`, `SidePanelClose`) |
-| Form | `components/form/` (`useAppForm`, `Form`, `FormField`, `TextField`, `FormSubmit`, `applyServerErrors`) |
+| Form | `components/form/` (`useAppForm`, `Form`, `FormField`, `TextField`, `SelectField`, `TextareaField`, `FormSubmit`, `applyServerErrors`) |
 | BadgeStatus | `components/status-badge.tsx` |
 | KartuAngka | `components/stat-card.tsx` (`StatCard`, `StatCardLink`) |
 | StepperStatus | `components/stepper.tsx` |

@@ -53,9 +53,28 @@ Kode: `frontend/src/components/app-shell/`, dipasang sebagai layout route `appRo
 - **Sidebar.** Grup dan item dari `useNavigation()` (menu `GET /auth/me`), jadi menu mengikuti peran tanpa daftar kedua di frontend. Menu aktif memakai `aria-current="page"`. Di ≥ 1024 px sidebar tetap di kiri dan bisa diciutkan ke ikon saja ("Ciutkan menu"/"Lebarkan menu"); pilihan disimpan di `localStorage` `hris.sidebar.collapsed`. Di < 1024 px (termasuk 375 px) sidebar menjadi drawer dari tombol "Buka menu" di header; drawer tertutup setelah memilih menu dan fokus kembali ke tombol.
 - **Header.** Pemilih entitas/cabang lalu menu akun (nama, email, "Lihat status sistem", "Keluar"). Pencarian global dan notifikasi **belum** dipasang karena belum ada endpointnya; menyusul bersama modul yang menyediakannya.
 - **Pemilih entitas/cabang.** Hanya tampil untuk Super Admin, HR Admin, dan Payroll Admin (peran yang melihat data lintas cabang). Kunci penyimpanan `hris.work-context.{userId}`; nilai `{entityId, branchId}`, "Semua entitas" = kunci dihapus. Pilihan dicek terhadap daftar opsi dan `scope` dari `/auth/me`; bila entitas tidak bisa dipilih utuh, tidak ada di daftar, atau di luar scope, kembali ke "Semua entitas" dan kunci dihapus. Entitas induk dari cabang dalam scope tampil sebagai judul grup tanpa opsi "Semua cabang". Zona waktu tampilan jam mengikuti cabang terpilih (default `Asia/Jakarta`). Halaman membaca pilihan lewat `useWorkContext()` dan mengirimnya sebagai `entity_id`/`branch_id` (`selectionQuery`).
-- **Sumber daftar entitas/cabang.** Sampai HRIS-007 menyediakan endpoint, `workContextOptionsQuery` (`frontend/src/features/work-context/work-context-source.ts`) mengembalikan daftar kosong sehingga pemilih hanya berisi "Semua entitas". HRIS-007 perlu menyediakan: `GET /entities` (id, nama; terfilter scope) dan `GET /branches` (id, nama, `entity_id`, zona waktu IANA `time_zone`; terfilter scope, termasuk cabang yang entitasnya di luar scope entitas), keduanya daftar ringan tanpa paginasi untuk pemilih, lalu ganti `queryFn` tersebut. Endpoint daftar lain menerima `entity_id`/`branch_id` (sudah di `04-api.md`).
+- **Sumber daftar entitas/cabang.** `workContextOptionsQuery` (`frontend/src/features/work-context/work-context-source.ts`) memanggil `GET /entities` dan `GET /branches` (keduanya sudah dibatasi scope oleh server). Entitas dari `GET /entities` bisa dipilih utuh; cabang dikelompokkan per `entity_id`, dan entitas induk yang tidak ada di daftar entitas (scope cabang saja) tampil sebagai judul grup dari `entity_name` cabang tanpa opsi "Semua cabang". Daftar dimuat ulang setelah entitas atau cabang diubah di O01.
 - **Konten.** Satu `<main id="konten-utama">` dengan tautan lewati "Lewati ke konten utama". Setiap halaman membuka dengan `PageHeader` (h1). Halaman auth (A01/A02, undangan) dan `/status-sistem` tetap di luar shell.
 - **Galeri komponen.** `/dev/komponen` (di dalam shell, tidak di menu) menampilkan setiap komponen bersama dengan state siap, loading, kosong, dan error. Route hanya didaftarkan bila `import.meta.env.DEV`, jadi tidak ikut build produksi.
+
+### Organisasi (O01, HRIS-007)
+
+Kode: `frontend/src/features/org/`. Hak akses diturunkan dari peran karena `GET /auth/me` tidak mengirim daftar izin (`org-access.ts`, mengikuti `backend/internal/rbac/matrix.go`); server tetap menegakkan 403.
+
+- **Per peran.** Super Admin, HR Admin, Payroll Admin (`organization.view`) melihat tab Entitas, Cabang, Departemen, Jabatan, Grade, Bagan organisasi. Atasan dan Karyawan hanya melihat bagan, tanpa tab. Tombol tambah, ubah, hapus hanya untuk `organization.manage` (Super Admin, HR Admin); Payroll Admin hanya membaca. HR Admin atau Payroll Admin tanpa lingkup melihat "Lingkup data belum diatur" di tab Entitas dan Cabang; Departemen, Jabatan, Grade tetap tampil karena daftar referensi tenant.
+- **Tab di URL.** `/organisasi?tab=entitas|cabang|departemen|jabatan|grade|bagan` (bawaan `entitas`; nilai lain diabaikan). Berpindah tab mengganti entri riwayat (`replace`), tidak menambah. Daftar tab membungkus ke baris berikut di layar sempit, tanpa gulir horizontal.
+- **Entitas.** Tambah entitas hanya Super Admin (`settings.company`, menunggu keputusan pemilik produk); ubah untuk `organization.manage`. Tidak ada hapus entitas (tidak ada `DELETE /entities`). NPWP tampil ter-mask (`SensitiveValue`); tombol Tampilkan hanya untuk `organization.manage` dan memanggil `POST /entities/{id}/reveal` (tercatat audit). Saat mengubah, NPWP dikosongkan = tidak diubah, karena nilai lama tidak pernah dikirim ke browser. Tarif JKK diisi dalam persen (`0,24`, maksimal 2 desimal, di bawah 10%) dan dikirim sebagai pecahan string (`"0.0024"`) tanpa float; keterangan field menyebut tingkat umum 0,24, 0,54, 0,89, 1,27, 1,74.
+- **Cabang.** Kolom: cabang + entitas, zona waktu (WIB/WITA/WIT), koordinat (`-6,2088; 106,8456`, atau "Belum diatur"), radius geofence (bawaan 100 m, 10–5.000 m), wilayah upah minimum (nama dari `GET /min-wage-regions`). Koordinat koma atau titik desimal, opsional tetapi diisi atau dikosongkan berdua. Wilayah dipilih dari daftar, boleh "Belum diatur". Entitas cabang hanya dipilih saat menambah (dari entitas dalam scope) dan tidak bisa dipindah.
+- **Departemen.** Pohon sebagai daftar bersarang (`ul` di dalam `li`), bukan pola ARIA tree, jadi tidak butuh navigasi panah. Setiap baris: Subdepartemen, Ubah, Hapus. Pilihan induk tidak memuat departemen itu sendiri dan turunannya; induk kosong = tingkat teratas.
+- **Jabatan.** Departemen opsional: kosong = "Lintas departemen".
+- **Grade.** Rentang gaji pokok hanya tampil bila server mengirimnya (`salary_range_hidden: false`, pemegang `employees.salary.view`); selain itu `••••••`. Field rentang gaji hanya ada di form untuk Super Admin (`employees.salary.manage`); HR Admin hanya mengubah nama dan body-nya tidak memuat nominal.
+- **Hapus.** `ConfirmDialog` dengan judul "Hapus cabang Bandung?" dan dampaknya. Penolakan 409 (masih ada karyawan aktif, subdepartemen, atau jabatan) tampil di dialog apa adanya dari `detail` server, dan dialog tetap terbuka.
+- **Simpan.** Form di `SidePanel` (React Hook Form + Zod, pesan Indonesia). Berhasil: semua query `['org', …]` dan daftar pemilih header dimuat ulang, toast "Cabang Bandung disimpan", panel tertutup. POST tidak mengirim field kosong; PATCH mengirim `null` untuk mengosongkan field opsional.
+- **Bagan.** Daftar bersarang dari `manager_id`; orang yang atasannya di luar jangkauan menjadi puncak. Pengguna sendiri ditandai "(Anda)" dan `aria-current`. Untuk admin, bagan ikut pilihan entitas/cabang di header (`entity_id`/`branch_id`) dan menunggu daftar pemilih siap. Sampai HRIS-008 mengisi relasi atasan, bagan menampilkan state kosong "Bagan organisasi belum tersedia".
+
+### Pengaturan (S01 sebagian, HRIS-007)
+
+`/pengaturan` (`frontend/src/features/settings/`). Super Admin melihat bagian Profil perusahaan: nama perusahaan, subdomain (hanya baca), zona waktu bawaan, dan tombol "Ubah profil" (`PATCH /tenant`: nama dan zona waktu bawaan). Data legal per PT (NPWP, BPJS, alamat) diarahkan ke Organisasi, tab Entitas; logo menyusul. Peran lain dengan menu Pengaturan melihat "Pengaturan lain sedang disiapkan" sampai S02–S05 dibangun.
 
 ### Route
 
@@ -71,7 +90,7 @@ Sumber di kode: `MENU_ROUTES` di `frontend/src/features/access/menu.ts`. Route m
 | `my_profile` | `/saya/profil` | Profil saya |
 | `hr_dashboard` | `/dashboard-hr` | Dashboard HR |
 | `employees` | `/karyawan` | Karyawan |
-| `organization` | `/organisasi` | Organisasi |
+| `organization` | `/organisasi` (`?tab=`) | Organisasi |
 | `attendance_recap` | `/rekap-kehadiran` | Rekap kehadiran |
 | `approvals` | `/persetujuan` | Persetujuan |
 | `payroll` | `/payroll` | Payroll |
