@@ -63,6 +63,9 @@ export interface GradeValues {
   readonly salary_max?: number | null | undefined
 }
 
+/** Ubah grade: field yang tidak dikirim tetap (HR Admin tanpa rentang, Payroll Admin tanpa nama). */
+export type GradeUpdateValues = Partial<GradeValues>
+
 export interface OrgChartFilter {
   readonly entity_id?: string
   readonly branch_id?: string
@@ -156,7 +159,7 @@ export const orgClient = {
       (await unwrap(api.GET('/api/v1/grades', { signal }))).items,
     create: (values: GradeValues) =>
       unwrap(api.POST('/api/v1/grades', { body: omitEmpty(values) })),
-    update: (id: string, values: GradeValues) =>
+    update: (id: string, values: GradeUpdateValues) =>
       unwrap(api.PATCH('/api/v1/grades/{id}', { ...byId(id), body: omitUndefined(values) })),
     remove: (id: string) => done(unwrap(api.DELETE('/api/v1/grades/{id}', byId(id)))),
   },

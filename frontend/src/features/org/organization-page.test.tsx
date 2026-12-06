@@ -434,6 +434,59 @@ describe('Organisasi: jabatan dan grade', () => {
     })
   })
 
+  it('Payroll Admin: hanya mengubah rentang gaji, tanpa tambah, hapus, atau ganti nama', async () => {
+    const api = orgApi(payrollAdmin, {
+      'PATCH /api/v1/grades/g-3': json(grades[0]),
+    })
+    const user = userEvent.setup()
+    renderApp('/organisasi?tab=grade')
+
+    expect(await screen.findByText('Rp8.000.000 – Rp12.000.000')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Tambah grade' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Hapus G3' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ubah G3' }))
+    const panel = await screen.findByRole('dialog', { name: 'Ubah grade G3' })
+    expect(within(panel).queryByLabelText(/Nama grade/)).not.toBeInTheDocument()
+    expect(within(panel).getByText('Nama grade diubah oleh HR Admin.')).toBeInTheDocument()
+    await user.clear(within(panel).getByLabelText(/Gaji pokok maksimum/))
+    await user.type(within(panel).getByLabelText(/Gaji pokok maksimum/), '13.500.000')
+    await user.click(within(panel).getByRole('button', { name: 'Simpan grade' }))
+
+    await waitFor(() => {
+      expect(api.lastBody('PATCH /api/v1/grades/g-3')).toEqual({
+        salary_min: 8_000_000,
+        salary_max: 13_500_000,
+      })
+    })
+  })
+
+  it('Payroll Admin tidak melihat tombol ubah di jabatan dan departemen', async () => {
+    orgApi(payrollAdmin)
+    renderApp('/organisasi?tab=jabatan')
+
+    expect(await screen.findByText('Staf Keuangan')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Ubah/ })).not.toBeInTheDocument()
+  })
+
+  it('HR Admin menambah grade tanpa mengirim rentang gaji', async () => {
+    const api = orgApi(hrAdmin, {
+      'GET /api/v1/grades': items(hiddenGrades),
+      'POST /api/v1/grades': json(hiddenGrades[0], 201),
+    })
+    const user = userEvent.setup()
+    renderApp('/organisasi?tab=grade')
+
+    await user.click(await screen.findByRole('button', { name: 'Tambah grade' }))
+    const panel = await screen.findByRole('dialog', { name: 'Tambah grade' })
+    expect(within(panel).queryByLabelText(/Gaji pokok/)).not.toBeInTheDocument()
+    await user.type(within(panel).getByLabelText(/Nama grade/), 'G4')
+    await user.click(within(panel).getByRole('button', { name: 'Tambah grade' }))
+
+    await waitFor(() => {
+      expect(api.lastBody('POST /api/v1/grades')).toEqual({ name: 'G4' })
+    })
+  })
+
   it('Super Admin: rentang gaji tampil dan dicek maksimum ≥ minimum', async () => {
     const api = orgApi(superAdmin)
     const user = userEvent.setup()

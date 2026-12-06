@@ -19,7 +19,8 @@ import { type Editing, useEditing } from './use-editing'
 
 interface RowHandlers<T> {
   readonly onEdit: (item: T) => void
-  readonly onDelete: (item: T) => void
+  /** Tanpa ini hanya tombol Ubah (mis. Payroll Admin pada grade). */
+  readonly onDelete?: (item: T) => void
 }
 
 function actionsColumn<T extends { readonly id: string; readonly name: string }>(
@@ -34,9 +35,13 @@ function actionsColumn<T extends { readonly id: string; readonly name: string }>
         onEdit={() => {
           handlers.onEdit(row.original)
         }}
-        onDelete={() => {
-          handlers.onDelete(row.original)
-        }}
+        {...(handlers.onDelete
+          ? {
+              onDelete: () => {
+                handlers.onDelete?.(row.original)
+              },
+            }
+          : {})}
       />
     ),
   })
@@ -217,8 +222,10 @@ const GRADE_COLUMNS = [
 ]
 
 /**
- * Tab Grade: daftar referensi tenant dengan rentang gaji pokok. Nominal hanya tampil dan bisa
- * diisi oleh pemegang izin gaji (Super Admin, Payroll Admin); HR Admin mengelola nama grade.
+ * Tab Grade: daftar referensi tenant dengan rentang gaji pokok. Pemegang izin gaji (Super Admin,
+ * Payroll Admin) melihat dan mengubah rentangnya; `organization.manage` (Super Admin, HR Admin)
+ * menambah, mengganti nama, dan menghapus grade. HR Admin tidak pernah melihat atau mengirim
+ * rentang gaji; Payroll Admin hanya mengubah rentang.
  */
 export function GradesTab({
   canManage,
@@ -234,6 +241,13 @@ export function GradesTab({
     ...GRADE_COLUMNS,
     actionsColumn<Grade>({ onEdit: panel.edit, onDelete: setDeleting }),
   ])
+  const [salaryColumns] = useState(() => [
+    ...GRADE_COLUMNS,
+    actionsColumn<Grade>({ onEdit: panel.edit }),
+  ])
+  let columns = GRADE_COLUMNS
+  if (canManage) columns = manageColumns
+  else if (canManageSalary) columns = salaryColumns
 
   return (
     <div className="flex flex-col gap-4">
@@ -243,7 +257,7 @@ export function GradesTab({
       />
       <DataTable
         label="Daftar grade"
-        columns={canManage ? manageColumns : GRADE_COLUMNS}
+        columns={columns}
         data={query.data}
         getRowId={(grade) => grade.id}
         loading={query.isPending}
@@ -266,6 +280,7 @@ export function GradesTab({
         <GradePanel
           key={panel.editing.mode === 'edit' ? panel.editing.item.id : 'new'}
           editing={panel.editing}
+          canManage={canManage}
           canManageSalary={canManageSalary}
           onClose={panel.close}
         />
@@ -290,10 +305,12 @@ const rupiahInput = (value: number | null) =>
 
 function GradePanel({
   editing,
+  canManage,
   canManageSalary,
   onClose,
 }: {
   readonly editing: Editing<Grade>
+  readonly canManage: boolean
   readonly canManageSalary: boolean
   readonly onClose: () => void
 }) {
@@ -312,13 +329,28 @@ function GradePanel({
       submitLabel={item ? 'Simpan grade' : 'Tambah grade'}
       form={form}
       onSave={(values) => {
-        // Tanpa employees.salary.manage, nominal tidak dikirim sama sekali (server menjawab 403).
-        const body = canManageSalary ? values : { name: values.name }
-        return item ? orgClient.grades.update(item.id, body) : orgClient.grades.create(body)
+        // Tanpa employees.salary.manage nominal tidak dikirim sama sekali (server menjawab 403);
+        // tanpa organization.manage nama tidak dikirim (Payroll Admin hanya mengubah rentang).
+        const salary = canManageSalary
+          ? { salary_min: values.salary_min, salary_max: values.salary_max }
+          : {}
+        if (!item) return orgClient.grades.create({ name: values.name, ...salary })
+        return orgClient.grades.update(
+          item.id,
+          canManage ? { name: values.name, ...salary } : salary,
+        )
       }}
       savedMessage={(values) => `Grade ${values.name} disimpan`}
     >
-      <TextField name="name" label="Nama grade" hint="Contoh: G3" required />
+      {canManage ? (
+        <TextField name="name" label="Nama grade" hint="Contoh: G3" required />
+      ) : (
+        <div className="flex flex-col gap-1">
+          <span className="text-label text-ink">Nama grade</span>
+          <span className="text-body text-ink">{item?.name}</span>
+          <span className="text-caption text-ink-muted">Nama grade diubah oleh HR Admin.</span>
+        </div>
+      )}
       {canManageSalary ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField

@@ -7,38 +7,38 @@ Spesifikasi detail per layar (tata letak, field, state, aksi): [09-ui-spec.md](0
 
 ## Inventaris (30 layar, 14 P0)
 
-| ID | Layar | Peran | Prioritas | Wireframe |
-| --- | --- | --- | --- | --- |
-| A01 | Masuk (+ 2FA) | Semua | P0 | `A01-masuk`, `A01-state` |
-| A02 | Atur ulang password | Semua | P1 | Belum ada; spesifikasi di 09-ui-spec.md |
-| D01 | Dashboard HR | Super Admin, HR, Payroll | P0 | `D01-dashboard-hr`, `D01-state` |
-| D02 | Beranda karyawan | Semua | P0 | `D02-beranda-karyawan`, `D02-beranda-375`, `D02-state` |
-| K01 | Daftar karyawan | HR, Atasan | P0 | `K01-daftar-karyawan`, `K01-state` |
-| K02 | Detail karyawan (tab) | HR, Atasan | P0 | `K02-detail-karyawan`, `K02-state` |
-| K03 | Tambah / ubah karyawan (4 langkah; HR Admin 3, tanpa Gaji) | HR | P0 | `K03-tambah-karyawan`, `K03-state` |
-| K04 | Impor karyawan | HR | P1 | |
-| O01 | Struktur organisasi + bagan | HR (kelola); bagan untuk semua sesuai jangkauan | P1 | |
-| T01 | Clock-in / clock-out | Karyawan | P0 | `T01-clock-in`, `T01-375-1`…`8` |
-| T02 | Kehadiran saya | Karyawan | P1 | |
-| T03 | Rekap kehadiran | HR, Atasan, Payroll (baca, cuti & lembur disetujui) | P0 | `T03-rekap-kehadiran`, `T03-state` |
-| T04 | Daftarkan wajah (consent + rekam) | Karyawan | P0 | `T04-daftarkan-wajah`, `T04-rekam-wajah`, `T04-state` |
-| C01 | Cuti & lembur saya | Karyawan | P1 | |
-| C02 | Ajukan cuti (panel samping) | Karyawan | P0 | `C02-ajukan-cuti`, `C02-ajukan-cuti-375`, `C02-state` |
-| C03 | Ajukan lembur (panel samping) | Karyawan | P1 | |
-| C04 | Persetujuan | Atasan, HR | P0 | `C04-persetujuan`, `C04-state` |
-| C05 | Kalender tim | Atasan, HR | P1 | |
-| P01 | Daftar payroll | Payroll | P0 | `P01-daftar-payroll`, `P01-state` |
-| P02 | Detail payroll run | Payroll | P0 | `P02-detail-payroll-run`, `P02-state` |
-| P03 | Rincian gaji karyawan (calc trace) | Payroll | P1 | |
-| P04 | Slip gaji saya | Karyawan | P0 | `P04-slip-gaji`, `P04-slip-gaji-375`, `P04-state` |
-| P05 | Komponen gaji | Payroll | P1 | |
-| L01 | Laporan | Sesuai peran | P1 | |
-| S01 | Profil perusahaan | Super Admin | P1 | |
-| S02 | Kebijakan kehadiran & geofence | HR | P1 | |
-| S03 | Kebijakan cuti & hari libur | HR | P1 | |
-| S04 | Pengguna & peran | Super Admin | P1 | |
-| S05 | Log audit | Super Admin | P1 | |
-| E01 | Profil saya | Karyawan | P1 | |
+| ID  | Layar                                                      | Peran                                               | Prioritas | Wireframe                                              |
+| --- | ---------------------------------------------------------- | --------------------------------------------------- | --------- | ------------------------------------------------------ |
+| A01 | Masuk (+ 2FA)                                              | Semua                                               | P0        | `A01-masuk`, `A01-state`                               |
+| A02 | Atur ulang password                                        | Semua                                               | P1        | Belum ada; spesifikasi di 09-ui-spec.md                |
+| D01 | Dashboard HR                                               | Super Admin, HR, Payroll                            | P0        | `D01-dashboard-hr`, `D01-state`                        |
+| D02 | Beranda karyawan                                           | Semua                                               | P0        | `D02-beranda-karyawan`, `D02-beranda-375`, `D02-state` |
+| K01 | Daftar karyawan                                            | HR, Atasan                                          | P0        | `K01-daftar-karyawan`, `K01-state`                     |
+| K02 | Detail karyawan (tab)                                      | HR, Atasan                                          | P0        | `K02-detail-karyawan`, `K02-state`                     |
+| K03 | Tambah / ubah karyawan (4 langkah; HR Admin 3, tanpa Gaji) | HR                                                  | P0        | `K03-tambah-karyawan`, `K03-state`                     |
+| K04 | Impor karyawan                                             | HR                                                  | P1        |                                                        |
+| O01 | Struktur organisasi + bagan                                | HR (kelola); bagan untuk semua sesuai jangkauan     | P1        |                                                        |
+| T01 | Clock-in / clock-out                                       | Karyawan                                            | P0        | `T01-clock-in`, `T01-375-1`…`8`                        |
+| T02 | Kehadiran saya                                             | Karyawan                                            | P1        |                                                        |
+| T03 | Rekap kehadiran                                            | HR, Atasan, Payroll (baca, cuti & lembur disetujui) | P0        | `T03-rekap-kehadiran`, `T03-state`                     |
+| T04 | Daftarkan wajah (consent + rekam)                          | Karyawan                                            | P0        | `T04-daftarkan-wajah`, `T04-rekam-wajah`, `T04-state`  |
+| C01 | Cuti & lembur saya                                         | Karyawan                                            | P1        |                                                        |
+| C02 | Ajukan cuti (panel samping)                                | Karyawan                                            | P0        | `C02-ajukan-cuti`, `C02-ajukan-cuti-375`, `C02-state`  |
+| C03 | Ajukan lembur (panel samping)                              | Karyawan                                            | P1        |                                                        |
+| C04 | Persetujuan                                                | Atasan, HR                                          | P0        | `C04-persetujuan`, `C04-state`                         |
+| C05 | Kalender tim                                               | Atasan, HR                                          | P1        |                                                        |
+| P01 | Daftar payroll                                             | Payroll                                             | P0        | `P01-daftar-payroll`, `P01-state`                      |
+| P02 | Detail payroll run                                         | Payroll                                             | P0        | `P02-detail-payroll-run`, `P02-state`                  |
+| P03 | Rincian gaji karyawan (calc trace)                         | Payroll                                             | P1        |                                                        |
+| P04 | Slip gaji saya                                             | Karyawan                                            | P0        | `P04-slip-gaji`, `P04-slip-gaji-375`, `P04-state`      |
+| P05 | Komponen gaji                                              | Payroll                                             | P1        |                                                        |
+| L01 | Laporan                                                    | Sesuai peran                                        | P1        |                                                        |
+| S01 | Profil perusahaan                                          | Super Admin                                         | P1        |                                                        |
+| S02 | Kebijakan kehadiran & geofence                             | HR                                                  | P1        |                                                        |
+| S03 | Kebijakan cuti & hari libur                                | HR                                                  | P1        |                                                        |
+| S04 | Pengguna & peran                                           | Super Admin                                         | P1        |                                                        |
+| S05 | Log audit                                                  | Super Admin                                         | P1        |                                                        |
+| E01 | Profil saya                                                | Karyawan                                            | P1        |                                                        |
 
 ## Navigasi
 
@@ -67,7 +67,7 @@ Kode: `frontend/src/features/org/`. Hak akses diturunkan dari peran karena `GET 
 - **Cabang.** Kolom: cabang + entitas, zona waktu (WIB/WITA/WIT), koordinat (`-6,2088; 106,8456`, atau "Belum diatur"), radius geofence (bawaan 100 m, 10–5.000 m), wilayah upah minimum (nama dari `GET /min-wage-regions`). Koordinat koma atau titik desimal, opsional tetapi diisi atau dikosongkan berdua. Wilayah dipilih dari daftar, boleh "Belum diatur". Entitas cabang hanya dipilih saat menambah (dari entitas dalam scope) dan tidak bisa dipindah.
 - **Departemen.** Pohon sebagai daftar bersarang (`ul` di dalam `li`), bukan pola ARIA tree, jadi tidak butuh navigasi panah. Setiap baris: Subdepartemen, Ubah, Hapus. Pilihan induk tidak memuat departemen itu sendiri dan turunannya; induk kosong = tingkat teratas.
 - **Jabatan.** Departemen opsional: kosong = "Lintas departemen".
-- **Grade.** Rentang gaji pokok hanya tampil bila server mengirimnya (`salary_range_hidden: false`, pemegang `employees.salary.view`); selain itu `••••••`. Field rentang gaji hanya ada di form untuk Super Admin (`employees.salary.manage`); HR Admin hanya mengubah nama dan body-nya tidak memuat nominal.
+- **Grade.** Rentang gaji pokok hanya tampil bila server mengirimnya (`salary_range_hidden: false`, pemegang `employees.salary.view`); selain itu `••••••`. Pemegang izin gaji (Super Admin, Payroll Admin, `employees.salary.manage`) melihat dan mengubah rentangnya. Tambah, ganti nama, dan hapus grade untuk `organization.manage` (Super Admin, HR Admin). HR Admin tidak pernah melihat field rentang dan body-nya tidak memuat nominal; Payroll Admin hanya punya tombol Ubah, nama tampil hanya baca, dan body-nya hanya `salary_min`/`salary_max`.
 - **Hapus.** `ConfirmDialog` dengan judul "Hapus cabang Bandung?" dan dampaknya. Penolakan 409 (masih ada karyawan aktif, subdepartemen, atau jabatan) tampil di dialog apa adanya dari `detail` server, dan dialog tetap terbuka.
 - **Simpan.** Form di `SidePanel` (React Hook Form + Zod, pesan Indonesia). Berhasil: semua query `['org', …]` dan daftar pemilih header dimuat ulang, toast "Cabang Bandung disimpan", panel tertutup. POST tidak mengirim field kosong; PATCH mengirim `null` untuk mengosongkan field opsional.
 - **Bagan.** Daftar bersarang dari `manager_id`; orang yang atasannya di luar jangkauan menjadi puncak. Pengguna sendiri ditandai "(Anda)" dan `aria-current`. Untuk admin, bagan ikut pilihan entitas/cabang di header (`entity_id`/`branch_id`) dan menunggu daftar pemilih siap. Sampai HRIS-008 mengisi relasi atasan, bagan menampilkan state kosong "Bagan organisasi belum tersedia".
@@ -80,52 +80,52 @@ Kode: `frontend/src/features/org/`. Hak akses diturunkan dari peran karena `GET 
 
 Sumber di kode: `MENU_ROUTES` di `frontend/src/features/access/menu.ts`. Route menu dijaga oleh kode menu dari `GET /auth/me`; tanpa akses tampil "Tidak punya akses". `/` terbuka untuk semua pengguna yang sudah masuk, termasuk yang belum tertaut ke karyawan.
 
-| Kode menu | Path | Label |
-| --- | --- | --- |
-| `home` | `/` | Beranda |
-| `clock_in` | `/clock-in` | Clock-in |
-| `my_attendance` | `/saya/kehadiran` | Kehadiran saya |
-| `my_leave` | `/saya/cuti-lembur` | Cuti & lembur saya |
-| `my_payslips` | `/saya/slip-gaji` | Slip gaji |
-| `my_profile` | `/saya/profil` | Profil saya |
-| `hr_dashboard` | `/dashboard-hr` | Dashboard HR |
-| `employees` | `/karyawan` | Karyawan |
-| `organization` | `/organisasi` (`?tab=`) | Organisasi |
-| `attendance_recap` | `/rekap-kehadiran` | Rekap kehadiran |
-| `approvals` | `/persetujuan` | Persetujuan |
-| `payroll` | `/payroll` | Payroll |
-| `reports` | `/laporan` | Laporan |
-| `settings` | `/pengaturan` | Pengaturan |
-| `audit_log` | `/log-audit` | Log audit |
+| Kode menu          | Path                    | Label              |
+| ------------------ | ----------------------- | ------------------ |
+| `home`             | `/`                     | Beranda            |
+| `clock_in`         | `/clock-in`             | Clock-in           |
+| `my_attendance`    | `/saya/kehadiran`       | Kehadiran saya     |
+| `my_leave`         | `/saya/cuti-lembur`     | Cuti & lembur saya |
+| `my_payslips`      | `/saya/slip-gaji`       | Slip gaji          |
+| `my_profile`       | `/saya/profil`          | Profil saya        |
+| `hr_dashboard`     | `/dashboard-hr`         | Dashboard HR       |
+| `employees`        | `/karyawan`             | Karyawan           |
+| `organization`     | `/organisasi` (`?tab=`) | Organisasi         |
+| `attendance_recap` | `/rekap-kehadiran`      | Rekap kehadiran    |
+| `approvals`        | `/persetujuan`          | Persetujuan        |
+| `payroll`          | `/payroll`              | Payroll            |
+| `reports`          | `/laporan`              | Laporan            |
+| `settings`         | `/pengaturan`           | Pengaturan         |
+| `audit_log`        | `/log-audit`            | Log audit          |
 
 Route di luar app shell (tanpa kode menu):
 
-| Path | Layar |
-| --- | --- |
-| `/masuk` | A01 Masuk (`?next=` alamat tujuan setelah masuk) |
-| `/masuk/verifikasi` | A01 langkah 2FA |
-| `/masuk/aktifkan-2fa` | A01 setup 2FA wajib |
-| `/lupa-password` | A02 langkah 1 |
-| `/atur-ulang-password` | A02 langkah 2 (`#token=...`) |
-| `/undangan` | Buat password dari undangan (`#token=...`) |
-| `/status-sistem` | Status sistem |
+| Path                   | Layar                                            |
+| ---------------------- | ------------------------------------------------ |
+| `/masuk`               | A01 Masuk (`?next=` alamat tujuan setelah masuk) |
+| `/masuk/verifikasi`    | A01 langkah 2FA                                  |
+| `/masuk/aktifkan-2fa`  | A01 setup 2FA wajib                              |
+| `/lupa-password`       | A02 langkah 1                                    |
+| `/atur-ulang-password` | A02 langkah 2 (`#token=...`)                     |
+| `/undangan`            | Buat password dari undangan (`#token=...`)       |
+| `/status-sistem`       | Status sistem                                    |
 
 ## Komponen bersama
 
-| Komponen | Ketentuan |
-| --- | --- |
-| AppShell | Sidebar per peran (bisa diciutkan; drawer di 375 px), header tetap |
-| DataTable | Toolbar cari + filter + aksi; chip filter aktif; sort; pilih banyak + aksi massal; paginasi; skeleton; state kosong & tidak ada hasil |
-| SidePanel | Form/detail tanpa pindah halaman; fokus kembali ke pemicu; Esc menutup dengan tawaran simpan |
-| Form | Label di atas, contoh format di bawah field, error di bawah field + ringkasan saat submit; tombol submit tidak pernah disabled |
-| StatusBadge | Teks + warna: Menunggu, Disetujui, Ditolak, Draf, Dikunci |
-| StatCard | Label, angka, pembanding kecil, klik ke daftar terfilter |
-| Stepper | Tahap selesai / aktif / berikut |
-| ConfirmDialog | Judul = aksi, isi = dampak, tombol = kata kerja (bukan Ya/Tidak) |
-| Toast & Banner | Toast hasil aksi (+ Urungkan bila bisa); banner untuk kondisi menetap |
-| SensitiveValue | Masking + tombol Tampilkan sesuai hak akses |
+| Komponen       | Ketentuan                                                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| AppShell       | Sidebar per peran (bisa diciutkan; drawer di 375 px), header tetap                                                                    |
+| DataTable      | Toolbar cari + filter + aksi; chip filter aktif; sort; pilih banyak + aksi massal; paginasi; skeleton; state kosong & tidak ada hasil |
+| SidePanel      | Form/detail tanpa pindah halaman; fokus kembali ke pemicu; Esc menutup dengan tawaran simpan                                          |
+| Form           | Label di atas, contoh format di bawah field, error di bawah field + ringkasan saat submit; tombol submit tidak pernah disabled        |
+| StatusBadge    | Teks + warna: Menunggu, Disetujui, Ditolak, Draf, Dikunci                                                                             |
+| StatCard       | Label, angka, pembanding kecil, klik ke daftar terfilter                                                                              |
+| Stepper        | Tahap selesai / aktif / berikut                                                                                                       |
+| ConfirmDialog  | Judul = aksi, isi = dampak, tombol = kata kerja (bukan Ya/Tidak)                                                                      |
+| Toast & Banner | Toast hasil aksi (+ Urungkan bila bisa); banner untuk kondisi menetap                                                                 |
+| SensitiveValue | Masking + tombol Tampilkan sesuai hak akses                                                                                           |
 
-Implementasi di `frontend/src/components/` (lihat `docs/design/README.md` bagian *Komponen di kode*). Contoh semua state ada di galeri `/dev/komponen` (hanya mode pengembangan).
+Implementasi di `frontend/src/components/` (lihat `docs/design/README.md` bagian _Komponen di kode_). Contoh semua state ada di galeri `/dev/komponen` (hanya mode pengembangan).
 
 ## State wajib
 
