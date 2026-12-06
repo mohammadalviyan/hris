@@ -1220,6 +1220,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employees/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Riwayat perubahan karyawan (tab Riwayat perubahan K02)
+         * @description Perubahan data karyawan dari log audit, terbaru dulu (`at` lalu `id`
+         *     menurun), paginasi cursor (25 per halaman bawaan). Izin dan jangkauan
+         *     sama dengan `GET /employees/{id}` (`employees.view`): tanpa izin →
+         *     403, karyawan di luar jangkauan → 404.
+         *
+         *     Setiap entri memuat pelaku (`actor.name` = "Sistem" bila tanpa
+         *     pengguna), kode `action` dengan `label` Bahasa Indonesia, dan
+         *     `changes` (field yang berbeda antara sebelum dan sesudah). Nilai
+         *     sensitif tidak pernah dikirim: NIK, NPWP, dan nomor rekening hanya
+         *     dalam bentuk ter-mask (`kind` = `sensitive`). `employee.reveal` dan
+         *     unduhan dokumen tidak membawa nilai (mis. label "NIK ditampilkan").
+         *
+         *     Penyaringan per pemanggil: entri gaji (`employee.salary.*`) hanya
+         *     untuk pemegang `employees.salary.view` (Super Admin, Payroll Admin);
+         *     entri dokumen (`employee.document.*`, `employee.contract.download`)
+         *     dan field `contract.document` hanya untuk pemegang
+         *     `employees.documents.view` (Super Admin, HR Admin). Entri lain
+         *     tampil untuk semua yang menjangkau karyawan ini.
+         */
+        get: operations["listEmployeeHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2280,6 +2320,98 @@ export interface components {
         /** @description Problem 422; bila gaji di bawah upah minimum tanpa alasan, `min_wage` memuat nominalnya. */
         SalaryValidationProblem: components["schemas"]["Problem"] & {
             min_wage?: components["schemas"]["MinWageCheck"];
+        };
+        EmployeeHistoryPage: components["schemas"]["CursorPage"] & {
+            items: components["schemas"]["EmployeeHistoryEntry"][];
+        };
+        /**
+         * @description Kode aksi log audit yang tampil di riwayat karyawan:
+         *     `employee.create` Karyawan ditambahkan · `employee.update` Data
+         *     karyawan diubah · `employee.reveal` NIK/NPWP/nomor rekening
+         *     ditampilkan · `employee.job.create` Jabatan baru dicatat ·
+         *     `employee.contract.create` Kontrak ditambahkan ·
+         *     `employee.contract.download` Dokumen kontrak diunduh ·
+         *     `employee.family.replace` Data keluarga diubah ·
+         *     `employee.tax_profile.set` Profil pajak diubah · `employee.bpjs.set`
+         *     Data BPJS diubah · `employee.bank_account.create`/`.update`/`.delete`
+         *     Rekening ditambahkan/diubah/dihapus · `employee.document.create`/
+         *     `.delete`/`.download` Dokumen diunggah/dihapus/diunduh ·
+         *     `employee.salary.create` Gaji baru dicatat.
+         * @enum {string}
+         */
+        EmployeeHistoryAction: "employee.create" | "employee.update" | "employee.reveal" | "employee.job.create" | "employee.contract.create" | "employee.contract.download" | "employee.family.replace" | "employee.tax_profile.set" | "employee.bpjs.set" | "employee.bank_account.create" | "employee.bank_account.update" | "employee.bank_account.delete" | "employee.document.create" | "employee.document.delete" | "employee.document.download" | "employee.salary.create";
+        /** @description Pelaku perubahan. */
+        EmployeeHistoryActor: {
+            /**
+             * Format: uuid
+             * @description Pengguna pelaku; `null` untuk sistem (job, `hrisctl`).
+             */
+            user_id: string | null;
+            /**
+             * @description Nama karyawan yang tertaut ke pengguna, email pengguna bila belum
+             *     tertaut, atau "Sistem" bila `user_id` = `null`.
+             * @example Rina Wijaya
+             */
+            name: string;
+        };
+        /** @description Satu field yang berubah. Nilai sudah siap tampil kecuali tanggal. */
+        EmployeeHistoryChange: {
+            /**
+             * @description Kode field yang stabil, mis. `full_name`, `nik`, `job.branch`,
+             *     `contract.end_date`, `tax.ptkp_status`, `bank_account.account_number`,
+             *     `salary.effective_from`.
+             * @example job.branch
+             */
+            field: string;
+            /**
+             * @description Nama field dalam Bahasa Indonesia, sentence case.
+             * @example Cabang
+             */
+            label: string;
+            /**
+             * @description `text`: teks siap tampil (nilai enum sudah diterjemahkan, referensi
+             *     sudah berupa nama). `date`: tanggal `YYYY-MM-DD`, format di klien
+             *     (`4 Des 2026`). `sensitive`: NIK, NPWP, atau nomor rekening dalam
+             *     bentuk ter-mask, tanpa tombol Tampilkan.
+             * @enum {string}
+             */
+            kind: "text" | "date" | "sensitive";
+            /**
+             * @description Nilai sebelum; `null` bila sebelumnya kosong atau data baru dibuat.
+             * @example Kantor Pusat Jakarta
+             */
+            before: string | null;
+            /**
+             * @description Nilai sesudah; `null` bila dikosongkan atau data dihapus.
+             * @example Cabang Bandung
+             */
+            after: string | null;
+        };
+        EmployeeHistoryEntry: {
+            /**
+             * Format: uuid
+             * @description Id entri log audit.
+             */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            actor: components["schemas"]["EmployeeHistoryActor"];
+            action: components["schemas"]["EmployeeHistoryAction"];
+            /**
+             * @description Ringkasan aksi dalam Bahasa Indonesia, mis. "Data karyawan diubah"
+             *     atau "NIK ditampilkan". Klien menulisnya bersama pelaku
+             *     ("NIK ditampilkan oleh Rina Wijaya").
+             * @example NIK ditampilkan
+             */
+            label: string;
+            /**
+             * @description Keterangan singkat objek yang terlibat tanpa data sensitif, mis.
+             *     jenis dokumen ("KTP"), bank rekening ("BCA"), atau kontrak
+             *     ("PKWT mulai 2026-01-05"); `null` bila tidak ada.
+             */
+            detail: string | null;
+            /** @description Field yang berubah, urut seperti form. Kosong untuk aksi tanpa perubahan data (tampilkan, unduh). */
+            changes: components["schemas"]["EmployeeHistoryChange"][];
         };
     };
     responses: {
@@ -4241,6 +4373,39 @@ export interface operations {
                     "application/problem+json": components["schemas"]["SalaryValidationProblem"];
                 };
             };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmployeeHistory: {
+        parameters: {
+            query?: {
+                /** @description Jumlah item per halaman. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Cursor buram dari `next_cursor` halaman sebelumnya. Kosongkan untuk halaman pertama. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Satu halaman riwayat. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeHistoryPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
             default: components["responses"]["Problem"];
         };
     };
