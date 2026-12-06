@@ -197,3 +197,33 @@ func TestLoadConfigEmailAndEnv(t *testing.T) {
 		t.Errorf("error = %v, want both APP_ENV and EMAIL_ENABLED reported", err)
 	}
 }
+
+func TestLoadConfigStorage(t *testing.T) {
+	cfg, err := platform.LoadConfig(lookupFrom(requiredEnv(nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Storage != nil {
+		t.Errorf("storage without S3_ENDPOINT = %+v, want nil", cfg.Storage)
+	}
+
+	cfg, err = platform.LoadConfig(lookupFrom(requiredEnv(map[string]string{
+		"S3_ENDPOINT": "http://minio:9000", "S3_PUBLIC_ENDPOINT": "https://files.example.id",
+		"S3_BUCKET": "hris", "S3_ACCESS_KEY_ID": "k", "S3_SECRET_ACCESS_KEY": "s",
+	})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := cfg.Storage
+	if st == nil || st.Endpoint.Host != "minio:9000" || st.PublicEndpoint.Host != "files.example.id" ||
+		st.Region != platform.DefaultStorageRegion || st.Bucket != "hris" || st.AccessKeyID != "k" || st.SecretKey != "s" {
+		t.Errorf("storage = %+v", st)
+	}
+
+	_, err = platform.LoadConfig(lookupFrom(requiredEnv(map[string]string{"S3_ENDPOINT": "minio:9000"})))
+	for _, want := range []string{"S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"} {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("error = %v, want %s reported", err, want)
+		}
+	}
+}

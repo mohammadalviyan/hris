@@ -42,6 +42,26 @@ type Config struct {
 	// Email configures internal/mailer (EMAIL_ENABLED, SMTP_ADDR,
 	// EMAIL_FROM). Development is derived from AppEnv.
 	Email mailer.Config
+	// Storage is the S3-compatible object storage for employee files
+	// (S3_*); nil when S3_ENDPOINT is unset, which turns file uploads off.
+	Storage *StorageConfig
+}
+
+// StorageConfig configures internal/storage. Production storage must sit
+// in an Indonesian region (CLAUDE.md rule 6).
+type StorageConfig struct {
+	// Endpoint is where the server reaches the storage (S3_ENDPOINT).
+	Endpoint *url.URL
+	// PublicEndpoint is the origin in presigned URLs for browsers
+	// (S3_PUBLIC_ENDPOINT, default Endpoint).
+	PublicEndpoint *url.URL
+	// Region (S3_REGION, default ap-southeast-3, Jakarta).
+	Region string
+	// Bucket (S3_BUCKET), AccessKeyID (S3_ACCESS_KEY_ID) and SecretKey
+	// (S3_SECRET_ACCESS_KEY) are required with S3_ENDPOINT.
+	Bucket      string
+	AccessKeyID string
+	SecretKey   string
 }
 
 // IsDevelopment reports whether APP_ENV is development.
@@ -55,6 +75,7 @@ const (
 	DefaultFieldEncryptionMasterKeyID = "local:v1"
 	DefaultSMTPAddr                   = "localhost:1025"
 	DefaultEmailFrom                  = "HRIS <no-reply@hris.localhost>"
+	DefaultStorageRegion              = "ap-southeast-3"
 )
 
 // APP_ENV values. Unset means production, so a deploy that forgets the
@@ -144,10 +165,51 @@ func LoadConfig(lookup LookupFunc) (Config, error) {
 	}
 	cfg.Email.Development = cfg.IsDevelopment()
 
+	if st, serrs := loadStorage(lookup); len(serrs) > 0 {
+		errs = append(errs, serrs...)
+	} else {
+		cfg.Storage = st
+	}
+
 	if err := errors.Join(errs...); err != nil {
 		return Config{}, fmt.Errorf("load config: %w", err)
 	}
 	return cfg, nil
+}
+
+// loadStorage reads the S3_* variables; nil without S3_ENDPOINT.
+func loadStorage(lookup LookupFunc) (*StorageConfig, []error) {
+	endpoint, ok := nonEmpty(lookup, "S3_ENDPOINT")
+	if !ok {
+		return nil, nil
+	}
+	var errs []error
+	parse := func(key, v string) *url.URL {
+		u, err := url.Parse(v)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || strings.Trim(u.Path, "/") != "" {
+			errs = append(errs, fmt.Errorf("%s %q: want an origin such as http://localhost:9000", key, v))
+			return nil
+		}
+		return u
+	}
+	st := &StorageConfig{Endpoint: parse("S3_ENDPOINT", endpoint), Region: DefaultStorageRegion}
+	if v, ok := nonEmpty(lookup, "S3_PUBLIC_ENDPOINT"); ok {
+		st.PublicEndpoint = parse("S3_PUBLIC_ENDPOINT", v)
+	}
+	if v, ok := nonEmpty(lookup, "S3_REGION"); ok {
+		st.Region = v
+	}
+	for _, f := range []struct {
+		key string
+		dst *string
+	}{{"S3_BUCKET", &st.Bucket}, {"S3_ACCESS_KEY_ID", &st.AccessKeyID}, {"S3_SECRET_ACCESS_KEY", &st.SecretKey}} {
+		if v, ok := nonEmpty(lookup, f.key); ok {
+			*f.dst = v
+		} else {
+			errs = append(errs, fmt.Errorf("%s is required with S3_ENDPOINT", f.key))
+		}
+	}
+	return st, errs
 }
 
 // ParseTenantBaseURL parses TENANT_BASE_URL: an http or https origin with no

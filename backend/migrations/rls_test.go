@@ -51,11 +51,25 @@ func randomBytes() []byte {
 	return b
 }
 
+// randomDay is a date between 2000 and the 2500s, for effective-dated rows
+// whose date must not repeat per employee.
+func randomDay() time.Time {
+	b := randomBytes()
+	n := int(b[0])<<16 | int(b[1])<<8 | int(b[2])
+	return time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC).AddDate(0, 0, n%200000)
+}
+
+// employeeChildren are the tables that point at employees.
+var employeeChildren = []string{
+	"employee_jobs", "employment_contracts", "employee_family", "employee_tax_profiles", "employee_bpjs",
+	"employee_bank_accounts", "employee_uploads", "employee_documents", "salary_assignments",
+}
+
 // businessTables must list every table with a tenant_id column, in an order
 // where parents come first. TestEveryTenantTableIsListed fails when a
 // migration adds a tenant table without adding it here.
 var businessTables = []table{
-	{name: "entities", appCanInsert: true, children: []string{"branches"}, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
+	{name: "entities", appCanInsert: true, children: []string{"employee_jobs", "branches"}, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
 		return insertReturningID(ctx, tx, "INSERT INTO entities (tenant_id, legal_name) VALUES ($1, 'PT Uji') RETURNING id", tid)
 	}},
 	{name: "users", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
@@ -107,21 +121,68 @@ var businessTables = []table{
 			VALUES ($1, 'PT Uji', 'Asia/Jakarta')
 			ON CONFLICT (tenant_id) DO UPDATE SET display_name = excluded.display_name RETURNING id`, tid)
 	}},
-	{name: "branches", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+	{name: "branches", appCanInsert: true, children: []string{"employee_jobs"}, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
 		return insertReturningID(ctx, tx, `INSERT INTO branches (tenant_id, entity_id, name, timezone, min_wage_region_code)
 			VALUES ($1, $2, $3, 'Asia/Jakarta', 'ID-JB') RETURNING id`, tid, f["entities"], "Cabang "+uuid.NewString())
 	}},
-	{name: "departments", appCanInsert: true, children: []string{"positions"}, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
+	{name: "departments", appCanInsert: true, children: []string{"employee_jobs", "positions"}, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
 		return insertReturningID(ctx, tx, "INSERT INTO departments (tenant_id, name) VALUES ($1, $2) RETURNING id",
 			tid, "Departemen "+uuid.NewString())
 	}},
-	{name: "positions", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+	{name: "positions", appCanInsert: true, children: []string{"employee_jobs"}, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
 		return insertReturningID(ctx, tx, "INSERT INTO positions (tenant_id, department_id, name) VALUES ($1, $2, $3) RETURNING id",
 			tid, f["departments"], "Jabatan "+uuid.NewString())
 	}},
-	{name: "grades", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
+	{name: "grades", appCanInsert: true, children: []string{"employee_jobs"}, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
 		return insertReturningID(ctx, tx, "INSERT INTO grades (tenant_id, name, salary_min) VALUES ($1, $2, $3) RETURNING id",
 			tid, "G-"+uuid.NewString(), randomBytes())
+	}},
+	{name: "employees", appCanInsert: true, children: employeeChildren, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
+		n := uuid.NewString()[:8]
+		return insertReturningID(ctx, tx, `INSERT INTO employees (tenant_id, employee_number, full_name, nik, nik_bidx, email, join_date)
+			VALUES ($1, $2, 'Karyawan Uji', $3, $4, $5, '2026-01-01') RETURNING id`, tid, "E"+n, randomBytes(), randomBytes(), n+"@uji.id")
+	}},
+	{name: "employee_jobs", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		return insertReturningID(ctx, tx, `INSERT INTO employee_jobs
+			(tenant_id, employee_id, effective_from, entity_id, branch_id, department_id, position_id, grade_id, work_pattern)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, '5_day') RETURNING id`,
+			tid, f["employees"], randomDay(), f["entities"], f["branches"], f["departments"], f["positions"], f["grades"])
+	}},
+	{name: "employment_contracts", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		return insertReturningID(ctx, tx, `INSERT INTO employment_contracts (tenant_id, employee_id, type, start_date)
+			VALUES ($1, $2, 'pkwtt', '2026-01-01') RETURNING id`, tid, f["employees"])
+	}},
+	{name: "employee_family", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		return insertReturningID(ctx, tx, `INSERT INTO employee_family (tenant_id, employee_id, name, relation)
+			VALUES ($1, $2, 'Anak Uji', 'child') RETURNING id`, tid, f["employees"])
+	}},
+	{name: "employee_tax_profiles", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		return insertReturningID(ctx, tx, `INSERT INTO employee_tax_profiles (tenant_id, employee_id, effective_from, npwp, npwp_bidx, ptkp_status)
+			VALUES ($1, $2, $3, $4, $5, 'TK/0') RETURNING id`, tid, f["employees"], randomDay(), randomBytes(), randomBytes())
+	}},
+	{name: "employee_bpjs", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		// One row per employee: a second insert replaces the first.
+		return insertReturningID(ctx, tx, `INSERT INTO employee_bpjs (tenant_id, employee_id, bpjs_tk_number)
+			VALUES ($1, $2, '12345678901') ON CONFLICT (tenant_id, employee_id) DO UPDATE SET jp_enrolled = true RETURNING id`,
+			tid, f["employees"])
+	}},
+	{name: "employee_bank_accounts", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		return insertReturningID(ctx, tx, `INSERT INTO employee_bank_accounts (tenant_id, employee_id, bank_code, account_number, account_name)
+			VALUES ($1, $2, '014', $3, 'Karyawan Uji') RETURNING id`, tid, f["employees"], randomBytes())
+	}},
+	{name: "employee_uploads", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		return insertReturningID(ctx, tx, `INSERT INTO employee_uploads
+			(tenant_id, employee_id, purpose, object_key, file_name, content_type, size_bytes, expires_at)
+			VALUES ($1, $2, 'document', $3, 'ktp.pdf', 'application/pdf', 1, now() + interval '15 minutes') RETURNING id`,
+			tid, f["employees"], "uji/"+uuid.NewString())
+	}},
+	{name: "employee_documents", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		return insertReturningID(ctx, tx, `INSERT INTO employee_documents (tenant_id, employee_id, type, object_key, file_name, content_type, size_bytes)
+			VALUES ($1, $2, 'ktp', $3, 'ktp.pdf', 'application/pdf', 1) RETURNING id`, tid, f["employees"], "uji/"+uuid.NewString())
+	}},
+	{name: "salary_assignments", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		return insertReturningID(ctx, tx, `INSERT INTO salary_assignments (tenant_id, employee_id, effective_from, base_salary)
+			VALUES ($1, $2, $3, $4) RETURNING id`, tid, f["employees"], randomDay(), randomBytes())
 	}},
 	{name: "audit_logs", readOnly: true, appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
 		return insertReturningID(ctx, tx, `INSERT INTO audit_logs (tenant_id, action, entity_type, after)

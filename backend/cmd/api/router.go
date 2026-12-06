@@ -9,6 +9,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/mohammadalviyan/hris/backend/internal/auth"
+	"github.com/mohammadalviyan/hris/backend/internal/employee"
 	"github.com/mohammadalviyan/hris/backend/internal/httpapi"
 	"github.com/mohammadalviyan/hris/backend/internal/org"
 	"github.com/mohammadalviyan/hris/backend/internal/rbac"
@@ -36,7 +37,7 @@ import (
 // by default: every /api/ operation needs a complete session unless its
 // rule says otherwise, and an operation outside the caller's roles (or
 // without a rule) gets 403 before its request is validated.
-func newRouter(log *slog.Logger, tenants tenant.Lookup, baseDomain string, authHandler *auth.Handler, orgHandler *org.Handler) (http.Handler, error) {
+func newRouter(log *slog.Logger, tenants tenant.Lookup, baseDomain string, authHandler *auth.Handler, orgHandler *org.Handler, employeeHandler *employee.Handler) (http.Handler, error) {
 	ew := httpapi.NewErrorWriter(log)
 
 	spec, err := httpapi.GetSpec()
@@ -73,7 +74,7 @@ func newRouter(log *slog.Logger, tenants tenant.Lookup, baseDomain string, authH
 		validate,
 	)
 
-	strict := httpapi.NewStrictHandlerWithOptions(server{Handler: authHandler, orgHandler: orgHandler}, nil, httpapi.StrictHTTPServerOptions{
+	strict := httpapi.NewStrictHandlerWithOptions(server{Handler: authHandler, orgHandler: orgHandler, employeeHandler: employeeHandler}, nil, httpapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  ew.WriteRequestError,
 		ResponseErrorHandlerFunc: ew.WriteError,
 	})
@@ -90,11 +91,15 @@ type server struct {
 	httpapi.Server
 	*auth.Handler
 	*orgHandler
+	*employeeHandler
 }
 
 // orgHandler gives org.Handler its own embedded field name next to
 // auth.Handler.
 type orgHandler = org.Handler
+
+// employeeHandler does the same for employee.Handler.
+type employeeHandler = employee.Handler
 
 // errTenantLookup is the cause logged when the tenant lookup fails; the
 // tenant middleware logs the underlying database error itself.

@@ -123,6 +123,41 @@ var operations = map[string]Rule{
 	"DeleteGrade":        Require(OrganizationManage),
 	"ListMinWageRegions": Require(OrganizationView),
 	"GetOrgChart":        Require(OrganizationChart),
+
+	// employees (HRIS-008). internal/employee narrows every read and write
+	// to Subject.Filter of the same permission: Super Admin all, admins
+	// their scope, Atasan the direct team. Masked identity fields and
+	// documents are for Super Admin and HR Admin (#19), salaries for Super
+	// Admin and Payroll Admin (#11).
+	"ListEmployees":                    Require(EmployeesView),
+	"CreateEmployee":                   Require(EmployeesManage),
+	"GetEmployee":                      Require(EmployeesView),
+	"UpdateEmployee":                   Require(EmployeesManage),
+	"RevealEmployee":                   Require(EmployeeIdentityReveal),
+	"ListEmployeeJobs":                 Require(EmployeesView),
+	"CreateEmployeeJob":                Require(EmployeesManage),
+	"ListEmployeeContracts":            Require(EmployeesView),
+	"CreateEmployeeContract":           Require(EmployeesManage),
+	"DownloadEmployeeContractDocument": Require(EmployeeDocumentsView),
+	"GetEmployeeFamily":                Require(EmployeesView),
+	"ReplaceEmployeeFamily":            Require(EmployeesManage),
+	"GetEmployeeTaxProfile":            Require(EmployeesView),
+	"SetEmployeeTaxProfile":            Require(EmployeesManage),
+	"GetEmployeeBpjs":                  Require(EmployeesView),
+	"SetEmployeeBpjs":                  Require(EmployeesManage),
+	"ListEmployeeBankAccounts":         Require(EmployeesView),
+	"CreateEmployeeBankAccount":        Require(EmployeesManage),
+	"UpdateEmployeeBankAccount":        Require(EmployeesManage),
+	"DeleteEmployeeBankAccount":        Require(EmployeesManage),
+	// Uploads for documents also need EmployeeDocumentsView (checked in the
+	// service); Super Admin and HR Admin hold both.
+	"CreateEmployeeUpload":     Require(EmployeesManage),
+	"ListEmployeeDocuments":    Require(EmployeeDocumentsView),
+	"CreateEmployeeDocument":   Require(EmployeesManage),
+	"DeleteEmployeeDocument":   Require(EmployeesManage),
+	"DownloadEmployeeDocument": Require(EmployeeDocumentsView),
+	"GetEmployeeSalary":        Require(EmployeeSalaryView),
+	"CreateEmployeeSalary":     Require(EmployeeSalaryManage),
 }
 
 // denyAll is the rule of an operation missing from operations: a complete

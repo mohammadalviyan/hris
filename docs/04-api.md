@@ -40,7 +40,7 @@ Body mengikuti RFC 9457, ditambah `request_id` (sama dengan header `X-Request-Id
 | `urn:hris:problem:payload-too-large` | 413 | Body lebih dari 1 MiB |
 | `urn:hris:problem:internal` | 500 | Bug atau gangguan |
 
-`errors[].field` memakai path bertitik untuk body (`children.1.name`, cocok dengan nama field React Hook Form) dan nama parameter untuk query/header (`limit`). `errors[].code`: `required`, `invalid_type`, `too_short`, `too_long`, `too_small`, `too_large`, `invalid_enum`, `invalid_format`, `unknown_field`, `invalid`, `same_as_email` (password sama dengan email), `invalid_token` (tautan reset atau undangan tidak dikenal, kedaluwarsa, atau sudah dipakai), `duplicate` (nilai yang harus unik sudah dipakai, mis. NPWP entitas atau nama cabang dalam satu entitas). Validasi bisnis di service memakai kode yang sama atau kode baru yang ditambahkan ke daftar ini.
+`errors[].field` memakai path bertitik untuk body (`children.1.name`, cocok dengan nama field React Hook Form) dan nama parameter untuk query/header (`limit`). `errors[].code`: `required`, `invalid_type`, `too_short`, `too_long`, `too_small`, `too_large`, `invalid_enum`, `invalid_format`, `unknown_field`, `invalid`, `same_as_email` (password sama dengan email), `invalid_token` (tautan reset atau undangan tidak dikenal, kedaluwarsa, atau sudah dipakai), `duplicate` (nilai yang harus unik sudah dipakai, mis. NPWP entitas atau nama cabang dalam satu entitas), `below_min_wage` (gaji pokok di bawah upah minimum cabang tanpa alasan; problem membawa `min_wage`, skema `SalaryValidationProblem`). Validasi bisnis di service memakai kode yang sama atau kode baru yang ditambahkan ke daftar ini.
 
 Problem boleh membawa anggota tambahan (RFC 9457 bagian 3.2) lewat `httpapi.Error.Extensions`, mis. `locked_until` pada `account-locked`; skema kontraknya ditulis di `openapi.yaml` (`AccountLockedProblem`).
 
@@ -80,12 +80,15 @@ Problem boleh membawa anggota tambahan (RFC 9457 bagian 3.2) lewat `httpapi.Erro
 - `GET /org-chart` (orang sesuai jangkauan `organization.chart`: Super Admin semua, admin scope + tim sendiri, Atasan tim langsung, Karyawan atasan + rekan seatasan + bawahan langsung; keputusan #18). Entitas dan cabang hanya untuk pemegang `organization.view`, dibatasi scope
 
 ### Karyawan
-- `GET /employees` (filter: q, entity, branch, department, contract_type, status; `salary_status=missing` hanya untuk Super Admin dan Payroll Admin) · `POST /employees` (tanpa gaji; gaji lewat `/employees/{id}/salary`)
-- `GET/PATCH /employees/{id}`
-- `GET/POST /employees/{id}/jobs` · `GET/POST /employees/{id}/contracts`
-- `GET/PUT /employees/{id}/family` · `GET/PUT /employees/{id}/tax-profile` · `GET/PUT /employees/{id}/bpjs`
-- `GET/POST /employees/{id}/bank-accounts` · `GET/POST /employees/{id}/documents` (upload via presigned URL; hanya Super Admin dan HR Admin)
-- `GET/POST /employees/{id}/salary` (hanya Super Admin dan Payroll Admin, baca dan tulis; HR Admin 403). Response menyertakan peringatan bila gaji pokok di bawah upah minimum cabang; simpan tetap boleh dengan `below_min_wage_reason`
+- Jangkauan: setiap baca dan tulis satu karyawan dicek terhadap jabatan yang berlaku hari ini dengan `Subject.Filter` izin operasinya (daftar memakai filter yang sama di SQL). Karyawan di luar jangkauan → 404, bukan 403.
+- `GET /employees` (filter: q, entity_id, branch_id, department_id, contract_type, status; sort; 25 per halaman dengan `next_cursor` dan `total`; cursor hanya berlaku untuk filter dan sort yang sama, selain itu 422 di `cursor`; `salary_status=missing|set` hanya untuk Super Admin dan Payroll Admin, peran lain 403) · `POST /employees` (tanpa gaji: field tak dikenal → 422 `unknown_field`; jabatan awal berlaku sejak `join_date`, kontrak awal wajib)
+- `GET/PATCH /employees/{id}` (detail K02 dengan `current_job`, `current_contract`, `warnings`, `missing_fields`, `access`; PATCH menonaktifkan dengan `status` + `end_date`)
+- `GET/POST /employees/{id}/jobs` · `GET/POST /employees/{id}/contracts` (respons membawa `warnings`) · `POST /employees/{id}/contracts/{contractId}/download`
+- `GET/PUT /employees/{id}/family` · `GET/PUT /employees/{id}/tax-profile` (per `effective_from`) · `GET/PUT /employees/{id}/bpjs`
+- `GET/POST /employees/{id}/bank-accounts` · `PATCH/DELETE /employees/{id}/bank-accounts/{accountId}` (rekening pertama otomatis utama; menghapus rekening utama selagi ada rekening lain → 409)
+- Unggah file dua langkah: `POST /employees/{id}/uploads` memberi URL PUT presigned (15 menit, ukuran dan content type ditandatangani, PDF/JPG/PNG ≤ 10 MB, foto JPG/PNG ≤ 2 MB), klien mengirim file langsung ke object storage, lalu memakai `object_key` di `POST /employees/{id}/documents`, `POST /employees/{id}/contracts` (`document_object_key`), atau `PATCH /employees/{id}` (`photo_object_key`). Server memeriksa objek sudah ada dengan ukuran yang sama sebelum mencatatnya. Tanpa object storage terkonfigurasi operasi file → 503.
+- `GET/POST /employees/{id}/documents` · `DELETE /employees/{id}/documents/{documentId}` · `POST /employees/{id}/documents/{documentId}/download` (URL GET presigned 5 menit, `Cache-Control: no-store`, diaudit). Dokumen pribadi dan dokumen kontrak hanya Super Admin dan HR Admin
+- `GET/POST /employees/{id}/salary` (hanya Super Admin dan Payroll Admin, baca dan tulis; HR Admin 403). Response menyertakan peringatan bila gaji pokok di bawah upah minimum cabang; simpan tetap boleh dengan `below_min_wage_reason`, tanpa alasan → 422 `below_min_wage`. Upah minimum diambil dari wilayah cabang jabatan yang berlaku pada `effective_from`; bila nominal belum ada (#23) pemeriksaan dilewati dan `min_wage.status` = `unavailable`/`no_region` dengan peringatan `min_wage_unavailable`
 - `POST /employees/{id}/reveal` (body: field `nik`/`npwp`/`bank_account`) — hanya Super Admin dan HR Admin (`employees.identity.reveal`, keputusan #19), tercatat audit; peran lain 403
 - `POST /employees/imports` (CSV) · `GET /employees/imports/{id}` (hasil validasi per baris) · `POST /employees/imports/{id}/commit`
 - `GET /me/profile` · `POST /me/profile/change-requests`

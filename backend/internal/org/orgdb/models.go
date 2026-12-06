@@ -62,6 +62,190 @@ type Department struct {
 	CreatedBy  *uuid.UUID
 }
 
+type Employee struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	EmployeeNumber string
+	FullName       string
+	Nik            []byte
+	NikBidx        []byte
+	BirthPlace     *string
+	BirthDate      pgtype.Date
+	Gender         *string
+	Religion       *string
+	MaritalStatus  *string
+	Email          string
+	Phone          *string
+	Address        *string
+	PhotoObjectKey *string
+	JoinDate       pgtype.Date
+	Status         string
+	EndDate        pgtype.Date
+	EndReason      *string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	CreatedBy      *uuid.UUID
+}
+
+type EmployeeBankAccount struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	EmployeeID    uuid.UUID
+	BankCode      string
+	AccountNumber []byte
+	AccountName   string
+	IsPrimary     bool
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	CreatedBy     *uuid.UUID
+}
+
+type EmployeeBpj struct {
+	ID               uuid.UUID
+	TenantID         uuid.UUID
+	EmployeeID       uuid.UUID
+	BpjsTkNumber     *string
+	BpjsKesNumber    *string
+	JpEnrolled       bool
+	ExtraFamilyCount int32
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	CreatedBy        *uuid.UUID
+}
+
+type EmployeeCurrentContract struct {
+	ID                uuid.UUID
+	TenantID          uuid.UUID
+	EmployeeID        uuid.UUID
+	Type              string
+	StartDate         pgtype.Date
+	EndDate           pgtype.Date
+	ExtensionOfID     *uuid.UUID
+	DocumentObjectKey *string
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	CreatedBy         *uuid.UUID
+}
+
+type EmployeeCurrentJob struct {
+	ID                uuid.UUID
+	TenantID          uuid.UUID
+	EmployeeID        uuid.UUID
+	EffectiveFrom     pgtype.Date
+	EntityID          uuid.UUID
+	BranchID          uuid.UUID
+	DepartmentID      *uuid.UUID
+	PositionID        *uuid.UUID
+	GradeID           *uuid.UUID
+	ManagerEmployeeID *uuid.UUID
+	WorkPattern       string
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	CreatedBy         *uuid.UUID
+}
+
+type EmployeeCurrentSalary struct {
+	ID                 uuid.UUID
+	TenantID           uuid.UUID
+	EmployeeID         uuid.UUID
+	EffectiveFrom      pgtype.Date
+	BaseSalary         []byte
+	BelowMinWageReason *string
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	CreatedBy          *uuid.UUID
+}
+
+type EmployeeDocument struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	EmployeeID  uuid.UUID
+	Type        string
+	ObjectKey   string
+	FileName    string
+	ContentType string
+	SizeBytes   int64
+	ExpiresAt   pgtype.Date
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	CreatedBy   *uuid.UUID
+}
+
+type EmployeeFamily struct {
+	ID              uuid.UUID
+	TenantID        uuid.UUID
+	EmployeeID      uuid.UUID
+	Name            string
+	Relation        string
+	BirthDate       pgtype.Date
+	IsTaxDependent  bool
+	IsBpjsDependent bool
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	CreatedBy       *uuid.UUID
+}
+
+type EmployeeJob struct {
+	ID                uuid.UUID
+	TenantID          uuid.UUID
+	EmployeeID        uuid.UUID
+	EffectiveFrom     pgtype.Date
+	EntityID          uuid.UUID
+	BranchID          uuid.UUID
+	DepartmentID      *uuid.UUID
+	PositionID        *uuid.UUID
+	GradeID           *uuid.UUID
+	ManagerEmployeeID *uuid.UUID
+	WorkPattern       string
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	CreatedBy         *uuid.UUID
+}
+
+type EmployeeTaxProfile struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	EmployeeID    uuid.UUID
+	EffectiveFrom pgtype.Date
+	Npwp          []byte
+	NpwpBidx      []byte
+	PtkpStatus    string
+	TerCategory   string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	CreatedBy     *uuid.UUID
+}
+
+type EmployeeUpload struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	EmployeeID  uuid.UUID
+	Purpose     string
+	ObjectKey   string
+	FileName    string
+	ContentType string
+	SizeBytes   int64
+	ExpiresAt   time.Time
+	UsedAt      *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	CreatedBy   *uuid.UUID
+}
+
+type EmploymentContract struct {
+	ID                uuid.UUID
+	TenantID          uuid.UUID
+	EmployeeID        uuid.UUID
+	Type              string
+	StartDate         pgtype.Date
+	EndDate           pgtype.Date
+	ExtensionOfID     *uuid.UUID
+	DocumentObjectKey *string
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	CreatedBy         *uuid.UUID
+}
+
 type Entity struct {
 	ID            uuid.UUID
 	TenantID      uuid.UUID
@@ -121,6 +305,18 @@ type RuleMinWage struct {
 	RegionCode    string
 	Amount        int64
 	EffectiveFrom pgtype.Date
+}
+
+type SalaryAssignment struct {
+	ID                 uuid.UUID
+	TenantID           uuid.UUID
+	EmployeeID         uuid.UUID
+	EffectiveFrom      pgtype.Date
+	BaseSalary         []byte
+	BelowMinWageReason *string
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	CreatedBy          *uuid.UUID
 }
 
 type Session struct {

@@ -44,6 +44,294 @@ func (e AuthNext) Valid() bool {
 	}
 }
 
+// Defines values for ContractType.
+const (
+	ContractTypePkwt      ContractType = "pkwt"
+	ContractTypePkwtt     ContractType = "pkwtt"
+	ContractTypeProbation ContractType = "probation"
+)
+
+// Valid indicates whether the value is a known member of the ContractType enum.
+func (e ContractType) Valid() bool {
+	switch e {
+	case ContractTypePkwt:
+		return true
+	case ContractTypePkwtt:
+		return true
+	case ContractTypeProbation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentType.
+const (
+	DocumentTypeCertificate DocumentType = "certificate"
+	DocumentTypeHealth      DocumentType = "health"
+	DocumentTypeIjazah      DocumentType = "ijazah"
+	DocumentTypeKk          DocumentType = "kk"
+	DocumentTypeKtp         DocumentType = "ktp"
+	DocumentTypeNpwp        DocumentType = "npwp"
+	DocumentTypeOther       DocumentType = "other"
+)
+
+// Valid indicates whether the value is a known member of the DocumentType enum.
+func (e DocumentType) Valid() bool {
+	switch e {
+	case DocumentTypeCertificate:
+		return true
+	case DocumentTypeHealth:
+		return true
+	case DocumentTypeIjazah:
+		return true
+	case DocumentTypeKk:
+		return true
+	case DocumentTypeKtp:
+		return true
+	case DocumentTypeNpwp:
+		return true
+	case DocumentTypeOther:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EmployeeBankAccountUpdateIsPrimary.
+const (
+	EmployeeBankAccountUpdateIsPrimaryTrue EmployeeBankAccountUpdateIsPrimary = true
+)
+
+// Valid indicates whether the value is a known member of the EmployeeBankAccountUpdateIsPrimary enum.
+func (e EmployeeBankAccountUpdateIsPrimary) Valid() bool {
+	switch e {
+	case EmployeeBankAccountUpdateIsPrimaryTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EmployeeDetailMissingFields.
+const (
+	EmployeeDetailMissingFieldsAddress       EmployeeDetailMissingFields = "address"
+	EmployeeDetailMissingFieldsBankAccount   EmployeeDetailMissingFields = "bank_account"
+	EmployeeDetailMissingFieldsBirthDate     EmployeeDetailMissingFields = "birth_date"
+	EmployeeDetailMissingFieldsBpjs          EmployeeDetailMissingFields = "bpjs"
+	EmployeeDetailMissingFieldsGender        EmployeeDetailMissingFields = "gender"
+	EmployeeDetailMissingFieldsMaritalStatus EmployeeDetailMissingFields = "marital_status"
+	EmployeeDetailMissingFieldsTaxProfile    EmployeeDetailMissingFields = "tax_profile"
+)
+
+// Valid indicates whether the value is a known member of the EmployeeDetailMissingFields enum.
+func (e EmployeeDetailMissingFields) Valid() bool {
+	switch e {
+	case EmployeeDetailMissingFieldsAddress:
+		return true
+	case EmployeeDetailMissingFieldsBankAccount:
+		return true
+	case EmployeeDetailMissingFieldsBirthDate:
+		return true
+	case EmployeeDetailMissingFieldsBpjs:
+		return true
+	case EmployeeDetailMissingFieldsGender:
+		return true
+	case EmployeeDetailMissingFieldsMaritalStatus:
+		return true
+	case EmployeeDetailMissingFieldsTaxProfile:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EmployeeRevealField.
+const (
+	EmployeeRevealFieldBankAccount EmployeeRevealField = "bank_account"
+	EmployeeRevealFieldNik         EmployeeRevealField = "nik"
+	EmployeeRevealFieldNpwp        EmployeeRevealField = "npwp"
+)
+
+// Valid indicates whether the value is a known member of the EmployeeRevealField enum.
+func (e EmployeeRevealField) Valid() bool {
+	switch e {
+	case EmployeeRevealFieldBankAccount:
+		return true
+	case EmployeeRevealFieldNik:
+		return true
+	case EmployeeRevealFieldNpwp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EmployeeRevealRequestField.
+const (
+	EmployeeRevealRequestFieldBankAccount EmployeeRevealRequestField = "bank_account"
+	EmployeeRevealRequestFieldNik         EmployeeRevealRequestField = "nik"
+	EmployeeRevealRequestFieldNpwp        EmployeeRevealRequestField = "npwp"
+)
+
+// Valid indicates whether the value is a known member of the EmployeeRevealRequestField enum.
+func (e EmployeeRevealRequestField) Valid() bool {
+	switch e {
+	case EmployeeRevealRequestFieldBankAccount:
+		return true
+	case EmployeeRevealRequestFieldNik:
+		return true
+	case EmployeeRevealRequestFieldNpwp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EmployeeSort.
+const (
+	EmployeeSortBranch              EmployeeSort = "branch"
+	EmployeeSortContractType        EmployeeSort = "contract_type"
+	EmployeeSortDepartment          EmployeeSort = "department"
+	EmployeeSortEmployeeNumber      EmployeeSort = "employee_number"
+	EmployeeSortFullName            EmployeeSort = "full_name"
+	EmployeeSortJoinDate            EmployeeSort = "join_date"
+	EmployeeSortMinusBranch         EmployeeSort = "-branch"
+	EmployeeSortMinusContractType   EmployeeSort = "-contract_type"
+	EmployeeSortMinusDepartment     EmployeeSort = "-department"
+	EmployeeSortMinusEmployeeNumber EmployeeSort = "-employee_number"
+	EmployeeSortMinusFullName       EmployeeSort = "-full_name"
+	EmployeeSortMinusJoinDate       EmployeeSort = "-join_date"
+	EmployeeSortMinusStatus         EmployeeSort = "-status"
+	EmployeeSortStatus              EmployeeSort = "status"
+)
+
+// Valid indicates whether the value is a known member of the EmployeeSort enum.
+func (e EmployeeSort) Valid() bool {
+	switch e {
+	case EmployeeSortBranch:
+		return true
+	case EmployeeSortContractType:
+		return true
+	case EmployeeSortDepartment:
+		return true
+	case EmployeeSortEmployeeNumber:
+		return true
+	case EmployeeSortFullName:
+		return true
+	case EmployeeSortJoinDate:
+		return true
+	case EmployeeSortMinusBranch:
+		return true
+	case EmployeeSortMinusContractType:
+		return true
+	case EmployeeSortMinusDepartment:
+		return true
+	case EmployeeSortMinusEmployeeNumber:
+		return true
+	case EmployeeSortMinusFullName:
+		return true
+	case EmployeeSortMinusJoinDate:
+		return true
+	case EmployeeSortMinusStatus:
+		return true
+	case EmployeeSortStatus:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EmployeeStatus.
+const (
+	EmployeeStatusActive   EmployeeStatus = "active"
+	EmployeeStatusInactive EmployeeStatus = "inactive"
+)
+
+// Valid indicates whether the value is a known member of the EmployeeStatus enum.
+func (e EmployeeStatus) Valid() bool {
+	switch e {
+	case EmployeeStatusActive:
+		return true
+	case EmployeeStatusInactive:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EmployeeWarningCode.
+const (
+	EmployeeWarningCodeBelowMinWage       EmployeeWarningCode = "below_min_wage"
+	EmployeeWarningCodeContractEndingSoon EmployeeWarningCode = "contract_ending_soon"
+	EmployeeWarningCodeMinWageUnavailable EmployeeWarningCode = "min_wage_unavailable"
+	EmployeeWarningCodePkwtTotalExceeded  EmployeeWarningCode = "pkwt_total_exceeded"
+	EmployeeWarningCodeSalaryMissing      EmployeeWarningCode = "salary_missing"
+)
+
+// Valid indicates whether the value is a known member of the EmployeeWarningCode enum.
+func (e EmployeeWarningCode) Valid() bool {
+	switch e {
+	case EmployeeWarningCodeBelowMinWage:
+		return true
+	case EmployeeWarningCodeContractEndingSoon:
+		return true
+	case EmployeeWarningCodeMinWageUnavailable:
+		return true
+	case EmployeeWarningCodePkwtTotalExceeded:
+		return true
+	case EmployeeWarningCodeSalaryMissing:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FamilyRelation.
+const (
+	FamilyRelationChild   FamilyRelation = "child"
+	FamilyRelationOther   FamilyRelation = "other"
+	FamilyRelationParent  FamilyRelation = "parent"
+	FamilyRelationSibling FamilyRelation = "sibling"
+	FamilyRelationSpouse  FamilyRelation = "spouse"
+)
+
+// Valid indicates whether the value is a known member of the FamilyRelation enum.
+func (e FamilyRelation) Valid() bool {
+	switch e {
+	case FamilyRelationChild:
+		return true
+	case FamilyRelationOther:
+		return true
+	case FamilyRelationParent:
+		return true
+	case FamilyRelationSibling:
+		return true
+	case FamilyRelationSpouse:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Gender.
+const (
+	GenderFemale Gender = "female"
+	GenderMale   Gender = "male"
+)
+
+// Valid indicates whether the value is a known member of the Gender enum.
+func (e Gender) Valid() bool {
+	switch e {
+	case GenderFemale:
+		return true
+	case GenderMale:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthStatus.
 const (
 	HealthStatusOk HealthStatus = "ok"
@@ -53,6 +341,30 @@ const (
 func (e HealthStatus) Valid() bool {
 	switch e {
 	case HealthStatusOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MaritalStatus.
+const (
+	MaritalStatusDivorced MaritalStatus = "divorced"
+	MaritalStatusMarried  MaritalStatus = "married"
+	MaritalStatusSingle   MaritalStatus = "single"
+	MaritalStatusWidowed  MaritalStatus = "widowed"
+)
+
+// Valid indicates whether the value is a known member of the MaritalStatus enum.
+func (e MaritalStatus) Valid() bool {
+	switch e {
+	case MaritalStatusDivorced:
+		return true
+	case MaritalStatusMarried:
+		return true
+	case MaritalStatusSingle:
+		return true
+	case MaritalStatusWidowed:
 		return true
 	default:
 		return false
@@ -134,6 +446,102 @@ func (e MenuItemGroup) Valid() bool {
 	}
 }
 
+// Defines values for MinWageCheckStatus.
+const (
+	MinWageCheckStatusBelow       MinWageCheckStatus = "below"
+	MinWageCheckStatusNoRegion    MinWageCheckStatus = "no_region"
+	MinWageCheckStatusNoSalary    MinWageCheckStatus = "no_salary"
+	MinWageCheckStatusOk          MinWageCheckStatus = "ok"
+	MinWageCheckStatusUnavailable MinWageCheckStatus = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the MinWageCheckStatus enum.
+func (e MinWageCheckStatus) Valid() bool {
+	switch e {
+	case MinWageCheckStatusBelow:
+		return true
+	case MinWageCheckStatusNoRegion:
+		return true
+	case MinWageCheckStatusNoSalary:
+		return true
+	case MinWageCheckStatusOk:
+		return true
+	case MinWageCheckStatusUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PtkpStatus.
+const (
+	PtkpStatusK0  PtkpStatus = "K/0"
+	PtkpStatusK1  PtkpStatus = "K/1"
+	PtkpStatusK2  PtkpStatus = "K/2"
+	PtkpStatusK3  PtkpStatus = "K/3"
+	PtkpStatusTK0 PtkpStatus = "TK/0"
+	PtkpStatusTK1 PtkpStatus = "TK/1"
+	PtkpStatusTK2 PtkpStatus = "TK/2"
+	PtkpStatusTK3 PtkpStatus = "TK/3"
+)
+
+// Valid indicates whether the value is a known member of the PtkpStatus enum.
+func (e PtkpStatus) Valid() bool {
+	switch e {
+	case PtkpStatusK0:
+		return true
+	case PtkpStatusK1:
+		return true
+	case PtkpStatusK2:
+		return true
+	case PtkpStatusK3:
+		return true
+	case PtkpStatusTK0:
+		return true
+	case PtkpStatusTK1:
+		return true
+	case PtkpStatusTK2:
+		return true
+	case PtkpStatusTK3:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Religion.
+const (
+	ReligionBuddhist   Religion = "buddhist"
+	ReligionCatholic   Religion = "catholic"
+	ReligionConfucian  Religion = "confucian"
+	ReligionHindu      Religion = "hindu"
+	ReligionIslam      Religion = "islam"
+	ReligionOther      Religion = "other"
+	ReligionProtestant Religion = "protestant"
+)
+
+// Valid indicates whether the value is a known member of the Religion enum.
+func (e Religion) Valid() bool {
+	switch e {
+	case ReligionBuddhist:
+		return true
+	case ReligionCatholic:
+		return true
+	case ReligionConfucian:
+		return true
+	case ReligionHindu:
+		return true
+	case ReligionIslam:
+		return true
+	case ReligionOther:
+		return true
+	case ReligionProtestant:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RoleCode.
 const (
 	RoleCodeEmployee     RoleCode = "employee"
@@ -158,6 +566,45 @@ func (e RoleCode) Valid() bool {
 	}
 }
 
+// Defines values for SalaryStatus.
+const (
+	SalaryStatusMissing SalaryStatus = "missing"
+	SalaryStatusSet     SalaryStatus = "set"
+)
+
+// Valid indicates whether the value is a known member of the SalaryStatus enum.
+func (e SalaryStatus) Valid() bool {
+	switch e {
+	case SalaryStatusMissing:
+		return true
+	case SalaryStatusSet:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TerCategory.
+const (
+	TerCategoryA TerCategory = "A"
+	TerCategoryB TerCategory = "B"
+	TerCategoryC TerCategory = "C"
+)
+
+// Valid indicates whether the value is a known member of the TerCategory enum.
+func (e TerCategory) Valid() bool {
+	switch e {
+	case TerCategoryA:
+		return true
+	case TerCategoryB:
+		return true
+	case TerCategoryC:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TimeZone.
 const (
 	TimeZoneAsiaJakarta  TimeZone = "Asia/Jakarta"
@@ -173,6 +620,81 @@ func (e TimeZone) Valid() bool {
 	case TimeZoneAsiaJayapura:
 		return true
 	case TimeZoneAsiaMakassar:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UploadPurpose.
+const (
+	UploadPurposeContract UploadPurpose = "contract"
+	UploadPurposeDocument UploadPurpose = "document"
+	UploadPurposePhoto    UploadPurpose = "photo"
+)
+
+// Valid indicates whether the value is a known member of the UploadPurpose enum.
+func (e UploadPurpose) Valid() bool {
+	switch e {
+	case UploadPurposeContract:
+		return true
+	case UploadPurposeDocument:
+		return true
+	case UploadPurposePhoto:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UploadRequestContentType.
+const (
+	UploadRequestContentTypeApplicationPdf UploadRequestContentType = "application/pdf"
+	UploadRequestContentTypeImageJpeg      UploadRequestContentType = "image/jpeg"
+	UploadRequestContentTypeImagePng       UploadRequestContentType = "image/png"
+)
+
+// Valid indicates whether the value is a known member of the UploadRequestContentType enum.
+func (e UploadRequestContentType) Valid() bool {
+	switch e {
+	case UploadRequestContentTypeApplicationPdf:
+		return true
+	case UploadRequestContentTypeImageJpeg:
+		return true
+	case UploadRequestContentTypeImagePng:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UploadTicketMethod.
+const (
+	UploadTicketMethodPUT UploadTicketMethod = "PUT"
+)
+
+// Valid indicates whether the value is a known member of the UploadTicketMethod enum.
+func (e UploadTicketMethod) Valid() bool {
+	switch e {
+	case UploadTicketMethodPUT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkPattern.
+const (
+	WorkPatternN5Day WorkPattern = "5_day"
+	WorkPatternN6Day WorkPattern = "6_day"
+)
+
+// Valid indicates whether the value is a known member of the WorkPattern enum.
+func (e WorkPattern) Valid() bool {
+	switch e {
+	case WorkPatternN5Day:
+		return true
+	case WorkPatternN6Day:
 		return true
 	default:
 		return false
@@ -283,6 +805,9 @@ type BranchUpdate struct {
 	TimeZone *TimeZone `json:"time_zone,omitempty"`
 }
 
+// ContractType Status kerja. `pkwtt` = karyawan tetap, `pkwt` = kontrak, `probation` = masa percobaan.
+type ContractType string
+
 // CursorPage Bagian bersama setiap respons daftar. Skema daftar menggabungkannya
 // dengan `allOf` lalu menambah `items` bertipe spesifik.
 type CursorPage struct {
@@ -319,6 +844,556 @@ type DepartmentUpdate struct {
 	Name       *string                               `json:"name,omitempty"`
 	ParentID   nullable.Nullable[openapi_types.UUID] `json:"parent_id"`
 }
+
+// DocumentType ktp, kk (kartu keluarga), npwp, ijazah, sertifikat (certificate), surat keterangan sehat (health), lainnya (other).
+type DocumentType string
+
+// DownloadTicket defines model for DownloadTicket.
+type DownloadTicket struct {
+	ExpiresAt time.Time `json:"expires_at"`
+
+	// URL URL presigned GET.
+	URL string `json:"url"`
+}
+
+// EmployeeAccess Hak pemanggil atas karyawan ini, untuk menampilkan tombol dan tab K02.
+type EmployeeAccess struct {
+	// Edit Boleh mengubah data, jabatan, kontrak, keluarga, pajak, BPJS, rekening (Super Admin, HR Admin dalam scope).
+	Edit bool `json:"edit"`
+
+	// ManageSalary Tambah gaji baru (Super Admin, Payroll Admin).
+	ManageSalary bool `json:"manage_salary"`
+
+	// RevealIdentity Tombol "Tampilkan" NIK, NPWP, rekening (Super Admin, HR Admin).
+	RevealIdentity bool `json:"reveal_identity"`
+
+	// ViewDocuments Tab Dokumen (Super Admin, HR Admin).
+	ViewDocuments bool `json:"view_documents"`
+
+	// ViewSalary Tab Gaji (Super Admin, Payroll Admin).
+	ViewSalary bool `json:"view_salary"`
+}
+
+// EmployeeBankAccount defines model for EmployeeBankAccount.
+type EmployeeBankAccount struct {
+	AccountName string `json:"account_name"`
+
+	// AccountNumberMasked Nomor rekening ter-mask, hanya 4 digit terakhir terlihat, mis. `******7890`.
+	//
+	// Examples: ******7890
+	AccountNumberMasked string `json:"account_number_masked"`
+
+	// BankCode Kode bank 3 digit (mis. `014` BCA, `008` Mandiri).
+	//
+	// Examples: 014
+	BankCode  string             `json:"bank_code"`
+	CreatedAt time.Time          `json:"created_at"`
+	ID        openapi_types.UUID `json:"id"`
+	IsPrimary bool               `json:"is_primary"`
+}
+
+// EmployeeBankAccountCreate defines model for EmployeeBankAccountCreate.
+type EmployeeBankAccountCreate struct {
+	AccountName   string `json:"account_name"`
+	AccountNumber string `json:"account_number"`
+	BankCode      string `json:"bank_code"`
+	IsPrimary     *bool  `json:"is_primary,omitempty"`
+}
+
+// EmployeeBankAccountList defines model for EmployeeBankAccountList.
+type EmployeeBankAccountList struct {
+	Items []EmployeeBankAccount `json:"items"`
+}
+
+// EmployeeBankAccountUpdate Kirim minimal satu field.
+type EmployeeBankAccountUpdate struct {
+	AccountName *string                             `json:"account_name,omitempty"`
+	IsPrimary   *EmployeeBankAccountUpdateIsPrimary `json:"is_primary,omitempty"`
+}
+
+// EmployeeBankAccountUpdateIsPrimary defines model for EmployeeBankAccountUpdate.IsPrimary.
+type EmployeeBankAccountUpdateIsPrimary bool
+
+// EmployeeBpjs defines model for EmployeeBpjs.
+type EmployeeBpjs struct {
+	// BpjsKesNumber Nomor kartu BPJS Kesehatan.
+	BpjsKesNumber *string `json:"bpjs_kes_number"`
+
+	// BpjsTkNumber Nomor KPJ BPJS Ketenagakerjaan.
+	BpjsTkNumber *string `json:"bpjs_tk_number"`
+
+	// ExtraFamilyCount Anggota keluarga tambahan BPJS Kesehatan (iuran 1% per orang).
+	ExtraFamilyCount int32 `json:"extra_family_count"`
+
+	// JpEnrolled Ikut program Jaminan Pensiun.
+	JpEnrolled bool `json:"jp_enrolled"`
+
+	// UpdatedAt `null` bila data BPJS belum pernah disimpan.
+	UpdatedAt *time.Time `json:"updated_at"`
+}
+
+// EmployeeBpjsNumber Nomor kepesertaan BPJS (8–20 digit).
+type EmployeeBpjsNumber = string
+
+// EmployeeBpjsSet defines model for EmployeeBpjsSet.
+type EmployeeBpjsSet struct {
+	// BpjsKesNumber Nomor kepesertaan BPJS (8–20 digit).
+	BpjsKesNumber *EmployeeBpjsNumber `json:"bpjs_kes_number,omitempty"`
+
+	// BpjsTkNumber Nomor kepesertaan BPJS (8–20 digit).
+	BpjsTkNumber     *EmployeeBpjsNumber `json:"bpjs_tk_number,omitempty"`
+	ExtraFamilyCount int32               `json:"extra_family_count"`
+	JpEnrolled       bool                `json:"jp_enrolled"`
+}
+
+// EmployeeContract defines model for EmployeeContract.
+type EmployeeContract struct {
+	CreatedAt time.Time `json:"created_at"`
+
+	// DaysRemaining Sisa hari sampai `end_date` (0 = berakhir hari ini); `null` tanpa `end_date` atau sudah lewat.
+	DaysRemaining *int32              `json:"days_remaining"`
+	EndDate       *openapi_types.Date `json:"end_date"`
+
+	// ExtensionOfID Kontrak yang diperpanjang oleh kontrak ini.
+	ExtensionOfID *openapi_types.UUID `json:"extension_of_id"`
+
+	// HasDocument Ada dokumen kontrak (unduh lewat `.../contracts/{contractId}/download`, hanya Super Admin dan HR Admin).
+	HasDocument bool               `json:"has_document"`
+	ID          openapi_types.UUID `json:"id"`
+
+	// IsCurrent Benar untuk kontrak yang berlaku hari ini.
+	IsCurrent bool               `json:"is_current"`
+	StartDate openapi_types.Date `json:"start_date"`
+
+	// Type Status kerja. `pkwtt` = karyawan tetap, `pkwt` = kontrak, `probation` = masa percobaan.
+	Type ContractType `json:"type"`
+}
+
+// EmployeeContractCreate defines model for EmployeeContractCreate.
+type EmployeeContractCreate struct {
+	DocumentObjectKey *string `json:"document_object_key,omitempty"`
+
+	// EndDate Wajib untuk `pkwt` dan `probation`; tidak boleh untuk `pkwtt`.
+	EndDate       *openapi_types.Date `json:"end_date,omitempty"`
+	ExtensionOfID *openapi_types.UUID `json:"extension_of_id,omitempty"`
+	StartDate     openapi_types.Date  `json:"start_date"`
+
+	// Type Status kerja. `pkwtt` = karyawan tetap, `pkwt` = kontrak, `probation` = masa percobaan.
+	Type ContractType `json:"type"`
+}
+
+// EmployeeContractList defines model for EmployeeContractList.
+type EmployeeContractList struct {
+	Items    []EmployeeContract `json:"items"`
+	Warnings []EmployeeWarning  `json:"warnings"`
+}
+
+// EmployeeContractResult defines model for EmployeeContractResult.
+type EmployeeContractResult struct {
+	Contract EmployeeContract  `json:"contract"`
+	Warnings []EmployeeWarning `json:"warnings"`
+}
+
+// EmployeeCreate Tanpa gaji; gaji lewat `POST /employees/{id}/salary`.
+type EmployeeCreate struct {
+	Address    *string             `json:"address,omitempty"`
+	BirthDate  *openapi_types.Date `json:"birth_date,omitempty"`
+	BirthPlace *string             `json:"birth_place,omitempty"`
+
+	// Contract Kontrak awal, mulai `start_date` (biasanya sama dengan `join_date`).
+	Contract EmployeeInitialContract `json:"contract"`
+	Email    openapi_types.Email     `json:"email"`
+
+	// EmployeeNumber Nomor karyawan, unik per tenant (huruf, angka, titik, garis miring, tanda hubung, garis bawah).
+	//
+	// Examples: 00042
+	EmployeeNumber *EmployeeNumber `json:"employee_number,omitempty"`
+	FullName       string          `json:"full_name"`
+	Gender         *Gender         `json:"gender,omitempty"`
+
+	// Job Jabatan awal, berlaku sejak `join_date`.
+	Job           EmployeeInitialJob `json:"job"`
+	JoinDate      openapi_types.Date `json:"join_date"`
+	MaritalStatus *MaritalStatus     `json:"marital_status,omitempty"`
+
+	// Nik NIK (Nomor Induk Kependudukan) 16 digit.
+	//
+	// Examples: 3174010101900012
+	Nik   Nik     `json:"nik"`
+	Phone *string `json:"phone,omitempty"`
+
+	// Religion islam, kristen (protestant), katolik (catholic), hindu, buddha (buddhist), konghucu (confucian), lainnya (other).
+	Religion *Religion `json:"religion,omitempty"`
+}
+
+// EmployeeDetail defines model for EmployeeDetail.
+type EmployeeDetail struct {
+	// Access Hak pemanggil atas karyawan ini, untuk menampilkan tombol dan tab K02.
+	Access     EmployeeAccess      `json:"access"`
+	Address    *string             `json:"address"`
+	BirthDate  *openapi_types.Date `json:"birth_date"`
+	BirthPlace *string             `json:"birth_place"`
+	CreatedAt  time.Time           `json:"created_at"`
+
+	// CurrentContract Kontrak yang berlaku hari ini (terbaru yang sudah mulai); `null` bila belum ada.
+	CurrentContract *EmployeeContract `json:"current_contract"`
+
+	// CurrentJob Jabatan aktif hari ini; `null` bila jabatan pertama belum berlaku.
+	CurrentJob     *EmployeeJob        `json:"current_job"`
+	Email          openapi_types.Email `json:"email"`
+	EmployeeNumber string              `json:"employee_number"`
+
+	// EndDate Tanggal berhenti, untuk karyawan nonaktif.
+	EndDate       *openapi_types.Date `json:"end_date"`
+	EndReason     *string             `json:"end_reason"`
+	FullName      string              `json:"full_name"`
+	Gender        *Gender             `json:"gender"`
+	ID            openapi_types.UUID  `json:"id"`
+	JoinDate      openapi_types.Date  `json:"join_date"`
+	MaritalStatus *MaritalStatus      `json:"marital_status"`
+
+	// MissingFields Data wajib yang belum lengkap untuk peringatan "data wajib belum
+	// lengkap": `birth_date`, `gender`, `marital_status`, `address`,
+	// `tax_profile`, `bpjs`, `bank_account`.
+	MissingFields []EmployeeDetailMissingFields `json:"missing_fields"`
+
+	// NikMasked NIK ter-mask, mis. `3174********0012`; nilai asli lewat `POST /employees/{id}/reveal`.
+	//
+	// Examples: 3174********0012
+	NikMasked string  `json:"nik_masked"`
+	Phone     *string `json:"phone"`
+
+	// PhotoURL URL presigned foto (berlaku 15 menit); `null` bila belum ada foto.
+	PhotoURL *string   `json:"photo_url"`
+	Religion *Religion `json:"religion"`
+
+	// SalaryStatus Hanya untuk Super Admin dan Payroll Admin; `null` bagi peran lain.
+	SalaryStatus *SalaryStatus  `json:"salary_status"`
+	Status       EmployeeStatus `json:"status"`
+	UpdatedAt    time.Time      `json:"updated_at"`
+
+	// Warnings Peringatan header K02 (kontrak, total PKWT, gaji belum diatur untuk peran payroll).
+	Warnings []EmployeeWarning `json:"warnings"`
+}
+
+// EmployeeDetailMissingFields defines model for EmployeeDetail.MissingFields.
+type EmployeeDetailMissingFields string
+
+// EmployeeDocument defines model for EmployeeDocument.
+type EmployeeDocument struct {
+	ContentType string    `json:"content_type"`
+	CreatedAt   time.Time `json:"created_at"`
+
+	// ExpiresAt Tanggal kedaluwarsa dokumen (mis. sertifikat); `null` bila tidak berlaku.
+	ExpiresAt *openapi_types.Date `json:"expires_at"`
+	FileName  string              `json:"file_name"`
+	ID        openapi_types.UUID  `json:"id"`
+	SizeBytes int64               `json:"size_bytes"`
+
+	// Type ktp, kk (kartu keluarga), npwp, ijazah, sertifikat (certificate), surat keterangan sehat (health), lainnya (other).
+	Type DocumentType `json:"type"`
+}
+
+// EmployeeDocumentCreate defines model for EmployeeDocumentCreate.
+type EmployeeDocumentCreate struct {
+	ExpiresAt *openapi_types.Date `json:"expires_at,omitempty"`
+	ObjectKey string              `json:"object_key"`
+
+	// Type ktp, kk (kartu keluarga), npwp, ijazah, sertifikat (certificate), surat keterangan sehat (health), lainnya (other).
+	Type DocumentType `json:"type"`
+}
+
+// EmployeeDocumentList defines model for EmployeeDocumentList.
+type EmployeeDocumentList struct {
+	Items []EmployeeDocument `json:"items"`
+}
+
+// EmployeeFamily defines model for EmployeeFamily.
+type EmployeeFamily struct {
+	Items []EmployeeFamilyMember `json:"items"`
+}
+
+// EmployeeFamilyMember defines model for EmployeeFamilyMember.
+type EmployeeFamilyMember struct {
+	BirthDate *openapi_types.Date `json:"birth_date"`
+	ID        openapi_types.UUID  `json:"id"`
+
+	// IsBpjsDependent Tanggungan BPJS Kesehatan.
+	IsBpjsDependent bool `json:"is_bpjs_dependent"`
+
+	// IsTaxDependent Tanggungan PTKP.
+	IsTaxDependent bool           `json:"is_tax_dependent"`
+	Name           string         `json:"name"`
+	Relation       FamilyRelation `json:"relation"`
+}
+
+// EmployeeFamilyMemberInput defines model for EmployeeFamilyMemberInput.
+type EmployeeFamilyMemberInput struct {
+	BirthDate       *openapi_types.Date `json:"birth_date,omitempty"`
+	IsBpjsDependent bool                `json:"is_bpjs_dependent"`
+	IsTaxDependent  bool                `json:"is_tax_dependent"`
+	Name            string              `json:"name"`
+	Relation        FamilyRelation      `json:"relation"`
+}
+
+// EmployeeFamilyReplace defines model for EmployeeFamilyReplace.
+type EmployeeFamilyReplace struct {
+	Items []EmployeeFamilyMemberInput `json:"items"`
+}
+
+// EmployeeInitialContract Kontrak awal, mulai `start_date` (biasanya sama dengan `join_date`).
+type EmployeeInitialContract struct {
+	// DocumentObjectKey Dari `POST /employees/{id}/uploads`; untuk karyawan baru unggah dokumen setelah karyawan dibuat.
+	DocumentObjectKey *string `json:"document_object_key,omitempty"`
+
+	// EndDate Wajib untuk `pkwt` dan `probation`; tidak boleh untuk `pkwtt`.
+	EndDate   *openapi_types.Date `json:"end_date,omitempty"`
+	StartDate openapi_types.Date  `json:"start_date"`
+
+	// Type Status kerja. `pkwtt` = karyawan tetap, `pkwt` = kontrak, `probation` = masa percobaan.
+	Type ContractType `json:"type"`
+}
+
+// EmployeeInitialJob Jabatan awal, berlaku sejak `join_date`.
+type EmployeeInitialJob struct {
+	BranchID          openapi_types.UUID  `json:"branch_id"`
+	DepartmentID      *openapi_types.UUID `json:"department_id,omitempty"`
+	EntityID          openapi_types.UUID  `json:"entity_id"`
+	GradeID           *openapi_types.UUID `json:"grade_id,omitempty"`
+	ManagerEmployeeID *openapi_types.UUID `json:"manager_employee_id,omitempty"`
+	PositionID        *openapi_types.UUID `json:"position_id,omitempty"`
+
+	// WorkPattern Pola kerja untuk lembur (5 atau 6 hari kerja seminggu).
+	WorkPattern WorkPattern `json:"work_pattern"`
+}
+
+// EmployeeJob defines model for EmployeeJob.
+type EmployeeJob struct {
+	// Branch Rujukan ringkas ke data organisasi (entitas, cabang, departemen, jabatan, grade).
+	Branch        OrgRef             `json:"branch"`
+	CreatedAt     time.Time          `json:"created_at"`
+	Department    *OrgRef            `json:"department"`
+	EffectiveFrom openapi_types.Date `json:"effective_from"`
+
+	// Entity Rujukan ringkas ke data organisasi (entitas, cabang, departemen, jabatan, grade).
+	Entity OrgRef             `json:"entity"`
+	Grade  *OrgRef            `json:"grade"`
+	ID     openapi_types.UUID `json:"id"`
+
+	// IsCurrent Benar untuk jabatan yang berlaku hari ini.
+	IsCurrent bool `json:"is_current"`
+
+	// Manager Atasan langsung; `null` bila tanpa atasan.
+	Manager  *EmployeeRef `json:"manager"`
+	Position *OrgRef      `json:"position"`
+
+	// WorkPattern Pola kerja untuk lembur (5 atau 6 hari kerja seminggu).
+	WorkPattern WorkPattern `json:"work_pattern"`
+}
+
+// EmployeeJobCreate defines model for EmployeeJobCreate.
+type EmployeeJobCreate struct {
+	BranchID          openapi_types.UUID  `json:"branch_id"`
+	DepartmentID      *openapi_types.UUID `json:"department_id,omitempty"`
+	EffectiveFrom     openapi_types.Date  `json:"effective_from"`
+	EntityID          openapi_types.UUID  `json:"entity_id"`
+	GradeID           *openapi_types.UUID `json:"grade_id,omitempty"`
+	ManagerEmployeeID *openapi_types.UUID `json:"manager_employee_id,omitempty"`
+	PositionID        *openapi_types.UUID `json:"position_id,omitempty"`
+
+	// WorkPattern Pola kerja untuk lembur (5 atau 6 hari kerja seminggu).
+	WorkPattern WorkPattern `json:"work_pattern"`
+}
+
+// EmployeeJobList defines model for EmployeeJobList.
+type EmployeeJobList struct {
+	Items []EmployeeJob `json:"items"`
+}
+
+// EmployeeList defines model for EmployeeList.
+type EmployeeList struct {
+	Items []EmployeeListItem `json:"items"`
+
+	// NextCursor Cursor untuk halaman berikutnya; `null` bila ini halaman terakhir.
+	NextCursor *string `json:"next_cursor"`
+
+	// Total Jumlah semua karyawan yang cocok dengan filter (dalam jangkauan pemanggil).
+	Total int32 `json:"total"`
+}
+
+// EmployeeListItem defines model for EmployeeListItem.
+type EmployeeListItem struct {
+	Branch *OrgRef `json:"branch"`
+
+	// ContractType Jenis kontrak yang berlaku hari ini (kontrak terbaru yang sudah mulai); `null` bila belum ada.
+	ContractType   *ContractType       `json:"contract_type"`
+	Department     *OrgRef             `json:"department"`
+	Email          openapi_types.Email `json:"email"`
+	EmployeeNumber string              `json:"employee_number"`
+
+	// Entity Dari jabatan aktif; `null` bila jabatan pertama belum berlaku.
+	Entity   *OrgRef            `json:"entity"`
+	FullName string             `json:"full_name"`
+	ID       openapi_types.UUID `json:"id"`
+	JoinDate openapi_types.Date `json:"join_date"`
+
+	// PhotoURL URL presigned foto (berlaku 15 menit); `null` bila belum ada foto.
+	PhotoURL *string `json:"photo_url"`
+	Position *OrgRef `json:"position"`
+
+	// SalaryStatus Hanya untuk Super Admin dan Payroll Admin; `null` bagi peran lain.
+	SalaryStatus *SalaryStatus  `json:"salary_status"`
+	Status       EmployeeStatus `json:"status"`
+}
+
+// EmployeeNumber Nomor karyawan, unik per tenant (huruf, angka, titik, garis miring, tanda hubung, garis bawah).
+//
+// Examples: 00042
+type EmployeeNumber = string
+
+// EmployeeRef defines model for EmployeeRef.
+type EmployeeRef struct {
+	EmployeeNumber string             `json:"employee_number"`
+	FullName       string             `json:"full_name"`
+	ID             openapi_types.UUID `json:"id"`
+}
+
+// EmployeeReveal defines model for EmployeeReveal.
+type EmployeeReveal struct {
+	Field EmployeeRevealField `json:"field"`
+
+	// Value Nilai asli; `null` bila belum diisi (mis. tanpa NPWP).
+	Value *string `json:"value"`
+}
+
+// EmployeeRevealField defines model for EmployeeReveal.Field.
+type EmployeeRevealField string
+
+// EmployeeRevealRequest defines model for EmployeeRevealRequest.
+type EmployeeRevealRequest struct {
+	// BankAccountID Wajib bila `field` = `bank_account`.
+	BankAccountID *openapi_types.UUID        `json:"bank_account_id,omitempty"`
+	Field         EmployeeRevealRequestField `json:"field"`
+}
+
+// EmployeeRevealRequestField defines model for EmployeeRevealRequest.Field.
+type EmployeeRevealRequestField string
+
+// EmployeeSalary defines model for EmployeeSalary.
+type EmployeeSalary struct {
+	Current *SalaryAssignment `json:"current"`
+
+	// History Semua baris gaji, terbaru dulu (termasuk yang berlaku di masa depan).
+	History []SalaryAssignment `json:"history"`
+
+	// MinWage Upah minimum cabang jabatan aktif hari ini, dibandingkan dengan gaji yang berlaku.
+	MinWage MinWageCheck `json:"min_wage"`
+}
+
+// EmployeeSort defines model for EmployeeSort.
+type EmployeeSort string
+
+// EmployeeStatus defines model for EmployeeStatus.
+type EmployeeStatus string
+
+// EmployeeTaxProfile defines model for EmployeeTaxProfile.
+type EmployeeTaxProfile struct {
+	EffectiveFrom openapi_types.Date `json:"effective_from"`
+	IsCurrent     bool               `json:"is_current"`
+
+	// NpwpMasked NPWP ter-mask, mis. `3174********0012`; `null` tanpa NPWP.
+	NpwpMasked *string    `json:"npwp_masked"`
+	PtkpStatus PtkpStatus `json:"ptkp_status"`
+
+	// TerCategory Kategori TER PPh 21 yang diturunkan dari status PTKP (`docs/05-payroll-rules.md`).
+	TerCategory TerCategory `json:"ter_category"`
+}
+
+// EmployeeTaxProfileSet defines model for EmployeeTaxProfileSet.
+type EmployeeTaxProfileSet struct {
+	EffectiveFrom openapi_types.Date `json:"effective_from"`
+
+	// Npwp NPWP 16 digit; tidak dikirim = karyawan tanpa NPWP.
+	//
+	// Examples: 0012345678901000
+	Npwp       *Npwp      `json:"npwp,omitempty"`
+	PtkpStatus PtkpStatus `json:"ptkp_status"`
+}
+
+// EmployeeTaxProfileState defines model for EmployeeTaxProfileState.
+type EmployeeTaxProfileState struct {
+	// Current Profil yang berlaku hari ini; `null` bila belum ada.
+	Current *EmployeeTaxProfile `json:"current"`
+
+	// History Semua baris, terbaru dulu (termasuk yang berlaku di masa depan).
+	History []EmployeeTaxProfile `json:"history"`
+}
+
+// EmployeeUpdate Kirim minimal satu field. Field opsional yang dikirim `null` dikosongkan.
+type EmployeeUpdate struct {
+	Address    nullable.Nullable[string]             `json:"address"`
+	BirthDate  nullable.Nullable[openapi_types.Date] `json:"birth_date"`
+	BirthPlace nullable.Nullable[string]             `json:"birth_place"`
+	Email      *openapi_types.Email                  `json:"email,omitempty"`
+
+	// EmployeeNumber Nomor karyawan, unik per tenant (huruf, angka, titik, garis miring, tanda hubung, garis bawah).
+	//
+	// Examples: 00042
+	EmployeeNumber *EmployeeNumber `json:"employee_number,omitempty"`
+
+	// EndDate Wajib saat menonaktifkan; tidak boleh sebelum `join_date`.
+	EndDate   nullable.Nullable[openapi_types.Date] `json:"end_date"`
+	EndReason nullable.Nullable[string]             `json:"end_reason"`
+	FullName  *string                               `json:"full_name,omitempty"`
+	Gender    nullable.Nullable[string]             `json:"gender"`
+
+	// JoinDate Tidak boleh setelah `effective_from` jabatan atau gaji pertama.
+	JoinDate      *openapi_types.Date       `json:"join_date,omitempty"`
+	MaritalStatus nullable.Nullable[string] `json:"marital_status"`
+
+	// Nik NIK (Nomor Induk Kependudukan) 16 digit.
+	//
+	// Examples: 3174010101900012
+	Nik   *Nik                      `json:"nik,omitempty"`
+	Phone nullable.Nullable[string] `json:"phone"`
+
+	// PhotoObjectKey Dari `POST /employees/{id}/uploads` dengan `purpose` = `photo`; `null` menghapus foto.
+	PhotoObjectKey nullable.Nullable[string] `json:"photo_object_key"`
+	Religion       nullable.Nullable[string] `json:"religion"`
+	Status         *EmployeeStatus           `json:"status,omitempty"`
+}
+
+// EmployeeWarning defines model for EmployeeWarning.
+type EmployeeWarning struct {
+	// Code `contract_ending_soon`: kontrak PKWT/probation aktif berakhir dalam
+	// 30 hari. `pkwt_total_exceeded`: total masa PKWT termasuk perpanjangan
+	// lebih dari 5 tahun. `salary_missing`: karyawan aktif tanpa gaji yang
+	// berlaku (hanya untuk Super Admin dan Payroll Admin).
+	// `below_min_wage`: gaji pokok di bawah upah minimum cabang.
+	// `min_wage_unavailable`: pemeriksaan upah minimum dilewati karena
+	// nominalnya belum ada.
+	Code EmployeeWarningCode `json:"code"`
+
+	// ContractID Kontrak yang dimaksud, untuk peringatan kontrak.
+	ContractID *openapi_types.UUID `json:"contract_id,omitempty"`
+
+	// DaysRemaining Sisa hari sampai kontrak berakhir, untuk `contract_ending_soon`.
+	DaysRemaining *int32 `json:"days_remaining,omitempty"`
+
+	// Message Kalimat siap tampil dalam Bahasa Indonesia.
+	//
+	// Examples: Kontrak PKWT berakhir 31 Des 2026 (25 hari lagi).
+	Message string `json:"message"`
+}
+
+// EmployeeWarningCode `contract_ending_soon`: kontrak PKWT/probation aktif berakhir dalam
+// 30 hari. `pkwt_total_exceeded`: total masa PKWT termasuk perpanjangan
+// lebih dari 5 tahun. `salary_missing`: karyawan aktif tanpa gaji yang
+// berlaku (hanya untuk Super Admin dan Payroll Admin).
+// `below_min_wage`: gaji pokok di bawah upah minimum cabang.
+// `min_wage_unavailable`: pemeriksaan upah minimum dilewati karena
+// nominalnya belum ada.
+type EmployeeWarningCode string
 
 // Entity defines model for Entity.
 type Entity struct {
@@ -402,6 +1477,9 @@ type EntityUpdate struct {
 	Npwp nullable.Nullable[string] `json:"npwp"`
 }
 
+// FamilyRelation defines model for FamilyRelation.
+type FamilyRelation string
+
 // FieldError defines model for FieldError.
 type FieldError struct {
 	// Code Kode error stabil, mis. `required`, `too_long`, `invalid_format`. Daftar di `docs/04-api.md`.
@@ -414,6 +1492,9 @@ type FieldError struct {
 	// Message Pesan untuk pengguna dalam Bahasa Indonesia.
 	Message string `json:"message"`
 }
+
+// Gender defines model for Gender.
+type Gender string
 
 // Grade defines model for Grade.
 type Grade struct {
@@ -483,6 +1564,9 @@ type LoginResult struct {
 	Next AuthNext `json:"next"`
 }
 
+// MaritalStatus defines model for MaritalStatus.
+type MaritalStatus string
+
 // Me defines model for Me.
 type Me struct {
 	// IsManager Benar bila pengguna menjadi atasan di jabatan aktif karyawan lain (bukan peran tersimpan).
@@ -541,6 +1625,26 @@ type MenuItem struct {
 // MenuItemGroup defines model for MenuItem.Group.
 type MenuItemGroup string
 
+// MinWageCheck Upah minimum yang dipakai untuk peringatan. `status`: `ok` (gaji tidak
+// di bawah), `below` (di bawah), `unavailable` (wilayah ada tapi belum
+// ada nominal yang berlaku; nominal menunggu sumber resmi), `no_region`
+// (cabang belum punya wilayah upah minimum), `no_salary` (belum ada gaji
+// untuk dibandingkan).
+type MinWageCheck struct {
+	// Amount Upah minimum bulanan (rupiah penuh); `null` bila belum ada.
+	Amount *int64 `json:"amount"`
+
+	// Detail Penjelasan siap tampil, termasuk alasan bila pemeriksaan dilewati.
+	Detail        string              `json:"detail"`
+	EffectiveFrom *openapi_types.Date `json:"effective_from"`
+	RegionCode    *string             `json:"region_code"`
+	RegionName    *string             `json:"region_name"`
+	Status        MinWageCheckStatus  `json:"status"`
+}
+
+// MinWageCheckStatus defines model for MinWageCheck.Status.
+type MinWageCheckStatus string
+
 // MinWageRegion defines model for MinWageRegion.
 type MinWageRegion struct {
 	// Amount Upah minimum bulanan yang berlaku hari ini (rupiah penuh); `null` bila belum ada nilai berlaku.
@@ -573,6 +1677,11 @@ type MinWageRegionList struct {
 // Examples: 12500000
 type Money = int64
 
+// Nik NIK (Nomor Induk Kependudukan) 16 digit.
+//
+// Examples: 3174010101900012
+type Nik = string
+
 // Npwp NPWP 16 digit tanpa titik dan tanda hubung (format sejak 2024; NPWP lama 15 digit diawali `0`).
 //
 // Examples: 0012345678901000
@@ -595,6 +1704,12 @@ type OrgChartNode struct {
 	// ManagerID Id karyawan atasan dari jabatan aktif; `null` bila tanpa atasan.
 	ManagerID    *openapi_types.UUID `json:"manager_id"`
 	PositionName *string             `json:"position_name"`
+}
+
+// OrgRef Rujukan ringkas ke data organisasi (entitas, cabang, departemen, jabatan, grade).
+type OrgRef struct {
+	ID   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
 }
 
 // PasswordForgotRequest defines model for PasswordForgotRequest.
@@ -663,14 +1778,95 @@ type Problem struct {
 	Type string `json:"type"`
 }
 
+// PtkpStatus defines model for PtkpStatus.
+type PtkpStatus string
+
 // RecoveryCodes defines model for RecoveryCodes.
 type RecoveryCodes struct {
 	// RecoveryCodes 10 kode pemulihan sekali pakai. Hanya tampil sekali.
 	RecoveryCodes []string `json:"recovery_codes"`
 }
 
+// Religion islam, kristen (protestant), katolik (catholic), hindu, buddha (buddhist), konghucu (confucian), lainnya (other).
+type Religion string
+
 // RoleCode defines model for RoleCode.
 type RoleCode string
+
+// SalaryAssignment defines model for SalaryAssignment.
+type SalaryAssignment struct {
+	// BaseSalary Nominal rupiah penuh sebagai integer (tanpa desimal, tanpa float). Contoh `12500000` = Rp12.500.000.
+	//
+	// Examples: 12500000
+	BaseSalary Money `json:"base_salary"`
+
+	// BelowMinWageReason Alasan menyimpan gaji di bawah upah minimum.
+	BelowMinWageReason *string            `json:"below_min_wage_reason"`
+	CreatedAt          time.Time          `json:"created_at"`
+	EffectiveFrom      openapi_types.Date `json:"effective_from"`
+	ID                 openapi_types.UUID `json:"id"`
+
+	// IsCurrent Benar untuk gaji yang berlaku hari ini.
+	IsCurrent bool `json:"is_current"`
+}
+
+// SalaryAssignmentCreate Tunjangan tetap (komponen gaji) menyusul bersama komponen gaji (HRIS-025).
+type SalaryAssignmentCreate struct {
+	// BaseSalary Gaji pokok bulanan, rupiah penuh.
+	BaseSalary int64 `json:"base_salary"`
+
+	// BelowMinWageReason Wajib bila gaji pokok di bawah upah minimum cabang.
+	BelowMinWageReason *string            `json:"below_min_wage_reason,omitempty"`
+	EffectiveFrom      openapi_types.Date `json:"effective_from"`
+}
+
+// SalaryAssignmentResult defines model for SalaryAssignmentResult.
+type SalaryAssignmentResult struct {
+	Assignment SalaryAssignment `json:"assignment"`
+
+	// MinWage Upah minimum yang dipakai untuk peringatan. `status`: `ok` (gaji tidak
+	// di bawah), `below` (di bawah), `unavailable` (wilayah ada tapi belum
+	// ada nominal yang berlaku; nominal menunggu sumber resmi), `no_region`
+	// (cabang belum punya wilayah upah minimum), `no_salary` (belum ada gaji
+	// untuk dibandingkan).
+	MinWage  MinWageCheck      `json:"min_wage"`
+	Warnings []EmployeeWarning `json:"warnings"`
+}
+
+// SalaryStatus `missing` = karyawan aktif tanpa gaji yang berlaku hari ini ("Gaji belum diatur").
+type SalaryStatus string
+
+// SalaryValidationProblem Problem 422; bila gaji di bawah upah minimum tanpa alasan, `min_wage` memuat nominalnya.
+type SalaryValidationProblem struct {
+	// Detail Penjelasan untuk kejadian ini dalam Bahasa Indonesia.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Error per field. Hanya ada pada error validasi.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Instance Path request yang gagal.
+	Instance *string `json:"instance,omitempty"`
+
+	// MinWage Upah minimum yang dipakai untuk peringatan. `status`: `ok` (gaji tidak
+	// di bawah), `below` (di bawah), `unavailable` (wilayah ada tapi belum
+	// ada nominal yang berlaku; nominal menunggu sumber resmi), `no_region`
+	// (cabang belum punya wilayah upah minimum), `no_salary` (belum ada gaji
+	// untuk dibandingkan).
+	MinWage *MinWageCheck `json:"min_wage,omitempty"`
+
+	// RequestID Id request untuk dilaporkan ke tim dukungan; sama dengan header `X-Request-Id`.
+	RequestID *string `json:"request_id,omitempty"`
+
+	// Status Kode status HTTP, sama dengan status respons.
+	Status int32 `json:"status"`
+
+	// Title Ringkasan singkat jenis error dalam Bahasa Indonesia.
+	Title string `json:"title"`
+
+	// Type Jenis error yang stabil untuk dibaca mesin, mis.
+	// `urn:hris:problem:validation`. Daftar lengkap di `docs/04-api.md`.
+	Type string `json:"type"`
+}
 
 // Tenant defines model for Tenant.
 type Tenant struct {
@@ -695,6 +1891,9 @@ type TenantUpdate struct {
 	// TimezoneDefault Zona waktu IANA yang dipakai di Indonesia (WIB, WITA, WIT).
 	TimezoneDefault *TimeZone `json:"timezone_default,omitempty"`
 }
+
+// TerCategory Kategori TER PPh 21 yang diturunkan dari status PTKP (`docs/05-payroll-rules.md`).
+type TerCategory string
 
 // TimeZone Zona waktu IANA yang dipakai di Indonesia (WIB, WITA, WIT).
 type TimeZone string
@@ -728,8 +1927,55 @@ type TwoFactorVerifyRequest struct {
 	RecoveryCode *string `json:"recovery_code,omitempty"`
 }
 
+// UploadPurpose defines model for UploadPurpose.
+type UploadPurpose string
+
+// UploadRequest defines model for UploadRequest.
+type UploadRequest struct {
+	// ContentType PDF, JPEG, atau PNG; foto hanya JPEG atau PNG.
+	ContentType UploadRequestContentType `json:"content_type"`
+	FileName    string                   `json:"file_name"`
+	Purpose     UploadPurpose            `json:"purpose"`
+
+	// SizeBytes Ukuran file, paling besar 10 MiB (foto 2 MiB).
+	SizeBytes int64 `json:"size_bytes"`
+}
+
+// UploadRequestContentType PDF, JPEG, atau PNG; foto hanya JPEG atau PNG.
+type UploadRequestContentType string
+
+// UploadTicket defines model for UploadTicket.
+type UploadTicket struct {
+	ExpiresAt time.Time `json:"expires_at"`
+
+	// Headers Header yang wajib dikirim bersama file (mis. `Content-Type`).
+	Headers map[string]string  `json:"headers"`
+	Method  UploadTicketMethod `json:"method"`
+
+	// ObjectKey Kunci objek untuk langkah 2.
+	ObjectKey string `json:"object_key"`
+
+	// UploadURL URL presigned; kirim file sebagai body mentah.
+	UploadURL string `json:"upload_url"`
+}
+
+// UploadTicketMethod defines model for UploadTicket.Method.
+type UploadTicketMethod string
+
+// WorkPattern Pola kerja untuk lembur (5 atau 6 hari kerja seminggu).
+type WorkPattern string
+
+// BankAccountID defines model for BankAccountID.
+type BankAccountID = openapi_types.UUID
+
+// ContractID defines model for ContractID.
+type ContractID = openapi_types.UUID
+
 // Cursor defines model for Cursor.
 type Cursor = string
+
+// DocumentID defines model for DocumentID.
+type DocumentID = openapi_types.UUID
 
 // ID defines model for ID.
 type ID = openapi_types.UUID
@@ -770,6 +2016,41 @@ type ListBranchesParams struct {
 	EntityID *openapi_types.UUID `form:"entity_id,omitempty" json:"entity_id,omitempty"`
 }
 
+// ListEmployeesParams defines parameters for ListEmployees.
+type ListEmployeesParams struct {
+	// Q Cari di nama, nomor karyawan, atau email (tanpa beda huruf besar).
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// EntityID Hanya karyawan yang jabatan aktifnya di entitas ini.
+	EntityID *openapi_types.UUID `form:"entity_id,omitempty" json:"entity_id,omitempty"`
+
+	// BranchID Hanya karyawan yang jabatan aktifnya di cabang ini.
+	BranchID *openapi_types.UUID `form:"branch_id,omitempty" json:"branch_id,omitempty"`
+
+	// DepartmentID Hanya karyawan yang jabatan aktifnya di departemen ini.
+	DepartmentID *openapi_types.UUID `form:"department_id,omitempty" json:"department_id,omitempty"`
+
+	// ContractType Hanya karyawan dengan jenis kontrak aktif ini (status kerja).
+	ContractType *ContractType `form:"contract_type,omitempty" json:"contract_type,omitempty"`
+
+	// Status Hanya karyawan dengan status ini. Tanpa parameter → semua status.
+	Status *EmployeeStatus `form:"status,omitempty" json:"status,omitempty"`
+
+	// SalaryStatus `missing`: karyawan aktif tanpa gaji yang berlaku hari ini ("Gaji
+	// belum diatur"); `set`: yang sudah punya. Hanya Super Admin dan
+	// Payroll Admin (`employees.salary.view`); peran lain → 403.
+	SalaryStatus *SalaryStatus `form:"salary_status,omitempty" json:"salary_status,omitempty"`
+
+	// Sort Kolom urutan; awalan `-` untuk menurun. Urutan kedua selalu nama lalu id.
+	Sort *EmployeeSort `form:"sort,omitempty" json:"sort,omitempty"`
+
+	// Limit Jumlah item per halaman.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor Cursor buram dari `next_cursor` halaman sebelumnya. Kosongkan untuk halaman pertama.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
 // GetOrgChartParams defines parameters for GetOrgChart.
 type GetOrgChartParams struct {
 	// EntityID Hanya karyawan yang jabatan aktifnya di entitas ini.
@@ -808,6 +2089,45 @@ type CreateDepartmentJSONRequestBody = DepartmentCreate
 
 // UpdateDepartmentJSONRequestBody defines body for UpdateDepartment for application/json ContentType.
 type UpdateDepartmentJSONRequestBody = DepartmentUpdate
+
+// CreateEmployeeJSONRequestBody defines body for CreateEmployee for application/json ContentType.
+type CreateEmployeeJSONRequestBody = EmployeeCreate
+
+// UpdateEmployeeJSONRequestBody defines body for UpdateEmployee for application/json ContentType.
+type UpdateEmployeeJSONRequestBody = EmployeeUpdate
+
+// CreateEmployeeBankAccountJSONRequestBody defines body for CreateEmployeeBankAccount for application/json ContentType.
+type CreateEmployeeBankAccountJSONRequestBody = EmployeeBankAccountCreate
+
+// UpdateEmployeeBankAccountJSONRequestBody defines body for UpdateEmployeeBankAccount for application/json ContentType.
+type UpdateEmployeeBankAccountJSONRequestBody = EmployeeBankAccountUpdate
+
+// SetEmployeeBpjsJSONRequestBody defines body for SetEmployeeBpjs for application/json ContentType.
+type SetEmployeeBpjsJSONRequestBody = EmployeeBpjsSet
+
+// CreateEmployeeContractJSONRequestBody defines body for CreateEmployeeContract for application/json ContentType.
+type CreateEmployeeContractJSONRequestBody = EmployeeContractCreate
+
+// CreateEmployeeDocumentJSONRequestBody defines body for CreateEmployeeDocument for application/json ContentType.
+type CreateEmployeeDocumentJSONRequestBody = EmployeeDocumentCreate
+
+// ReplaceEmployeeFamilyJSONRequestBody defines body for ReplaceEmployeeFamily for application/json ContentType.
+type ReplaceEmployeeFamilyJSONRequestBody = EmployeeFamilyReplace
+
+// CreateEmployeeJobJSONRequestBody defines body for CreateEmployeeJob for application/json ContentType.
+type CreateEmployeeJobJSONRequestBody = EmployeeJobCreate
+
+// RevealEmployeeJSONRequestBody defines body for RevealEmployee for application/json ContentType.
+type RevealEmployeeJSONRequestBody = EmployeeRevealRequest
+
+// CreateEmployeeSalaryJSONRequestBody defines body for CreateEmployeeSalary for application/json ContentType.
+type CreateEmployeeSalaryJSONRequestBody = SalaryAssignmentCreate
+
+// SetEmployeeTaxProfileJSONRequestBody defines body for SetEmployeeTaxProfile for application/json ContentType.
+type SetEmployeeTaxProfileJSONRequestBody = EmployeeTaxProfileSet
+
+// CreateEmployeeUploadJSONRequestBody defines body for CreateEmployeeUpload for application/json ContentType.
+type CreateEmployeeUploadJSONRequestBody = UploadRequest
 
 // CreateEntityJSONRequestBody defines body for CreateEntity for application/json ContentType.
 type CreateEntityJSONRequestBody = EntityCreate
@@ -889,6 +2209,87 @@ type ServerInterface interface {
 	// UpdateDepartment Ubah departemen
 	// (PATCH /api/v1/departments/{id})
 	UpdateDepartment(w http.ResponseWriter, r *http.Request, id ID)
+	// ListEmployees Daftar karyawan (K01)
+	// (GET /api/v1/employees)
+	ListEmployees(w http.ResponseWriter, r *http.Request, params ListEmployeesParams)
+	// CreateEmployee Tambah karyawan (K03)
+	// (POST /api/v1/employees)
+	CreateEmployee(w http.ResponseWriter, r *http.Request)
+	// GetEmployee Detail karyawan (K02)
+	// (GET /api/v1/employees/{id})
+	GetEmployee(w http.ResponseWriter, r *http.Request, id ID)
+	// UpdateEmployee Ubah data pribadi atau status karyawan
+	// (PATCH /api/v1/employees/{id})
+	UpdateEmployee(w http.ResponseWriter, r *http.Request, id ID)
+	// ListEmployeeBankAccounts Rekening bank
+	// (GET /api/v1/employees/{id}/bank-accounts)
+	ListEmployeeBankAccounts(w http.ResponseWriter, r *http.Request, id ID)
+	// CreateEmployeeBankAccount Tambah rekening
+	// (POST /api/v1/employees/{id}/bank-accounts)
+	CreateEmployeeBankAccount(w http.ResponseWriter, r *http.Request, id ID)
+	// DeleteEmployeeBankAccount Hapus rekening
+	// (DELETE /api/v1/employees/{id}/bank-accounts/{accountId})
+	DeleteEmployeeBankAccount(w http.ResponseWriter, r *http.Request, id ID, accountID BankAccountID)
+	// UpdateEmployeeBankAccount Ubah nama pemilik atau jadikan rekening utama
+	// (PATCH /api/v1/employees/{id}/bank-accounts/{accountId})
+	UpdateEmployeeBankAccount(w http.ResponseWriter, r *http.Request, id ID, accountID BankAccountID)
+	// GetEmployeeBpjs Kepesertaan BPJS
+	// (GET /api/v1/employees/{id}/bpjs)
+	GetEmployeeBpjs(w http.ResponseWriter, r *http.Request, id ID)
+	// SetEmployeeBpjs Simpan kepesertaan BPJS
+	// (PUT /api/v1/employees/{id}/bpjs)
+	SetEmployeeBpjs(w http.ResponseWriter, r *http.Request, id ID)
+	// ListEmployeeContracts Riwayat kontrak
+	// (GET /api/v1/employees/{id}/contracts)
+	ListEmployeeContracts(w http.ResponseWriter, r *http.Request, id ID)
+	// CreateEmployeeContract Tambah kontrak atau perpanjangan
+	// (POST /api/v1/employees/{id}/contracts)
+	CreateEmployeeContract(w http.ResponseWriter, r *http.Request, id ID)
+	// DownloadEmployeeContractDocument Tautan unduh dokumen kontrak
+	// (POST /api/v1/employees/{id}/contracts/{contractId}/download)
+	DownloadEmployeeContractDocument(w http.ResponseWriter, r *http.Request, id ID, contractID ContractID)
+	// ListEmployeeDocuments Dokumen pribadi karyawan
+	// (GET /api/v1/employees/{id}/documents)
+	ListEmployeeDocuments(w http.ResponseWriter, r *http.Request, id ID)
+	// CreateEmployeeDocument Simpan dokumen yang sudah diunggah
+	// (POST /api/v1/employees/{id}/documents)
+	CreateEmployeeDocument(w http.ResponseWriter, r *http.Request, id ID)
+	// DeleteEmployeeDocument Hapus dokumen
+	// (DELETE /api/v1/employees/{id}/documents/{documentId})
+	DeleteEmployeeDocument(w http.ResponseWriter, r *http.Request, id ID, documentID DocumentID)
+	// DownloadEmployeeDocument Tautan unduh dokumen
+	// (POST /api/v1/employees/{id}/documents/{documentId}/download)
+	DownloadEmployeeDocument(w http.ResponseWriter, r *http.Request, id ID, documentID DocumentID)
+	// GetEmployeeFamily Anggota keluarga
+	// (GET /api/v1/employees/{id}/family)
+	GetEmployeeFamily(w http.ResponseWriter, r *http.Request, id ID)
+	// ReplaceEmployeeFamily Ganti daftar anggota keluarga
+	// (PUT /api/v1/employees/{id}/family)
+	ReplaceEmployeeFamily(w http.ResponseWriter, r *http.Request, id ID)
+	// ListEmployeeJobs Riwayat jabatan (mutasi)
+	// (GET /api/v1/employees/{id}/jobs)
+	ListEmployeeJobs(w http.ResponseWriter, r *http.Request, id ID)
+	// CreateEmployeeJob Tambah jabatan baru (mutasi, promosi, ganti atasan)
+	// (POST /api/v1/employees/{id}/jobs)
+	CreateEmployeeJob(w http.ResponseWriter, r *http.Request, id ID)
+	// RevealEmployee Tampilkan NIK, NPWP, atau nomor rekening
+	// (POST /api/v1/employees/{id}/reveal)
+	RevealEmployee(w http.ResponseWriter, r *http.Request, id ID)
+	// GetEmployeeSalary Gaji karyawan (tab Gaji)
+	// (GET /api/v1/employees/{id}/salary)
+	GetEmployeeSalary(w http.ResponseWriter, r *http.Request, id ID)
+	// CreateEmployeeSalary Tambah gaji baru per tanggal berlaku
+	// (POST /api/v1/employees/{id}/salary)
+	CreateEmployeeSalary(w http.ResponseWriter, r *http.Request, id ID)
+	// GetEmployeeTaxProfile Profil pajak (PTKP, NPWP)
+	// (GET /api/v1/employees/{id}/tax-profile)
+	GetEmployeeTaxProfile(w http.ResponseWriter, r *http.Request, id ID)
+	// SetEmployeeTaxProfile Simpan profil pajak per tanggal berlaku
+	// (PUT /api/v1/employees/{id}/tax-profile)
+	SetEmployeeTaxProfile(w http.ResponseWriter, r *http.Request, id ID)
+	// CreateEmployeeUpload Minta URL unggah file (presigned)
+	// (POST /api/v1/employees/{id}/uploads)
+	CreateEmployeeUpload(w http.ResponseWriter, r *http.Request, id ID)
 	// ListEntities Daftar entitas (PT)
 	// (GET /api/v1/entities)
 	ListEntities(w http.ResponseWriter, r *http.Request)
@@ -1059,6 +2460,168 @@ func (_ Unimplemented) DeleteDepartment(w http.ResponseWriter, r *http.Request, 
 // UpdateDepartment Ubah departemen
 // (PATCH /api/v1/departments/{id})
 func (_ Unimplemented) UpdateDepartment(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListEmployees Daftar karyawan (K01)
+// (GET /api/v1/employees)
+func (_ Unimplemented) ListEmployees(w http.ResponseWriter, r *http.Request, params ListEmployeesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateEmployee Tambah karyawan (K03)
+// (POST /api/v1/employees)
+func (_ Unimplemented) CreateEmployee(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetEmployee Detail karyawan (K02)
+// (GET /api/v1/employees/{id})
+func (_ Unimplemented) GetEmployee(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateEmployee Ubah data pribadi atau status karyawan
+// (PATCH /api/v1/employees/{id})
+func (_ Unimplemented) UpdateEmployee(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListEmployeeBankAccounts Rekening bank
+// (GET /api/v1/employees/{id}/bank-accounts)
+func (_ Unimplemented) ListEmployeeBankAccounts(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateEmployeeBankAccount Tambah rekening
+// (POST /api/v1/employees/{id}/bank-accounts)
+func (_ Unimplemented) CreateEmployeeBankAccount(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteEmployeeBankAccount Hapus rekening
+// (DELETE /api/v1/employees/{id}/bank-accounts/{accountId})
+func (_ Unimplemented) DeleteEmployeeBankAccount(w http.ResponseWriter, r *http.Request, id ID, accountID BankAccountID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateEmployeeBankAccount Ubah nama pemilik atau jadikan rekening utama
+// (PATCH /api/v1/employees/{id}/bank-accounts/{accountId})
+func (_ Unimplemented) UpdateEmployeeBankAccount(w http.ResponseWriter, r *http.Request, id ID, accountID BankAccountID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetEmployeeBpjs Kepesertaan BPJS
+// (GET /api/v1/employees/{id}/bpjs)
+func (_ Unimplemented) GetEmployeeBpjs(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetEmployeeBpjs Simpan kepesertaan BPJS
+// (PUT /api/v1/employees/{id}/bpjs)
+func (_ Unimplemented) SetEmployeeBpjs(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListEmployeeContracts Riwayat kontrak
+// (GET /api/v1/employees/{id}/contracts)
+func (_ Unimplemented) ListEmployeeContracts(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateEmployeeContract Tambah kontrak atau perpanjangan
+// (POST /api/v1/employees/{id}/contracts)
+func (_ Unimplemented) CreateEmployeeContract(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DownloadEmployeeContractDocument Tautan unduh dokumen kontrak
+// (POST /api/v1/employees/{id}/contracts/{contractId}/download)
+func (_ Unimplemented) DownloadEmployeeContractDocument(w http.ResponseWriter, r *http.Request, id ID, contractID ContractID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListEmployeeDocuments Dokumen pribadi karyawan
+// (GET /api/v1/employees/{id}/documents)
+func (_ Unimplemented) ListEmployeeDocuments(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateEmployeeDocument Simpan dokumen yang sudah diunggah
+// (POST /api/v1/employees/{id}/documents)
+func (_ Unimplemented) CreateEmployeeDocument(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteEmployeeDocument Hapus dokumen
+// (DELETE /api/v1/employees/{id}/documents/{documentId})
+func (_ Unimplemented) DeleteEmployeeDocument(w http.ResponseWriter, r *http.Request, id ID, documentID DocumentID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DownloadEmployeeDocument Tautan unduh dokumen
+// (POST /api/v1/employees/{id}/documents/{documentId}/download)
+func (_ Unimplemented) DownloadEmployeeDocument(w http.ResponseWriter, r *http.Request, id ID, documentID DocumentID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetEmployeeFamily Anggota keluarga
+// (GET /api/v1/employees/{id}/family)
+func (_ Unimplemented) GetEmployeeFamily(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReplaceEmployeeFamily Ganti daftar anggota keluarga
+// (PUT /api/v1/employees/{id}/family)
+func (_ Unimplemented) ReplaceEmployeeFamily(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListEmployeeJobs Riwayat jabatan (mutasi)
+// (GET /api/v1/employees/{id}/jobs)
+func (_ Unimplemented) ListEmployeeJobs(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateEmployeeJob Tambah jabatan baru (mutasi, promosi, ganti atasan)
+// (POST /api/v1/employees/{id}/jobs)
+func (_ Unimplemented) CreateEmployeeJob(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevealEmployee Tampilkan NIK, NPWP, atau nomor rekening
+// (POST /api/v1/employees/{id}/reveal)
+func (_ Unimplemented) RevealEmployee(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetEmployeeSalary Gaji karyawan (tab Gaji)
+// (GET /api/v1/employees/{id}/salary)
+func (_ Unimplemented) GetEmployeeSalary(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateEmployeeSalary Tambah gaji baru per tanggal berlaku
+// (POST /api/v1/employees/{id}/salary)
+func (_ Unimplemented) CreateEmployeeSalary(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetEmployeeTaxProfile Profil pajak (PTKP, NPWP)
+// (GET /api/v1/employees/{id}/tax-profile)
+func (_ Unimplemented) GetEmployeeTaxProfile(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetEmployeeTaxProfile Simpan profil pajak per tanggal berlaku
+// (PUT /api/v1/employees/{id}/tax-profile)
+func (_ Unimplemented) SetEmployeeTaxProfile(w http.ResponseWriter, r *http.Request, id ID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateEmployeeUpload Minta URL unggah file (presigned)
+// (POST /api/v1/employees/{id}/uploads)
+func (_ Unimplemented) CreateEmployeeUpload(w http.ResponseWriter, r *http.Request, id ID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1515,6 +3078,865 @@ func (siw *ServerInterfaceWrapper) UpdateDepartment(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateDepartment(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListEmployees operation middleware
+func (siw *ServerInterfaceWrapper) ListEmployees(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListEmployeesParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "entity_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "entity_id", r.URL.Query(), &params.EntityID, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "entity_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "entity_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "branch_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "branch_id", r.URL.Query(), &params.BranchID, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "branch_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "branch_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "department_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "department_id", r.URL.Query(), &params.DepartmentID, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "department_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "department_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "contract_type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "contract_type", r.URL.Query(), &params.ContractType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "contract_type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "contract_type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "salary_status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "salary_status", r.URL.Query(), &params.SalaryStatus, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "salary_status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "salary_status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListEmployees(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateEmployee operation middleware
+func (siw *ServerInterfaceWrapper) CreateEmployee(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateEmployee(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetEmployee operation middleware
+func (siw *ServerInterfaceWrapper) GetEmployee(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetEmployee(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateEmployee operation middleware
+func (siw *ServerInterfaceWrapper) UpdateEmployee(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateEmployee(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListEmployeeBankAccounts operation middleware
+func (siw *ServerInterfaceWrapper) ListEmployeeBankAccounts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListEmployeeBankAccounts(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateEmployeeBankAccount operation middleware
+func (siw *ServerInterfaceWrapper) CreateEmployeeBankAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateEmployeeBankAccount(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteEmployeeBankAccount operation middleware
+func (siw *ServerInterfaceWrapper) DeleteEmployeeBankAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "accountId" -------------
+	var accountID BankAccountID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "accountId", chi.URLParam(r, "accountId"), &accountID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "accountId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteEmployeeBankAccount(w, r, id, accountID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateEmployeeBankAccount operation middleware
+func (siw *ServerInterfaceWrapper) UpdateEmployeeBankAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "accountId" -------------
+	var accountID BankAccountID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "accountId", chi.URLParam(r, "accountId"), &accountID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "accountId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateEmployeeBankAccount(w, r, id, accountID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetEmployeeBpjs operation middleware
+func (siw *ServerInterfaceWrapper) GetEmployeeBpjs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetEmployeeBpjs(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetEmployeeBpjs operation middleware
+func (siw *ServerInterfaceWrapper) SetEmployeeBpjs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetEmployeeBpjs(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListEmployeeContracts operation middleware
+func (siw *ServerInterfaceWrapper) ListEmployeeContracts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListEmployeeContracts(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateEmployeeContract operation middleware
+func (siw *ServerInterfaceWrapper) CreateEmployeeContract(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateEmployeeContract(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DownloadEmployeeContractDocument operation middleware
+func (siw *ServerInterfaceWrapper) DownloadEmployeeContractDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "contractId" -------------
+	var contractID ContractID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "contractId", chi.URLParam(r, "contractId"), &contractID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "contractId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DownloadEmployeeContractDocument(w, r, id, contractID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListEmployeeDocuments operation middleware
+func (siw *ServerInterfaceWrapper) ListEmployeeDocuments(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListEmployeeDocuments(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateEmployeeDocument operation middleware
+func (siw *ServerInterfaceWrapper) CreateEmployeeDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateEmployeeDocument(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteEmployeeDocument operation middleware
+func (siw *ServerInterfaceWrapper) DeleteEmployeeDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "documentId" -------------
+	var documentID DocumentID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", chi.URLParam(r, "documentId"), &documentID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteEmployeeDocument(w, r, id, documentID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DownloadEmployeeDocument operation middleware
+func (siw *ServerInterfaceWrapper) DownloadEmployeeDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "documentId" -------------
+	var documentID DocumentID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", chi.URLParam(r, "documentId"), &documentID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DownloadEmployeeDocument(w, r, id, documentID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetEmployeeFamily operation middleware
+func (siw *ServerInterfaceWrapper) GetEmployeeFamily(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetEmployeeFamily(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReplaceEmployeeFamily operation middleware
+func (siw *ServerInterfaceWrapper) ReplaceEmployeeFamily(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReplaceEmployeeFamily(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListEmployeeJobs operation middleware
+func (siw *ServerInterfaceWrapper) ListEmployeeJobs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListEmployeeJobs(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateEmployeeJob operation middleware
+func (siw *ServerInterfaceWrapper) CreateEmployeeJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateEmployeeJob(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevealEmployee operation middleware
+func (siw *ServerInterfaceWrapper) RevealEmployee(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevealEmployee(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetEmployeeSalary operation middleware
+func (siw *ServerInterfaceWrapper) GetEmployeeSalary(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetEmployeeSalary(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateEmployeeSalary operation middleware
+func (siw *ServerInterfaceWrapper) CreateEmployeeSalary(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateEmployeeSalary(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetEmployeeTaxProfile operation middleware
+func (siw *ServerInterfaceWrapper) GetEmployeeTaxProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetEmployeeTaxProfile(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetEmployeeTaxProfile operation middleware
+func (siw *ServerInterfaceWrapper) SetEmployeeTaxProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetEmployeeTaxProfile(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateEmployeeUpload operation middleware
+func (siw *ServerInterfaceWrapper) CreateEmployeeUpload(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateEmployeeUpload(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2116,6 +4538,87 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/api/v1/org-chart", wrapper.GetOrgChart)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/employees", wrapper.ListEmployees)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/employees", wrapper.CreateEmployee)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/employees/{id}", wrapper.GetEmployee)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/api/v1/employees/{id}", wrapper.UpdateEmployee)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/employees/{id}/reveal", wrapper.RevealEmployee)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/employees/{id}/jobs", wrapper.ListEmployeeJobs)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/employees/{id}/jobs", wrapper.CreateEmployeeJob)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/employees/{id}/contracts", wrapper.ListEmployeeContracts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/employees/{id}/contracts", wrapper.CreateEmployeeContract)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/employees/{id}/contracts/{contractId}/download", wrapper.DownloadEmployeeContractDocument)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/employees/{id}/family", wrapper.GetEmployeeFamily)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/api/v1/employees/{id}/family", wrapper.ReplaceEmployeeFamily)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/employees/{id}/tax-profile", wrapper.GetEmployeeTaxProfile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/api/v1/employees/{id}/tax-profile", wrapper.SetEmployeeTaxProfile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/employees/{id}/bpjs", wrapper.GetEmployeeBpjs)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/api/v1/employees/{id}/bpjs", wrapper.SetEmployeeBpjs)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/employees/{id}/bank-accounts", wrapper.ListEmployeeBankAccounts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/employees/{id}/bank-accounts", wrapper.CreateEmployeeBankAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/api/v1/employees/{id}/bank-accounts/{accountId}", wrapper.DeleteEmployeeBankAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/api/v1/employees/{id}/bank-accounts/{accountId}", wrapper.UpdateEmployeeBankAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/employees/{id}/uploads", wrapper.CreateEmployeeUpload)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/employees/{id}/documents", wrapper.ListEmployeeDocuments)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/employees/{id}/documents", wrapper.CreateEmployeeDocument)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/api/v1/employees/{id}/documents/{documentId}", wrapper.DeleteEmployeeDocument)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/employees/{id}/documents/{documentId}/download", wrapper.DownloadEmployeeDocument)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/api/v1/employees/{id}/salary", wrapper.GetEmployeeSalary)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/api/v1/employees/{id}/salary", wrapper.CreateEmployeeSalary)
 	})
 
 	return r
@@ -3945,6 +6448,2838 @@ func (response UpdateDepartmentdefaultApplicationProblemPlusJSONResponse) VisitU
 	return err
 }
 
+type ListEmployeesRequestObject struct {
+	Params ListEmployeesParams
+}
+
+type ListEmployeesResponseObject interface {
+	VisitListEmployeesResponse(w http.ResponseWriter) error
+}
+
+type ListEmployees200JSONResponse EmployeeList
+
+func (response ListEmployees200JSONResponse) VisitListEmployeesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployees400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListEmployees400ApplicationProblemPlusJSONResponse) VisitListEmployeesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployees401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListEmployees401ApplicationProblemPlusJSONResponse) VisitListEmployeesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployees403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListEmployees403ApplicationProblemPlusJSONResponse) VisitListEmployeesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployees422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ListEmployees422ApplicationProblemPlusJSONResponse) VisitListEmployeesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListEmployeesdefaultApplicationProblemPlusJSONResponse) VisitListEmployeesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeRequestObject struct {
+	Body *CreateEmployeeJSONRequestBody
+}
+
+type CreateEmployeeResponseObject interface {
+	VisitCreateEmployeeResponse(w http.ResponseWriter) error
+}
+
+type CreateEmployee201JSONResponse EmployeeDetail
+
+func (response CreateEmployee201JSONResponse) VisitCreateEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployee400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployee400ApplicationProblemPlusJSONResponse) VisitCreateEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployee401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployee401ApplicationProblemPlusJSONResponse) VisitCreateEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployee403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployee403ApplicationProblemPlusJSONResponse) VisitCreateEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployee422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployee422ApplicationProblemPlusJSONResponse) VisitCreateEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateEmployeedefaultApplicationProblemPlusJSONResponse) VisitCreateEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeRequestObject struct {
+	ID ID `json:"id"`
+}
+
+type GetEmployeeResponseObject interface {
+	VisitGetEmployeeResponse(w http.ResponseWriter) error
+}
+
+type GetEmployee200JSONResponse EmployeeDetail
+
+func (response GetEmployee200JSONResponse) VisitGetEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployee401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetEmployee401ApplicationProblemPlusJSONResponse) VisitGetEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployee403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetEmployee403ApplicationProblemPlusJSONResponse) VisitGetEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployee404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetEmployee404ApplicationProblemPlusJSONResponse) VisitGetEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetEmployeedefaultApplicationProblemPlusJSONResponse) VisitGetEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEmployeeRequestObject struct {
+	ID   ID `json:"id"`
+	Body *UpdateEmployeeJSONRequestBody
+}
+
+type UpdateEmployeeResponseObject interface {
+	VisitUpdateEmployeeResponse(w http.ResponseWriter) error
+}
+
+type UpdateEmployee200JSONResponse EmployeeDetail
+
+func (response UpdateEmployee200JSONResponse) VisitUpdateEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEmployee400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateEmployee400ApplicationProblemPlusJSONResponse) VisitUpdateEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEmployee401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateEmployee401ApplicationProblemPlusJSONResponse) VisitUpdateEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEmployee403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateEmployee403ApplicationProblemPlusJSONResponse) VisitUpdateEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEmployee404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateEmployee404ApplicationProblemPlusJSONResponse) VisitUpdateEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEmployee422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateEmployee422ApplicationProblemPlusJSONResponse) VisitUpdateEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEmployeedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateEmployeedefaultApplicationProblemPlusJSONResponse) VisitUpdateEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeBankAccountsRequestObject struct {
+	ID ID `json:"id"`
+}
+
+type ListEmployeeBankAccountsResponseObject interface {
+	VisitListEmployeeBankAccountsResponse(w http.ResponseWriter) error
+}
+
+type ListEmployeeBankAccounts200JSONResponse EmployeeBankAccountList
+
+func (response ListEmployeeBankAccounts200JSONResponse) VisitListEmployeeBankAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeBankAccounts401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListEmployeeBankAccounts401ApplicationProblemPlusJSONResponse) VisitListEmployeeBankAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeBankAccounts403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListEmployeeBankAccounts403ApplicationProblemPlusJSONResponse) VisitListEmployeeBankAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeBankAccounts404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListEmployeeBankAccounts404ApplicationProblemPlusJSONResponse) VisitListEmployeeBankAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeBankAccountsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListEmployeeBankAccountsdefaultApplicationProblemPlusJSONResponse) VisitListEmployeeBankAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeBankAccountRequestObject struct {
+	ID   ID `json:"id"`
+	Body *CreateEmployeeBankAccountJSONRequestBody
+}
+
+type CreateEmployeeBankAccountResponseObject interface {
+	VisitCreateEmployeeBankAccountResponse(w http.ResponseWriter) error
+}
+
+type CreateEmployeeBankAccount201JSONResponse EmployeeBankAccount
+
+func (response CreateEmployeeBankAccount201JSONResponse) VisitCreateEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeBankAccount400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeBankAccount400ApplicationProblemPlusJSONResponse) VisitCreateEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeBankAccount401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeBankAccount401ApplicationProblemPlusJSONResponse) VisitCreateEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeBankAccount403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeBankAccount403ApplicationProblemPlusJSONResponse) VisitCreateEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeBankAccount404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeBankAccount404ApplicationProblemPlusJSONResponse) VisitCreateEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeBankAccount422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeBankAccount422ApplicationProblemPlusJSONResponse) VisitCreateEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeBankAccountdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateEmployeeBankAccountdefaultApplicationProblemPlusJSONResponse) VisitCreateEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteEmployeeBankAccountRequestObject struct {
+	ID        ID            `json:"id"`
+	AccountID BankAccountID `json:"accountId"`
+}
+
+type DeleteEmployeeBankAccountResponseObject interface {
+	VisitDeleteEmployeeBankAccountResponse(w http.ResponseWriter) error
+}
+
+type DeleteEmployeeBankAccount204Response struct {
+}
+
+func (response DeleteEmployeeBankAccount204Response) VisitDeleteEmployeeBankAccountResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteEmployeeBankAccount401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteEmployeeBankAccount401ApplicationProblemPlusJSONResponse) VisitDeleteEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteEmployeeBankAccount403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteEmployeeBankAccount403ApplicationProblemPlusJSONResponse) VisitDeleteEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteEmployeeBankAccount404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteEmployeeBankAccount404ApplicationProblemPlusJSONResponse) VisitDeleteEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteEmployeeBankAccount409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteEmployeeBankAccount409ApplicationProblemPlusJSONResponse) VisitDeleteEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteEmployeeBankAccountdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteEmployeeBankAccountdefaultApplicationProblemPlusJSONResponse) VisitDeleteEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEmployeeBankAccountRequestObject struct {
+	ID        ID            `json:"id"`
+	AccountID BankAccountID `json:"accountId"`
+	Body      *UpdateEmployeeBankAccountJSONRequestBody
+}
+
+type UpdateEmployeeBankAccountResponseObject interface {
+	VisitUpdateEmployeeBankAccountResponse(w http.ResponseWriter) error
+}
+
+type UpdateEmployeeBankAccount200JSONResponse EmployeeBankAccount
+
+func (response UpdateEmployeeBankAccount200JSONResponse) VisitUpdateEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEmployeeBankAccount400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateEmployeeBankAccount400ApplicationProblemPlusJSONResponse) VisitUpdateEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEmployeeBankAccount401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateEmployeeBankAccount401ApplicationProblemPlusJSONResponse) VisitUpdateEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEmployeeBankAccount403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateEmployeeBankAccount403ApplicationProblemPlusJSONResponse) VisitUpdateEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEmployeeBankAccount404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateEmployeeBankAccount404ApplicationProblemPlusJSONResponse) VisitUpdateEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEmployeeBankAccount422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateEmployeeBankAccount422ApplicationProblemPlusJSONResponse) VisitUpdateEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateEmployeeBankAccountdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateEmployeeBankAccountdefaultApplicationProblemPlusJSONResponse) VisitUpdateEmployeeBankAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeBpjsRequestObject struct {
+	ID ID `json:"id"`
+}
+
+type GetEmployeeBpjsResponseObject interface {
+	VisitGetEmployeeBpjsResponse(w http.ResponseWriter) error
+}
+
+type GetEmployeeBpjs200JSONResponse EmployeeBpjs
+
+func (response GetEmployeeBpjs200JSONResponse) VisitGetEmployeeBpjsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeBpjs401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetEmployeeBpjs401ApplicationProblemPlusJSONResponse) VisitGetEmployeeBpjsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeBpjs403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetEmployeeBpjs403ApplicationProblemPlusJSONResponse) VisitGetEmployeeBpjsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeBpjs404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetEmployeeBpjs404ApplicationProblemPlusJSONResponse) VisitGetEmployeeBpjsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeBpjsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetEmployeeBpjsdefaultApplicationProblemPlusJSONResponse) VisitGetEmployeeBpjsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetEmployeeBpjsRequestObject struct {
+	ID   ID `json:"id"`
+	Body *SetEmployeeBpjsJSONRequestBody
+}
+
+type SetEmployeeBpjsResponseObject interface {
+	VisitSetEmployeeBpjsResponse(w http.ResponseWriter) error
+}
+
+type SetEmployeeBpjs200JSONResponse EmployeeBpjs
+
+func (response SetEmployeeBpjs200JSONResponse) VisitSetEmployeeBpjsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetEmployeeBpjs400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response SetEmployeeBpjs400ApplicationProblemPlusJSONResponse) VisitSetEmployeeBpjsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetEmployeeBpjs401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response SetEmployeeBpjs401ApplicationProblemPlusJSONResponse) VisitSetEmployeeBpjsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetEmployeeBpjs403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SetEmployeeBpjs403ApplicationProblemPlusJSONResponse) VisitSetEmployeeBpjsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetEmployeeBpjs404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response SetEmployeeBpjs404ApplicationProblemPlusJSONResponse) VisitSetEmployeeBpjsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetEmployeeBpjs422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response SetEmployeeBpjs422ApplicationProblemPlusJSONResponse) VisitSetEmployeeBpjsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetEmployeeBpjsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetEmployeeBpjsdefaultApplicationProblemPlusJSONResponse) VisitSetEmployeeBpjsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeContractsRequestObject struct {
+	ID ID `json:"id"`
+}
+
+type ListEmployeeContractsResponseObject interface {
+	VisitListEmployeeContractsResponse(w http.ResponseWriter) error
+}
+
+type ListEmployeeContracts200JSONResponse EmployeeContractList
+
+func (response ListEmployeeContracts200JSONResponse) VisitListEmployeeContractsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeContracts401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListEmployeeContracts401ApplicationProblemPlusJSONResponse) VisitListEmployeeContractsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeContracts403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListEmployeeContracts403ApplicationProblemPlusJSONResponse) VisitListEmployeeContractsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeContracts404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListEmployeeContracts404ApplicationProblemPlusJSONResponse) VisitListEmployeeContractsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeContractsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListEmployeeContractsdefaultApplicationProblemPlusJSONResponse) VisitListEmployeeContractsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeContractRequestObject struct {
+	ID   ID `json:"id"`
+	Body *CreateEmployeeContractJSONRequestBody
+}
+
+type CreateEmployeeContractResponseObject interface {
+	VisitCreateEmployeeContractResponse(w http.ResponseWriter) error
+}
+
+type CreateEmployeeContract201JSONResponse EmployeeContractResult
+
+func (response CreateEmployeeContract201JSONResponse) VisitCreateEmployeeContractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeContract400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeContract400ApplicationProblemPlusJSONResponse) VisitCreateEmployeeContractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeContract401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeContract401ApplicationProblemPlusJSONResponse) VisitCreateEmployeeContractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeContract403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeContract403ApplicationProblemPlusJSONResponse) VisitCreateEmployeeContractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeContract404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeContract404ApplicationProblemPlusJSONResponse) VisitCreateEmployeeContractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeContract422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeContract422ApplicationProblemPlusJSONResponse) VisitCreateEmployeeContractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeContractdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateEmployeeContractdefaultApplicationProblemPlusJSONResponse) VisitCreateEmployeeContractResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadEmployeeContractDocumentRequestObject struct {
+	ID         ID         `json:"id"`
+	ContractID ContractID `json:"contractId"`
+}
+
+type DownloadEmployeeContractDocumentResponseObject interface {
+	VisitDownloadEmployeeContractDocumentResponse(w http.ResponseWriter) error
+}
+
+type DownloadEmployeeContractDocument200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type DownloadEmployeeContractDocument200JSONResponse struct {
+	Body    DownloadTicket
+	Headers DownloadEmployeeContractDocument200ResponseHeaders
+}
+
+func (response DownloadEmployeeContractDocument200JSONResponse) VisitDownloadEmployeeContractDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadEmployeeContractDocument401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response DownloadEmployeeContractDocument401ApplicationProblemPlusJSONResponse) VisitDownloadEmployeeContractDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadEmployeeContractDocument403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DownloadEmployeeContractDocument403ApplicationProblemPlusJSONResponse) VisitDownloadEmployeeContractDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadEmployeeContractDocument404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DownloadEmployeeContractDocument404ApplicationProblemPlusJSONResponse) VisitDownloadEmployeeContractDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadEmployeeContractDocumentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DownloadEmployeeContractDocumentdefaultApplicationProblemPlusJSONResponse) VisitDownloadEmployeeContractDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeDocumentsRequestObject struct {
+	ID ID `json:"id"`
+}
+
+type ListEmployeeDocumentsResponseObject interface {
+	VisitListEmployeeDocumentsResponse(w http.ResponseWriter) error
+}
+
+type ListEmployeeDocuments200JSONResponse EmployeeDocumentList
+
+func (response ListEmployeeDocuments200JSONResponse) VisitListEmployeeDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeDocuments401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListEmployeeDocuments401ApplicationProblemPlusJSONResponse) VisitListEmployeeDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeDocuments403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListEmployeeDocuments403ApplicationProblemPlusJSONResponse) VisitListEmployeeDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeDocuments404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListEmployeeDocuments404ApplicationProblemPlusJSONResponse) VisitListEmployeeDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeDocumentsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListEmployeeDocumentsdefaultApplicationProblemPlusJSONResponse) VisitListEmployeeDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeDocumentRequestObject struct {
+	ID   ID `json:"id"`
+	Body *CreateEmployeeDocumentJSONRequestBody
+}
+
+type CreateEmployeeDocumentResponseObject interface {
+	VisitCreateEmployeeDocumentResponse(w http.ResponseWriter) error
+}
+
+type CreateEmployeeDocument201JSONResponse EmployeeDocument
+
+func (response CreateEmployeeDocument201JSONResponse) VisitCreateEmployeeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeDocument400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeDocument400ApplicationProblemPlusJSONResponse) VisitCreateEmployeeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeDocument401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeDocument401ApplicationProblemPlusJSONResponse) VisitCreateEmployeeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeDocument403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeDocument403ApplicationProblemPlusJSONResponse) VisitCreateEmployeeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeDocument404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeDocument404ApplicationProblemPlusJSONResponse) VisitCreateEmployeeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeDocument422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeDocument422ApplicationProblemPlusJSONResponse) VisitCreateEmployeeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeDocumentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateEmployeeDocumentdefaultApplicationProblemPlusJSONResponse) VisitCreateEmployeeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteEmployeeDocumentRequestObject struct {
+	ID         ID         `json:"id"`
+	DocumentID DocumentID `json:"documentId"`
+}
+
+type DeleteEmployeeDocumentResponseObject interface {
+	VisitDeleteEmployeeDocumentResponse(w http.ResponseWriter) error
+}
+
+type DeleteEmployeeDocument204Response struct {
+}
+
+func (response DeleteEmployeeDocument204Response) VisitDeleteEmployeeDocumentResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteEmployeeDocument401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteEmployeeDocument401ApplicationProblemPlusJSONResponse) VisitDeleteEmployeeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteEmployeeDocument403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteEmployeeDocument403ApplicationProblemPlusJSONResponse) VisitDeleteEmployeeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteEmployeeDocument404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteEmployeeDocument404ApplicationProblemPlusJSONResponse) VisitDeleteEmployeeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteEmployeeDocumentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteEmployeeDocumentdefaultApplicationProblemPlusJSONResponse) VisitDeleteEmployeeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadEmployeeDocumentRequestObject struct {
+	ID         ID         `json:"id"`
+	DocumentID DocumentID `json:"documentId"`
+}
+
+type DownloadEmployeeDocumentResponseObject interface {
+	VisitDownloadEmployeeDocumentResponse(w http.ResponseWriter) error
+}
+
+type DownloadEmployeeDocument200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type DownloadEmployeeDocument200JSONResponse struct {
+	Body    DownloadTicket
+	Headers DownloadEmployeeDocument200ResponseHeaders
+}
+
+func (response DownloadEmployeeDocument200JSONResponse) VisitDownloadEmployeeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadEmployeeDocument401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response DownloadEmployeeDocument401ApplicationProblemPlusJSONResponse) VisitDownloadEmployeeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadEmployeeDocument403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DownloadEmployeeDocument403ApplicationProblemPlusJSONResponse) VisitDownloadEmployeeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadEmployeeDocument404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DownloadEmployeeDocument404ApplicationProblemPlusJSONResponse) VisitDownloadEmployeeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadEmployeeDocumentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DownloadEmployeeDocumentdefaultApplicationProblemPlusJSONResponse) VisitDownloadEmployeeDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeFamilyRequestObject struct {
+	ID ID `json:"id"`
+}
+
+type GetEmployeeFamilyResponseObject interface {
+	VisitGetEmployeeFamilyResponse(w http.ResponseWriter) error
+}
+
+type GetEmployeeFamily200JSONResponse EmployeeFamily
+
+func (response GetEmployeeFamily200JSONResponse) VisitGetEmployeeFamilyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeFamily401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetEmployeeFamily401ApplicationProblemPlusJSONResponse) VisitGetEmployeeFamilyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeFamily403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetEmployeeFamily403ApplicationProblemPlusJSONResponse) VisitGetEmployeeFamilyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeFamily404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetEmployeeFamily404ApplicationProblemPlusJSONResponse) VisitGetEmployeeFamilyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeFamilydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetEmployeeFamilydefaultApplicationProblemPlusJSONResponse) VisitGetEmployeeFamilyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceEmployeeFamilyRequestObject struct {
+	ID   ID `json:"id"`
+	Body *ReplaceEmployeeFamilyJSONRequestBody
+}
+
+type ReplaceEmployeeFamilyResponseObject interface {
+	VisitReplaceEmployeeFamilyResponse(w http.ResponseWriter) error
+}
+
+type ReplaceEmployeeFamily200JSONResponse EmployeeFamily
+
+func (response ReplaceEmployeeFamily200JSONResponse) VisitReplaceEmployeeFamilyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceEmployeeFamily400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceEmployeeFamily400ApplicationProblemPlusJSONResponse) VisitReplaceEmployeeFamilyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceEmployeeFamily401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceEmployeeFamily401ApplicationProblemPlusJSONResponse) VisitReplaceEmployeeFamilyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceEmployeeFamily403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceEmployeeFamily403ApplicationProblemPlusJSONResponse) VisitReplaceEmployeeFamilyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceEmployeeFamily404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceEmployeeFamily404ApplicationProblemPlusJSONResponse) VisitReplaceEmployeeFamilyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceEmployeeFamily422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response ReplaceEmployeeFamily422ApplicationProblemPlusJSONResponse) VisitReplaceEmployeeFamilyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceEmployeeFamilydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ReplaceEmployeeFamilydefaultApplicationProblemPlusJSONResponse) VisitReplaceEmployeeFamilyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeJobsRequestObject struct {
+	ID ID `json:"id"`
+}
+
+type ListEmployeeJobsResponseObject interface {
+	VisitListEmployeeJobsResponse(w http.ResponseWriter) error
+}
+
+type ListEmployeeJobs200JSONResponse EmployeeJobList
+
+func (response ListEmployeeJobs200JSONResponse) VisitListEmployeeJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeJobs401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListEmployeeJobs401ApplicationProblemPlusJSONResponse) VisitListEmployeeJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeJobs403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListEmployeeJobs403ApplicationProblemPlusJSONResponse) VisitListEmployeeJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeJobs404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListEmployeeJobs404ApplicationProblemPlusJSONResponse) VisitListEmployeeJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEmployeeJobsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListEmployeeJobsdefaultApplicationProblemPlusJSONResponse) VisitListEmployeeJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeJobRequestObject struct {
+	ID   ID `json:"id"`
+	Body *CreateEmployeeJobJSONRequestBody
+}
+
+type CreateEmployeeJobResponseObject interface {
+	VisitCreateEmployeeJobResponse(w http.ResponseWriter) error
+}
+
+type CreateEmployeeJob201JSONResponse EmployeeJob
+
+func (response CreateEmployeeJob201JSONResponse) VisitCreateEmployeeJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeJob400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeJob400ApplicationProblemPlusJSONResponse) VisitCreateEmployeeJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeJob401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeJob401ApplicationProblemPlusJSONResponse) VisitCreateEmployeeJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeJob403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeJob403ApplicationProblemPlusJSONResponse) VisitCreateEmployeeJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeJob404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeJob404ApplicationProblemPlusJSONResponse) VisitCreateEmployeeJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeJob422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeJob422ApplicationProblemPlusJSONResponse) VisitCreateEmployeeJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeJobdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateEmployeeJobdefaultApplicationProblemPlusJSONResponse) VisitCreateEmployeeJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealEmployeeRequestObject struct {
+	ID   ID `json:"id"`
+	Body *RevealEmployeeJSONRequestBody
+}
+
+type RevealEmployeeResponseObject interface {
+	VisitRevealEmployeeResponse(w http.ResponseWriter) error
+}
+
+type RevealEmployee200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type RevealEmployee200JSONResponse struct {
+	Body    EmployeeReveal
+	Headers RevealEmployee200ResponseHeaders
+}
+
+func (response RevealEmployee200JSONResponse) VisitRevealEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealEmployee400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RevealEmployee400ApplicationProblemPlusJSONResponse) VisitRevealEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealEmployee401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RevealEmployee401ApplicationProblemPlusJSONResponse) VisitRevealEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealEmployee403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RevealEmployee403ApplicationProblemPlusJSONResponse) VisitRevealEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealEmployee404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RevealEmployee404ApplicationProblemPlusJSONResponse) VisitRevealEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealEmployee422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response RevealEmployee422ApplicationProblemPlusJSONResponse) VisitRevealEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealEmployeedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RevealEmployeedefaultApplicationProblemPlusJSONResponse) VisitRevealEmployeeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeSalaryRequestObject struct {
+	ID ID `json:"id"`
+}
+
+type GetEmployeeSalaryResponseObject interface {
+	VisitGetEmployeeSalaryResponse(w http.ResponseWriter) error
+}
+
+type GetEmployeeSalary200JSONResponse EmployeeSalary
+
+func (response GetEmployeeSalary200JSONResponse) VisitGetEmployeeSalaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeSalary401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetEmployeeSalary401ApplicationProblemPlusJSONResponse) VisitGetEmployeeSalaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeSalary403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetEmployeeSalary403ApplicationProblemPlusJSONResponse) VisitGetEmployeeSalaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeSalary404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetEmployeeSalary404ApplicationProblemPlusJSONResponse) VisitGetEmployeeSalaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeSalarydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetEmployeeSalarydefaultApplicationProblemPlusJSONResponse) VisitGetEmployeeSalaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeSalaryRequestObject struct {
+	ID   ID `json:"id"`
+	Body *CreateEmployeeSalaryJSONRequestBody
+}
+
+type CreateEmployeeSalaryResponseObject interface {
+	VisitCreateEmployeeSalaryResponse(w http.ResponseWriter) error
+}
+
+type CreateEmployeeSalary201JSONResponse SalaryAssignmentResult
+
+func (response CreateEmployeeSalary201JSONResponse) VisitCreateEmployeeSalaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeSalary400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeSalary400ApplicationProblemPlusJSONResponse) VisitCreateEmployeeSalaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeSalary401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeSalary401ApplicationProblemPlusJSONResponse) VisitCreateEmployeeSalaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeSalary403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeSalary403ApplicationProblemPlusJSONResponse) VisitCreateEmployeeSalaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeSalary404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeSalary404ApplicationProblemPlusJSONResponse) VisitCreateEmployeeSalaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeSalary422ApplicationProblemPlusJSONResponse SalaryValidationProblem
+
+func (response CreateEmployeeSalary422ApplicationProblemPlusJSONResponse) VisitCreateEmployeeSalaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeSalarydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateEmployeeSalarydefaultApplicationProblemPlusJSONResponse) VisitCreateEmployeeSalaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeTaxProfileRequestObject struct {
+	ID ID `json:"id"`
+}
+
+type GetEmployeeTaxProfileResponseObject interface {
+	VisitGetEmployeeTaxProfileResponse(w http.ResponseWriter) error
+}
+
+type GetEmployeeTaxProfile200JSONResponse EmployeeTaxProfileState
+
+func (response GetEmployeeTaxProfile200JSONResponse) VisitGetEmployeeTaxProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeTaxProfile401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetEmployeeTaxProfile401ApplicationProblemPlusJSONResponse) VisitGetEmployeeTaxProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeTaxProfile403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetEmployeeTaxProfile403ApplicationProblemPlusJSONResponse) VisitGetEmployeeTaxProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeTaxProfile404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetEmployeeTaxProfile404ApplicationProblemPlusJSONResponse) VisitGetEmployeeTaxProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmployeeTaxProfiledefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetEmployeeTaxProfiledefaultApplicationProblemPlusJSONResponse) VisitGetEmployeeTaxProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetEmployeeTaxProfileRequestObject struct {
+	ID   ID `json:"id"`
+	Body *SetEmployeeTaxProfileJSONRequestBody
+}
+
+type SetEmployeeTaxProfileResponseObject interface {
+	VisitSetEmployeeTaxProfileResponse(w http.ResponseWriter) error
+}
+
+type SetEmployeeTaxProfile200JSONResponse EmployeeTaxProfileState
+
+func (response SetEmployeeTaxProfile200JSONResponse) VisitSetEmployeeTaxProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetEmployeeTaxProfile400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response SetEmployeeTaxProfile400ApplicationProblemPlusJSONResponse) VisitSetEmployeeTaxProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetEmployeeTaxProfile401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response SetEmployeeTaxProfile401ApplicationProblemPlusJSONResponse) VisitSetEmployeeTaxProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetEmployeeTaxProfile403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SetEmployeeTaxProfile403ApplicationProblemPlusJSONResponse) VisitSetEmployeeTaxProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetEmployeeTaxProfile404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response SetEmployeeTaxProfile404ApplicationProblemPlusJSONResponse) VisitSetEmployeeTaxProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetEmployeeTaxProfile422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response SetEmployeeTaxProfile422ApplicationProblemPlusJSONResponse) VisitSetEmployeeTaxProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetEmployeeTaxProfiledefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetEmployeeTaxProfiledefaultApplicationProblemPlusJSONResponse) VisitSetEmployeeTaxProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeUploadRequestObject struct {
+	ID   ID `json:"id"`
+	Body *CreateEmployeeUploadJSONRequestBody
+}
+
+type CreateEmployeeUploadResponseObject interface {
+	VisitCreateEmployeeUploadResponse(w http.ResponseWriter) error
+}
+
+type CreateEmployeeUpload201JSONResponse UploadTicket
+
+func (response CreateEmployeeUpload201JSONResponse) VisitCreateEmployeeUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeUpload400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeUpload400ApplicationProblemPlusJSONResponse) VisitCreateEmployeeUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeUpload401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeUpload401ApplicationProblemPlusJSONResponse) VisitCreateEmployeeUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeUpload403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeUpload403ApplicationProblemPlusJSONResponse) VisitCreateEmployeeUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeUpload404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeUpload404ApplicationProblemPlusJSONResponse) VisitCreateEmployeeUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeUpload422ApplicationProblemPlusJSONResponse struct {
+	ValidationFailedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEmployeeUpload422ApplicationProblemPlusJSONResponse) VisitCreateEmployeeUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ValidationFailedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEmployeeUploaddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateEmployeeUploaddefaultApplicationProblemPlusJSONResponse) VisitCreateEmployeeUploadResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListEntitiesRequestObject struct {
 }
 
@@ -5667,6 +11002,87 @@ type StrictServerInterface interface {
 	// UpdateDepartment Ubah departemen
 	// (PATCH /api/v1/departments/{id})
 	UpdateDepartment(ctx context.Context, request UpdateDepartmentRequestObject) (UpdateDepartmentResponseObject, error)
+	// ListEmployees Daftar karyawan (K01)
+	// (GET /api/v1/employees)
+	ListEmployees(ctx context.Context, request ListEmployeesRequestObject) (ListEmployeesResponseObject, error)
+	// CreateEmployee Tambah karyawan (K03)
+	// (POST /api/v1/employees)
+	CreateEmployee(ctx context.Context, request CreateEmployeeRequestObject) (CreateEmployeeResponseObject, error)
+	// GetEmployee Detail karyawan (K02)
+	// (GET /api/v1/employees/{id})
+	GetEmployee(ctx context.Context, request GetEmployeeRequestObject) (GetEmployeeResponseObject, error)
+	// UpdateEmployee Ubah data pribadi atau status karyawan
+	// (PATCH /api/v1/employees/{id})
+	UpdateEmployee(ctx context.Context, request UpdateEmployeeRequestObject) (UpdateEmployeeResponseObject, error)
+	// ListEmployeeBankAccounts Rekening bank
+	// (GET /api/v1/employees/{id}/bank-accounts)
+	ListEmployeeBankAccounts(ctx context.Context, request ListEmployeeBankAccountsRequestObject) (ListEmployeeBankAccountsResponseObject, error)
+	// CreateEmployeeBankAccount Tambah rekening
+	// (POST /api/v1/employees/{id}/bank-accounts)
+	CreateEmployeeBankAccount(ctx context.Context, request CreateEmployeeBankAccountRequestObject) (CreateEmployeeBankAccountResponseObject, error)
+	// DeleteEmployeeBankAccount Hapus rekening
+	// (DELETE /api/v1/employees/{id}/bank-accounts/{accountId})
+	DeleteEmployeeBankAccount(ctx context.Context, request DeleteEmployeeBankAccountRequestObject) (DeleteEmployeeBankAccountResponseObject, error)
+	// UpdateEmployeeBankAccount Ubah nama pemilik atau jadikan rekening utama
+	// (PATCH /api/v1/employees/{id}/bank-accounts/{accountId})
+	UpdateEmployeeBankAccount(ctx context.Context, request UpdateEmployeeBankAccountRequestObject) (UpdateEmployeeBankAccountResponseObject, error)
+	// GetEmployeeBpjs Kepesertaan BPJS
+	// (GET /api/v1/employees/{id}/bpjs)
+	GetEmployeeBpjs(ctx context.Context, request GetEmployeeBpjsRequestObject) (GetEmployeeBpjsResponseObject, error)
+	// SetEmployeeBpjs Simpan kepesertaan BPJS
+	// (PUT /api/v1/employees/{id}/bpjs)
+	SetEmployeeBpjs(ctx context.Context, request SetEmployeeBpjsRequestObject) (SetEmployeeBpjsResponseObject, error)
+	// ListEmployeeContracts Riwayat kontrak
+	// (GET /api/v1/employees/{id}/contracts)
+	ListEmployeeContracts(ctx context.Context, request ListEmployeeContractsRequestObject) (ListEmployeeContractsResponseObject, error)
+	// CreateEmployeeContract Tambah kontrak atau perpanjangan
+	// (POST /api/v1/employees/{id}/contracts)
+	CreateEmployeeContract(ctx context.Context, request CreateEmployeeContractRequestObject) (CreateEmployeeContractResponseObject, error)
+	// DownloadEmployeeContractDocument Tautan unduh dokumen kontrak
+	// (POST /api/v1/employees/{id}/contracts/{contractId}/download)
+	DownloadEmployeeContractDocument(ctx context.Context, request DownloadEmployeeContractDocumentRequestObject) (DownloadEmployeeContractDocumentResponseObject, error)
+	// ListEmployeeDocuments Dokumen pribadi karyawan
+	// (GET /api/v1/employees/{id}/documents)
+	ListEmployeeDocuments(ctx context.Context, request ListEmployeeDocumentsRequestObject) (ListEmployeeDocumentsResponseObject, error)
+	// CreateEmployeeDocument Simpan dokumen yang sudah diunggah
+	// (POST /api/v1/employees/{id}/documents)
+	CreateEmployeeDocument(ctx context.Context, request CreateEmployeeDocumentRequestObject) (CreateEmployeeDocumentResponseObject, error)
+	// DeleteEmployeeDocument Hapus dokumen
+	// (DELETE /api/v1/employees/{id}/documents/{documentId})
+	DeleteEmployeeDocument(ctx context.Context, request DeleteEmployeeDocumentRequestObject) (DeleteEmployeeDocumentResponseObject, error)
+	// DownloadEmployeeDocument Tautan unduh dokumen
+	// (POST /api/v1/employees/{id}/documents/{documentId}/download)
+	DownloadEmployeeDocument(ctx context.Context, request DownloadEmployeeDocumentRequestObject) (DownloadEmployeeDocumentResponseObject, error)
+	// GetEmployeeFamily Anggota keluarga
+	// (GET /api/v1/employees/{id}/family)
+	GetEmployeeFamily(ctx context.Context, request GetEmployeeFamilyRequestObject) (GetEmployeeFamilyResponseObject, error)
+	// ReplaceEmployeeFamily Ganti daftar anggota keluarga
+	// (PUT /api/v1/employees/{id}/family)
+	ReplaceEmployeeFamily(ctx context.Context, request ReplaceEmployeeFamilyRequestObject) (ReplaceEmployeeFamilyResponseObject, error)
+	// ListEmployeeJobs Riwayat jabatan (mutasi)
+	// (GET /api/v1/employees/{id}/jobs)
+	ListEmployeeJobs(ctx context.Context, request ListEmployeeJobsRequestObject) (ListEmployeeJobsResponseObject, error)
+	// CreateEmployeeJob Tambah jabatan baru (mutasi, promosi, ganti atasan)
+	// (POST /api/v1/employees/{id}/jobs)
+	CreateEmployeeJob(ctx context.Context, request CreateEmployeeJobRequestObject) (CreateEmployeeJobResponseObject, error)
+	// RevealEmployee Tampilkan NIK, NPWP, atau nomor rekening
+	// (POST /api/v1/employees/{id}/reveal)
+	RevealEmployee(ctx context.Context, request RevealEmployeeRequestObject) (RevealEmployeeResponseObject, error)
+	// GetEmployeeSalary Gaji karyawan (tab Gaji)
+	// (GET /api/v1/employees/{id}/salary)
+	GetEmployeeSalary(ctx context.Context, request GetEmployeeSalaryRequestObject) (GetEmployeeSalaryResponseObject, error)
+	// CreateEmployeeSalary Tambah gaji baru per tanggal berlaku
+	// (POST /api/v1/employees/{id}/salary)
+	CreateEmployeeSalary(ctx context.Context, request CreateEmployeeSalaryRequestObject) (CreateEmployeeSalaryResponseObject, error)
+	// GetEmployeeTaxProfile Profil pajak (PTKP, NPWP)
+	// (GET /api/v1/employees/{id}/tax-profile)
+	GetEmployeeTaxProfile(ctx context.Context, request GetEmployeeTaxProfileRequestObject) (GetEmployeeTaxProfileResponseObject, error)
+	// SetEmployeeTaxProfile Simpan profil pajak per tanggal berlaku
+	// (PUT /api/v1/employees/{id}/tax-profile)
+	SetEmployeeTaxProfile(ctx context.Context, request SetEmployeeTaxProfileRequestObject) (SetEmployeeTaxProfileResponseObject, error)
+	// CreateEmployeeUpload Minta URL unggah file (presigned)
+	// (POST /api/v1/employees/{id}/uploads)
+	CreateEmployeeUpload(ctx context.Context, request CreateEmployeeUploadRequestObject) (CreateEmployeeUploadResponseObject, error)
 	// ListEntities Daftar entitas (PT)
 	// (GET /api/v1/entities)
 	ListEntities(ctx context.Context, request ListEntitiesRequestObject) (ListEntitiesResponseObject, error)
@@ -6303,6 +11719,802 @@ func (sh *strictHandler) UpdateDepartment(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// ListEmployees operation middleware
+func (sh *strictHandler) ListEmployees(w http.ResponseWriter, r *http.Request, params ListEmployeesParams) {
+	var request ListEmployeesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListEmployees(ctx, request.(ListEmployeesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListEmployees")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListEmployeesResponseObject); ok {
+		if err := validResponse.VisitListEmployeesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateEmployee operation middleware
+func (sh *strictHandler) CreateEmployee(w http.ResponseWriter, r *http.Request) {
+	var request CreateEmployeeRequestObject
+
+	var body CreateEmployeeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateEmployee(ctx, request.(CreateEmployeeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateEmployee")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateEmployeeResponseObject); ok {
+		if err := validResponse.VisitCreateEmployeeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetEmployee operation middleware
+func (sh *strictHandler) GetEmployee(w http.ResponseWriter, r *http.Request, id ID) {
+	var request GetEmployeeRequestObject
+
+	request.ID = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetEmployee(ctx, request.(GetEmployeeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetEmployee")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetEmployeeResponseObject); ok {
+		if err := validResponse.VisitGetEmployeeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateEmployee operation middleware
+func (sh *strictHandler) UpdateEmployee(w http.ResponseWriter, r *http.Request, id ID) {
+	var request UpdateEmployeeRequestObject
+
+	request.ID = id
+
+	var body UpdateEmployeeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateEmployee(ctx, request.(UpdateEmployeeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateEmployee")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateEmployeeResponseObject); ok {
+		if err := validResponse.VisitUpdateEmployeeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListEmployeeBankAccounts operation middleware
+func (sh *strictHandler) ListEmployeeBankAccounts(w http.ResponseWriter, r *http.Request, id ID) {
+	var request ListEmployeeBankAccountsRequestObject
+
+	request.ID = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListEmployeeBankAccounts(ctx, request.(ListEmployeeBankAccountsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListEmployeeBankAccounts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListEmployeeBankAccountsResponseObject); ok {
+		if err := validResponse.VisitListEmployeeBankAccountsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateEmployeeBankAccount operation middleware
+func (sh *strictHandler) CreateEmployeeBankAccount(w http.ResponseWriter, r *http.Request, id ID) {
+	var request CreateEmployeeBankAccountRequestObject
+
+	request.ID = id
+
+	var body CreateEmployeeBankAccountJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateEmployeeBankAccount(ctx, request.(CreateEmployeeBankAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateEmployeeBankAccount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateEmployeeBankAccountResponseObject); ok {
+		if err := validResponse.VisitCreateEmployeeBankAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteEmployeeBankAccount operation middleware
+func (sh *strictHandler) DeleteEmployeeBankAccount(w http.ResponseWriter, r *http.Request, id ID, accountID BankAccountID) {
+	var request DeleteEmployeeBankAccountRequestObject
+
+	request.ID = id
+	request.AccountID = accountID
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteEmployeeBankAccount(ctx, request.(DeleteEmployeeBankAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteEmployeeBankAccount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteEmployeeBankAccountResponseObject); ok {
+		if err := validResponse.VisitDeleteEmployeeBankAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateEmployeeBankAccount operation middleware
+func (sh *strictHandler) UpdateEmployeeBankAccount(w http.ResponseWriter, r *http.Request, id ID, accountID BankAccountID) {
+	var request UpdateEmployeeBankAccountRequestObject
+
+	request.ID = id
+	request.AccountID = accountID
+
+	var body UpdateEmployeeBankAccountJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateEmployeeBankAccount(ctx, request.(UpdateEmployeeBankAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateEmployeeBankAccount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateEmployeeBankAccountResponseObject); ok {
+		if err := validResponse.VisitUpdateEmployeeBankAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetEmployeeBpjs operation middleware
+func (sh *strictHandler) GetEmployeeBpjs(w http.ResponseWriter, r *http.Request, id ID) {
+	var request GetEmployeeBpjsRequestObject
+
+	request.ID = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetEmployeeBpjs(ctx, request.(GetEmployeeBpjsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetEmployeeBpjs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetEmployeeBpjsResponseObject); ok {
+		if err := validResponse.VisitGetEmployeeBpjsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetEmployeeBpjs operation middleware
+func (sh *strictHandler) SetEmployeeBpjs(w http.ResponseWriter, r *http.Request, id ID) {
+	var request SetEmployeeBpjsRequestObject
+
+	request.ID = id
+
+	var body SetEmployeeBpjsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetEmployeeBpjs(ctx, request.(SetEmployeeBpjsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetEmployeeBpjs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetEmployeeBpjsResponseObject); ok {
+		if err := validResponse.VisitSetEmployeeBpjsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListEmployeeContracts operation middleware
+func (sh *strictHandler) ListEmployeeContracts(w http.ResponseWriter, r *http.Request, id ID) {
+	var request ListEmployeeContractsRequestObject
+
+	request.ID = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListEmployeeContracts(ctx, request.(ListEmployeeContractsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListEmployeeContracts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListEmployeeContractsResponseObject); ok {
+		if err := validResponse.VisitListEmployeeContractsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateEmployeeContract operation middleware
+func (sh *strictHandler) CreateEmployeeContract(w http.ResponseWriter, r *http.Request, id ID) {
+	var request CreateEmployeeContractRequestObject
+
+	request.ID = id
+
+	var body CreateEmployeeContractJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateEmployeeContract(ctx, request.(CreateEmployeeContractRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateEmployeeContract")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateEmployeeContractResponseObject); ok {
+		if err := validResponse.VisitCreateEmployeeContractResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DownloadEmployeeContractDocument operation middleware
+func (sh *strictHandler) DownloadEmployeeContractDocument(w http.ResponseWriter, r *http.Request, id ID, contractID ContractID) {
+	var request DownloadEmployeeContractDocumentRequestObject
+
+	request.ID = id
+	request.ContractID = contractID
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DownloadEmployeeContractDocument(ctx, request.(DownloadEmployeeContractDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DownloadEmployeeContractDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DownloadEmployeeContractDocumentResponseObject); ok {
+		if err := validResponse.VisitDownloadEmployeeContractDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListEmployeeDocuments operation middleware
+func (sh *strictHandler) ListEmployeeDocuments(w http.ResponseWriter, r *http.Request, id ID) {
+	var request ListEmployeeDocumentsRequestObject
+
+	request.ID = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListEmployeeDocuments(ctx, request.(ListEmployeeDocumentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListEmployeeDocuments")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListEmployeeDocumentsResponseObject); ok {
+		if err := validResponse.VisitListEmployeeDocumentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateEmployeeDocument operation middleware
+func (sh *strictHandler) CreateEmployeeDocument(w http.ResponseWriter, r *http.Request, id ID) {
+	var request CreateEmployeeDocumentRequestObject
+
+	request.ID = id
+
+	var body CreateEmployeeDocumentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateEmployeeDocument(ctx, request.(CreateEmployeeDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateEmployeeDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateEmployeeDocumentResponseObject); ok {
+		if err := validResponse.VisitCreateEmployeeDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteEmployeeDocument operation middleware
+func (sh *strictHandler) DeleteEmployeeDocument(w http.ResponseWriter, r *http.Request, id ID, documentID DocumentID) {
+	var request DeleteEmployeeDocumentRequestObject
+
+	request.ID = id
+	request.DocumentID = documentID
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteEmployeeDocument(ctx, request.(DeleteEmployeeDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteEmployeeDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteEmployeeDocumentResponseObject); ok {
+		if err := validResponse.VisitDeleteEmployeeDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DownloadEmployeeDocument operation middleware
+func (sh *strictHandler) DownloadEmployeeDocument(w http.ResponseWriter, r *http.Request, id ID, documentID DocumentID) {
+	var request DownloadEmployeeDocumentRequestObject
+
+	request.ID = id
+	request.DocumentID = documentID
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DownloadEmployeeDocument(ctx, request.(DownloadEmployeeDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DownloadEmployeeDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DownloadEmployeeDocumentResponseObject); ok {
+		if err := validResponse.VisitDownloadEmployeeDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetEmployeeFamily operation middleware
+func (sh *strictHandler) GetEmployeeFamily(w http.ResponseWriter, r *http.Request, id ID) {
+	var request GetEmployeeFamilyRequestObject
+
+	request.ID = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetEmployeeFamily(ctx, request.(GetEmployeeFamilyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetEmployeeFamily")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetEmployeeFamilyResponseObject); ok {
+		if err := validResponse.VisitGetEmployeeFamilyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReplaceEmployeeFamily operation middleware
+func (sh *strictHandler) ReplaceEmployeeFamily(w http.ResponseWriter, r *http.Request, id ID) {
+	var request ReplaceEmployeeFamilyRequestObject
+
+	request.ID = id
+
+	var body ReplaceEmployeeFamilyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReplaceEmployeeFamily(ctx, request.(ReplaceEmployeeFamilyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReplaceEmployeeFamily")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReplaceEmployeeFamilyResponseObject); ok {
+		if err := validResponse.VisitReplaceEmployeeFamilyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListEmployeeJobs operation middleware
+func (sh *strictHandler) ListEmployeeJobs(w http.ResponseWriter, r *http.Request, id ID) {
+	var request ListEmployeeJobsRequestObject
+
+	request.ID = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListEmployeeJobs(ctx, request.(ListEmployeeJobsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListEmployeeJobs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListEmployeeJobsResponseObject); ok {
+		if err := validResponse.VisitListEmployeeJobsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateEmployeeJob operation middleware
+func (sh *strictHandler) CreateEmployeeJob(w http.ResponseWriter, r *http.Request, id ID) {
+	var request CreateEmployeeJobRequestObject
+
+	request.ID = id
+
+	var body CreateEmployeeJobJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateEmployeeJob(ctx, request.(CreateEmployeeJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateEmployeeJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateEmployeeJobResponseObject); ok {
+		if err := validResponse.VisitCreateEmployeeJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevealEmployee operation middleware
+func (sh *strictHandler) RevealEmployee(w http.ResponseWriter, r *http.Request, id ID) {
+	var request RevealEmployeeRequestObject
+
+	request.ID = id
+
+	var body RevealEmployeeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevealEmployee(ctx, request.(RevealEmployeeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevealEmployee")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevealEmployeeResponseObject); ok {
+		if err := validResponse.VisitRevealEmployeeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetEmployeeSalary operation middleware
+func (sh *strictHandler) GetEmployeeSalary(w http.ResponseWriter, r *http.Request, id ID) {
+	var request GetEmployeeSalaryRequestObject
+
+	request.ID = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetEmployeeSalary(ctx, request.(GetEmployeeSalaryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetEmployeeSalary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetEmployeeSalaryResponseObject); ok {
+		if err := validResponse.VisitGetEmployeeSalaryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateEmployeeSalary operation middleware
+func (sh *strictHandler) CreateEmployeeSalary(w http.ResponseWriter, r *http.Request, id ID) {
+	var request CreateEmployeeSalaryRequestObject
+
+	request.ID = id
+
+	var body CreateEmployeeSalaryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateEmployeeSalary(ctx, request.(CreateEmployeeSalaryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateEmployeeSalary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateEmployeeSalaryResponseObject); ok {
+		if err := validResponse.VisitCreateEmployeeSalaryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetEmployeeTaxProfile operation middleware
+func (sh *strictHandler) GetEmployeeTaxProfile(w http.ResponseWriter, r *http.Request, id ID) {
+	var request GetEmployeeTaxProfileRequestObject
+
+	request.ID = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetEmployeeTaxProfile(ctx, request.(GetEmployeeTaxProfileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetEmployeeTaxProfile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetEmployeeTaxProfileResponseObject); ok {
+		if err := validResponse.VisitGetEmployeeTaxProfileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetEmployeeTaxProfile operation middleware
+func (sh *strictHandler) SetEmployeeTaxProfile(w http.ResponseWriter, r *http.Request, id ID) {
+	var request SetEmployeeTaxProfileRequestObject
+
+	request.ID = id
+
+	var body SetEmployeeTaxProfileJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetEmployeeTaxProfile(ctx, request.(SetEmployeeTaxProfileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetEmployeeTaxProfile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetEmployeeTaxProfileResponseObject); ok {
+		if err := validResponse.VisitSetEmployeeTaxProfileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateEmployeeUpload operation middleware
+func (sh *strictHandler) CreateEmployeeUpload(w http.ResponseWriter, r *http.Request, id ID) {
+	var request CreateEmployeeUploadRequestObject
+
+	request.ID = id
+
+	var body CreateEmployeeUploadJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateEmployeeUpload(ctx, request.(CreateEmployeeUploadRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateEmployeeUpload")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateEmployeeUploadResponseObject); ok {
+		if err := validResponse.VisitCreateEmployeeUploadResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListEntities operation middleware
 func (sh *strictHandler) ListEntities(w http.ResponseWriter, r *http.Request) {
 	var request ListEntitiesRequestObject
@@ -6805,198 +13017,352 @@ func (sh *strictHandler) GetHealthz(w http.ResponseWriter, r *http.Request) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"ia2Cnn0IOgf+/wMA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
