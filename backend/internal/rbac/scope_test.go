@@ -23,9 +23,11 @@ type namedRow struct {
 	Row
 }
 
-// people: "self" is the test user's own employee, "report" reports to it,
-// the others sit in different places; "nojob" has no active job.
+// people: "self" is the test user's own employee and reports to "boss",
+// as does "e1b2d2" (a peer); "report" reports to "self"; the others sit in
+// different places; "nojob" and "boss" have no placement in this snapshot.
 var people = []namedRow{
+	{"boss", Row{EmployeeID: otherManager}},
 	{"self", Row{EmployeeID: testEmployee, EntityID: entity1, BranchID: branch1, DepartmentID: dept1, ManagerEmployeeID: &otherManager}},
 	{"report", Row{EmployeeID: uuid.New(), EntityID: entity2, BranchID: branch2, DepartmentID: dept2, ManagerEmployeeID: ptr(testEmployee)}},
 	{"e1b2d2", Row{EmployeeID: uuid.New(), EntityID: entity1, BranchID: branch2, DepartmentID: dept2, ManagerEmployeeID: &otherManager}},
@@ -35,7 +37,7 @@ var people = []namedRow{
 	{"nojob", Row{EmployeeID: uuid.New()}},
 }
 
-var everyone = []string{"e1b2d2", "e2b1d2", "e2b2d1", "e2b2d2", "nojob", "report", "self"}
+var everyone = []string{"boss", "e1b2d2", "e2b1d2", "e2b2d1", "e2b2d2", "nojob", "report", "self"}
 
 type filterCase struct {
 	name string
@@ -65,14 +67,35 @@ func filterCases() []filterCase {
 
 		{"employee does not see other employees", employee(), EmployeesView, nil},
 		{"employee sees own profile without scope", employee(), MeProfile, []string{"self"}},
-		{"employee scope rows give nothing", NewSubject(testUser, ptr(testEmployee), []string{"employee"}, []ScopeRow{{ScopeEntity, entity1}}, false), EmployeesView, nil},
+		{"employee scope rows give nothing", NewSubject(testUser, ptr(testEmployee), []string{"employee"}, []ScopeRow{{ScopeEntity, entity1}}, Reporting{}), EmployeesView, nil},
 
 		{"manager sees the direct team without scope", manager(), EmployeesView, []string{"report"}},
 		{"manager sees team attendance", manager(), AttendanceView, []string{"report"}},
 		{"manager may not see team salaries", manager(), EmployeeSalaryView, nil},
 		{"manager has own data", manager(), MeLeave, []string{"self"}},
+		{"manager may not see team documents", manager(), EmployeeDocumentsView, nil},
+		{"manager may not reveal team identity numbers", manager(), EmployeeIdentityReveal, nil},
+		{"hr admin reveals identity numbers in scope", hrAdmin(ScopeRow{ScopeEntity, entity1}), EmployeeIdentityReveal, []string{"e1b2d2", "self"}},
+		{"payroll admin may not reveal identity numbers", payrollAdmin(ScopeRow{ScopeEntity, entity1}), EmployeeIdentityReveal, nil},
+
+		// #18: the org chart reaches each user's own scope or team.
+		{"super admin chart is the whole tenant", superAdmin(), OrganizationChart, everyone},
+		{"employee chart is own team: manager, peers, reports, self", employee(), OrganizationChart, []string{"boss", "e1b2d2", "report", "self"}},
+		{"employee without a manager sees reports and self", NewSubject(testUser, ptr(testEmployee), []string{"employee"}, nil, Reporting{}), OrganizationChart, []string{"report", "self"}},
+		{"employee own team stops at the chart", employee(), MeProfile, []string{"self"}},
+		{"manager chart is own team", manager(), OrganizationChart, []string{"boss", "e1b2d2", "report", "self"}},
+		{"manager without the employee role sees the direct team", NewSubject(testUser, ptr(testEmployee), nil, nil, Reporting{IsManager: true, ReportsTo: &otherManager}), OrganizationChart, []string{"report"}},
+		{"manager does not see the structure", manager(), OrganizationView, nil},
+		{"hr admin chart is scope and own team", hrAdmin(ScopeRow{ScopeBranch, branch1}), OrganizationChart, []string{"e2b1d2", "report", "self"}},
+		{"hr admin structure is scope only", hrAdmin(ScopeRow{ScopeBranch, branch1}), OrganizationView, []string{"e2b1d2", "self"}},
+		{"payroll admin without scope charts only own team", payrollAdmin(), OrganizationChart, []string{"report", "self"}},
+
+		// #20: Payroll Admin reads approved leave in scope, not leave.view.
+		{"payroll admin reads approved leave in scope", payrollAdmin(ScopeRow{ScopeDepartment, dept1}), LeaveApprovedView, []string{"e2b2d1", "self"}},
+		{"payroll admin has no leave.view", payrollAdmin(ScopeRow{ScopeDepartment, dept1}), LeaveView, nil},
+
 		{"hr admin who manages a team sees scope and team",
-			NewSubject(testUser, ptr(testEmployee), []string{"employee", "hr_admin"}, []ScopeRow{{ScopeEntity, entity1}}, true),
+			NewSubject(testUser, ptr(testEmployee), []string{"employee", "hr_admin"}, []ScopeRow{{ScopeEntity, entity1}}, Reporting{IsManager: true}),
 			EmployeesView, []string{"e1b2d2", "report", "self"}},
 	}
 }
@@ -103,7 +126,7 @@ func TestFilterAllows(t *testing.T) {
 	if !(Filter{}).None() || (Filter{}).Allows(people[0].Row) {
 		t.Error("the zero Filter must allow nothing")
 	}
-	if NewSubject(testUser, nil, nil, nil, false).Filter("unknown.permission").Allows(people[0].Row) {
+	if NewSubject(testUser, nil, nil, nil, Reporting{}).Filter("unknown.permission").Allows(people[0].Row) {
 		t.Error("an unknown permission must allow nothing")
 	}
 }
@@ -168,5 +191,75 @@ func TestFilterSQL(t *testing.T) {
 				t.Errorf("visible %d + hidden %d != %d rows", len(got), hidden, len(people))
 			}
 		})
+	}
+}
+
+// TestCoversEntity: actions on a whole entity (payroll runs) need the entity
+// in scope or Super Admin; a branch or department scope never covers an
+// entity (decision #21).
+func TestCoversEntity(t *testing.T) {
+	tests := []struct {
+		name string
+		sub  Subject
+		perm Permission
+		want []uuid.UUID
+	}{
+		{"super admin covers every entity", superAdmin(), PayrollManage, []uuid.UUID{entity1, entity2}},
+		{"payroll admin with entity scope covers it", payrollAdmin(ScopeRow{ScopeEntity, entity1}), PayrollManage, []uuid.UUID{entity1}},
+		{"payroll admin with branch scope covers no entity", payrollAdmin(ScopeRow{ScopeBranch, branch1}, ScopeRow{ScopeBranch, branch2}), PayrollManage, nil},
+		{"payroll admin with department scope covers no entity", payrollAdmin(ScopeRow{ScopeDepartment, dept1}), PayrollView, nil},
+		{"payroll admin without scope covers no entity", payrollAdmin(), PayrollManage, nil},
+		{"hr admin with entity scope has no payroll", hrAdmin(ScopeRow{ScopeEntity, entity1}), PayrollManage, nil},
+		{"manager covers no entity", manager(), OrganizationChart, nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f := tc.sub.Filter(tc.perm)
+			for _, e := range []uuid.UUID{entity1, entity2} {
+				if got, want := f.CoversEntity(e), slices.Contains(tc.want, e); got != want {
+					t.Errorf("CoversEntity(%v) = %v, want %v", e, got, want)
+				}
+			}
+			if !f.All && f.CoversEntity(uuid.Nil) {
+				t.Error("a run without an entity is covered")
+			}
+		})
+	}
+}
+
+// TestEntitySQL runs EntitySQL in PostgreSQL and expects what CoversEntity
+// says.
+func TestEntitySQL(t *testing.T) {
+	app, _ := dbtest.Open(t)
+	entities := []uuid.UUID{entity1, entity2, uuid.New()}
+	for _, sub := range []Subject{superAdmin(), payrollAdmin(ScopeRow{ScopeEntity, entity2}), payrollAdmin(ScopeRow{ScopeBranch, branch1}), payrollAdmin(), employee()} {
+		f := sub.Filter(PayrollManage)
+		cond, args := f.EntitySQL("r.entity_id", 2)
+		rows, err := app.Query(t.Context(), `SELECT r.entity_id FROM unnest($1::uuid[]) AS r(entity_id) WHERE `+cond+` ORDER BY r.entity_id`,
+			append([]any{entities}, args...)...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []uuid.UUID
+		for rows.Next() {
+			var id uuid.UUID
+			if err := rows.Scan(&id); err != nil {
+				t.Fatal(err)
+			}
+			got = append(got, id)
+		}
+		if err := rows.Err(); err != nil {
+			t.Fatal(err)
+		}
+		var want []uuid.UUID
+		for _, e := range entities {
+			if f.CoversEntity(e) {
+				want = append(want, e)
+			}
+		}
+		slices.SortFunc(want, func(a, b uuid.UUID) int { return slices.Compare(a[:], b[:]) })
+		if !slices.Equal(got, want) {
+			t.Errorf("%v: SQL selects %v, want %v", sub.Roles, got, want)
+		}
 	}
 }

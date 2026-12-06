@@ -19,18 +19,22 @@ func ptr[T any](v T) *T { return &v }
 
 // The five kinds of user of docs/06-modules.md#rbac. Admins other than the
 // first Super Admin are also employees, as the product says.
-func superAdmin() Subject { return NewSubject(testUser, nil, []string{"super_admin"}, nil, false) }
+func superAdmin() Subject {
+	return NewSubject(testUser, nil, []string{"super_admin"}, nil, Reporting{})
+}
 func hrAdmin(scopes ...ScopeRow) Subject {
-	return NewSubject(testUser, ptr(testEmployee), []string{"employee", "hr_admin"}, scopes, false)
+	return NewSubject(testUser, ptr(testEmployee), []string{"employee", "hr_admin"}, scopes, Reporting{})
 }
 func payrollAdmin(scopes ...ScopeRow) Subject {
-	return NewSubject(testUser, ptr(testEmployee), []string{"employee", "payroll_admin"}, scopes, false)
+	return NewSubject(testUser, ptr(testEmployee), []string{"employee", "payroll_admin"}, scopes, Reporting{})
 }
+
+// employee and manager report to otherManager (scope_test.go).
 func employee() Subject {
-	return NewSubject(testUser, ptr(testEmployee), []string{"employee"}, nil, false)
+	return NewSubject(testUser, ptr(testEmployee), []string{"employee"}, nil, Reporting{ReportsTo: &otherManager})
 }
 func manager() Subject {
-	return NewSubject(testUser, ptr(testEmployee), []string{"employee"}, nil, true)
+	return NewSubject(testUser, ptr(testEmployee), []string{"employee"}, nil, Reporting{IsManager: true, ReportsTo: &otherManager})
 }
 
 var meAll = []Permission{MeHome, MeClockIn, MeAttendance, MeLeave, MePayslips, MeProfile}
@@ -45,10 +49,10 @@ func TestPermissionsPerRole(t *testing.T) {
 	}{
 		{"super admin without employee", superAdmin(), []Permission{
 			DashboardHR,
-			EmployeesView, EmployeesManage, EmployeeDocumentsView, EmployeeSalaryView, EmployeeSalaryManage,
+			EmployeesView, EmployeesManage, EmployeeDocumentsView, EmployeeIdentityReveal, EmployeeSalaryView, EmployeeSalaryManage,
 			OrganizationChart, OrganizationView, OrganizationManage,
 			AttendanceView, AttendanceManage,
-			LeaveView, LeaveManage, ApprovalsDecide,
+			LeaveView, LeaveApprovedView, LeaveManage, ApprovalsDecide,
 			PayrollView, PayrollManage,
 			ReportsHR, ReportsPayroll, ReportsTeam,
 			SettingsCompany, SettingsUsers, SettingsAttendanceLeave, SettingsSalaryComponents,
@@ -56,7 +60,7 @@ func TestPermissionsPerRole(t *testing.T) {
 		}},
 		{"hr admin", hrAdmin(), append(slices.Clone(meAll),
 			DashboardHR,
-			EmployeesView, EmployeesManage, EmployeeDocumentsView,
+			EmployeesView, EmployeesManage, EmployeeDocumentsView, EmployeeIdentityReveal,
 			OrganizationChart, OrganizationView, OrganizationManage,
 			AttendanceView, AttendanceManage,
 			LeaveView, LeaveManage, ApprovalsDecide,
@@ -68,7 +72,7 @@ func TestPermissionsPerRole(t *testing.T) {
 			EmployeesView, EmployeeSalaryView, EmployeeSalaryManage,
 			OrganizationChart, OrganizationView,
 			AttendanceView,
-			LeaveView,
+			LeaveApprovedView,
 			PayrollView, PayrollManage,
 			ReportsPayroll,
 			SettingsSalaryComponents,
@@ -77,13 +81,13 @@ func TestPermissionsPerRole(t *testing.T) {
 		{"manager (derived)", manager(), append(slices.Clone(meAll),
 			DashboardTeam,
 			EmployeesView,
-			OrganizationChart, OrganizationView,
+			OrganizationChart,
 			AttendanceView,
 			LeaveView, ApprovalsDecide,
 			ReportsTeam,
 		)},
-		{"manager flag without an employee is ignored", NewSubject(testUser, nil, []string{"employee"}, nil, true), []Permission{OrganizationChart}},
-		{"unknown role holds nothing", NewSubject(testUser, nil, []string{"owner"}, nil, false), nil},
+		{"manager flag without an employee is ignored", NewSubject(testUser, nil, []string{"employee"}, nil, Reporting{IsManager: true}), []Permission{OrganizationChart}},
+		{"unknown role holds nothing", NewSubject(testUser, nil, []string{"owner"}, nil, Reporting{}), nil},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -114,6 +118,34 @@ func TestDocumentedRules(t *testing.T) {
 	// Payroll Admin views employees without personal documents.
 	if payrollAdmin().Can(EmployeeDocumentsView) || payrollAdmin().Can(EmployeesManage) {
 		t.Error("payroll admin sees documents or manages employees")
+	}
+	// #19: personal documents and revealing NIK, NPWP and bank account
+	// numbers are for Super Admin and HR Admin only, not for Atasan.
+	for _, p := range []Permission{EmployeeDocumentsView, EmployeeIdentityReveal} {
+		for _, sub := range []Subject{payrollAdmin(), employee(), manager()} {
+			if sub.Can(p) {
+				t.Errorf("%v holds %s", sub.Roles, p)
+			}
+		}
+		if !superAdmin().Can(p) || !hrAdmin().Can(p) {
+			t.Errorf("%s is not held by Super Admin and HR Admin", p)
+		}
+	}
+	// #18: Atasan and Karyawan see the org chart of their own team, not
+	// the structure.
+	for _, sub := range []Subject{employee(), manager()} {
+		if !sub.Can(OrganizationChart) || sub.Can(OrganizationView) || sub.Can(OrganizationManage) {
+			t.Errorf("%v: chart %v, structure %v", sub.Roles, sub.Can(OrganizationChart), sub.Can(OrganizationView))
+		}
+	}
+	// #20: Payroll Admin does not approve and reads only approved leave and
+	// overtime, on Rekap kehadiran.
+	pa := payrollAdmin()
+	if pa.Can(ApprovalsDecide) || pa.Can(LeaveView) || pa.Can(LeaveManage) || !pa.Can(LeaveApprovedView) {
+		t.Error("payroll admin leave access is not read-only approved leave")
+	}
+	if matrix[LeaveApprovedView].menu != httpapi.MenuCodeAttendanceRecap {
+		t.Errorf("approved leave opens %q, want attendance_recap", matrix[LeaveApprovedView].menu)
 	}
 	// Super Admin holds every permission a stored role holds ("Penuh",
 	// "Semua", "Lihat"); only what belongs to a derived grantee (own data,
@@ -180,7 +212,7 @@ func TestMenu(t *testing.T) {
 		{"employee", employee(), me, []string{"organization"}},
 		{"employee who manages a team", manager(), me,
 			[]string{"employees", "organization", "attendance_recap", "approvals", "reports"}},
-		{"no roles and no employee", NewSubject(testUser, nil, nil, nil, false), nil, nil},
+		{"no roles and no employee", NewSubject(testUser, nil, nil, nil, Reporting{}), nil, nil},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -223,7 +255,7 @@ func TestNewSubject(t *testing.T) {
 	entity, branch, dept := uuid.New(), uuid.New(), uuid.New()
 	rows := []ScopeRow{{ScopeEntity, entity}, {ScopeBranch, branch}, {ScopeDepartment, dept}, {"region", uuid.New()}}
 
-	hr := NewSubject(testUser, ptr(testEmployee), []string{"hr_admin", "hr_admin", "owner"}, rows, false)
+	hr := NewSubject(testUser, ptr(testEmployee), []string{"hr_admin", "hr_admin", "owner"}, rows, Reporting{})
 	if !slices.Equal(hr.Roles, []Grantee{HRAdmin}) {
 		t.Errorf("roles = %v", hr.Roles)
 	}
@@ -233,11 +265,20 @@ func TestNewSubject(t *testing.T) {
 	}
 
 	// Super Admin always has all data; its user_scopes rows are not used.
-	sa := NewSubject(testUser, nil, []string{"super_admin"}, rows, false)
+	sa := NewSubject(testUser, nil, []string{"super_admin"}, rows, Reporting{})
 	if !sa.Scope.All || len(sa.Scope.EntityIDs) != 0 || sa.Scope.Empty() {
 		t.Errorf("super admin scope = %+v", sa.Scope)
 	}
-	if !NewSubject(testUser, nil, []string{"hr_admin"}, nil, false).Scope.Empty() {
+	if !NewSubject(testUser, nil, []string{"hr_admin"}, nil, Reporting{}).Scope.Empty() {
 		t.Error("hr admin without user_scopes has a scope")
+	}
+
+	// The reporting line needs a linked employee.
+	boss := uuid.New()
+	if s := NewSubject(testUser, nil, []string{"employee"}, nil, Reporting{IsManager: true, ReportsTo: &boss}); s.IsManager || s.ReportsTo != nil {
+		t.Errorf("unlinked subject kept its reporting line: %+v", s)
+	}
+	if s := NewSubject(testUser, ptr(testEmployee), []string{"employee"}, nil, Reporting{IsManager: true, ReportsTo: &boss}); !s.IsManager || s.ReportsTo == nil || *s.ReportsTo != boss {
+		t.Errorf("linked subject lost its reporting line: %+v", s)
 	}
 }

@@ -23,24 +23,36 @@ const (
 	DashboardHR   Permission = "dashboard.hr"   // D01 Dashboard HR
 	DashboardTeam Permission = "dashboard.team" // team summary on D02 for Atasan
 
-	EmployeesView         Permission = "employees.view"
-	EmployeesManage       Permission = "employees.manage"
-	EmployeeDocumentsView Permission = "employees.documents.view" // personal documents; Payroll Admin sees employees without them
-	EmployeeSalaryView    Permission = "employees.salary.view"
-	EmployeeSalaryManage  Permission = "employees.salary.manage"
+	// EmployeesView shows employees with NIK, NPWP and bank account
+	// numbers masked, without documents and without salary.
+	EmployeesView          Permission = "employees.view"
+	EmployeesManage        Permission = "employees.manage"
+	EmployeeDocumentsView  Permission = "employees.documents.view"  // personal documents (decision #19)
+	EmployeeIdentityReveal Permission = "employees.identity.reveal" // POST /employees/{id}/reveal of NIK, NPWP, bank account (decision #19)
+	EmployeeSalaryView     Permission = "employees.salary.view"
+	EmployeeSalaryManage   Permission = "employees.salary.manage"
 
-	OrganizationChart  Permission = "organization.chart" // org chart ("Lihat bagan")
+	OrganizationChart  Permission = "organization.chart" // org chart ("Lihat bagan"), people in reach (decision #18)
 	OrganizationView   Permission = "organization.view"  // entities, branches, departments, positions, grades
 	OrganizationManage Permission = "organization.manage"
 
 	AttendanceView   Permission = "attendance.view" // T03 rekap kehadiran
 	AttendanceManage Permission = "attendance.manage"
 
-	LeaveView       Permission = "leave.view" // leave and overtime of others
-	LeaveManage     Permission = "leave.manage"
-	ApprovalsDecide Permission = "approvals.decide" // C04: approve or reject leave, overtime, attendance corrections
+	LeaveView Permission = "leave.view" // leave and overtime of others, every status
+	// LeaveApprovedView reads approved leave (unpaid leave included) and
+	// approved overtime of others as payroll input, on T03 Rekap kehadiran
+	// (decision #20). Holders of LeaveView need it not.
+	LeaveApprovedView Permission = "leave.approved.view"
+	LeaveManage       Permission = "leave.manage"
+	ApprovalsDecide   Permission = "approvals.decide" // C04: approve or reject leave, overtime, attendance corrections
 
-	PayrollView   Permission = "payroll.view"
+	// PayrollView reads runs, results and payslips. A whole run (its
+	// totals) needs Filter.CoversEntity; otherwise only the items of
+	// employees the filter allows (decision #21).
+	PayrollView Permission = "payroll.view"
+	// PayrollManage creates, calculates, approves, locks and publishes
+	// runs: only on an entity the filter covers (Filter.CoversEntity).
 	PayrollManage Permission = "payroll.manage"
 
 	ReportsHR      Permission = "reports.hr"      // headcount, attendance, leave, overtime (no salary)
@@ -60,28 +72,48 @@ type permissionDef struct {
 	// menu is the sidebar entry this permission opens; "" opens none.
 	menu     httpapi.MenuCode
 	grantees []Grantee
+	// widened overrides the reach of a grantee for this permission only.
+	widened map[Grantee]reach
 }
 
 func grant(menu httpapi.MenuCode, grantees ...Grantee) permissionDef {
 	return permissionDef{menu: menu, grantees: grantees}
 }
 
+// reaching gives grantee g reach r for this permission instead of the
+// grantee's own reach.
+func (d permissionDef) reaching(g Grantee, r reach) permissionDef {
+	d.widened = map[Grantee]reach{g: r}
+	return d
+}
+
+// reachOf is how far grantee g sees rows through this permission.
+func (d permissionDef) reachOf(g Grantee) reach {
+	if r, ok := d.widened[g]; ok {
+		return r
+	}
+	return g.reach()
+}
+
 // matrix is the RBAC matrix of docs/06-modules.md#rbac, the only place
 // that says who holds what. Change the document and this table together.
 //
-//	| Menu          | Super Admin | HR Admin           | Payroll Admin      | Atasan          | Karyawan        |
-//	| Beranda       | Dashboard HR| Dashboard HR       | Dashboard HR       | + ringkasan tim | Beranda         |
-//	| Karyawan      | Penuh       | Penuh              | Lihat tanpa dokumen| Lihat tim       | -               |
-//	| Organisasi    | Penuh       | Penuh              | Lihat              | Lihat           | Lihat bagan     |
-//	| Absensi       | Penuh       | Penuh              | Lihat rekap        | Rekap tim       | Clock-in, sendiri|
-//	| Cuti & lembur | Penuh       | Penuh              | Lihat              | Setujui tim     | Ajukan, sendiri |
-//	| Payroll       | Penuh       | -                  | Penuh              | -               | Slip sendiri    |
-//	| Laporan       | Semua       | HR (tanpa gaji)    | Payroll & pajak    | Tim             | -               |
-//	| Pengaturan    | Penuh+users | Kehadiran & cuti   | Komponen gaji      | -               | -               |
-//	| Log audit     | Lihat       | -                  | -                  | -               | -               |
+//	| Menu          | Super Admin | HR Admin           | Payroll Admin          | Atasan          | Karyawan        |
+//	| Beranda       | Dashboard HR| Dashboard HR       | Dashboard HR           | + ringkasan tim | Beranda         |
+//	| Karyawan      | Penuh       | Penuh              | Lihat, gaji            | Lihat tim       | -               |
+//	| Organisasi    | Penuh       | Penuh              | Lihat                  | Bagan tim       | Bagan tim       |
+//	| Absensi       | Penuh       | Penuh              | Lihat rekap            | Rekap tim       | Clock-in, sendiri|
+//	| Cuti & lembur | Penuh       | Penuh              | Lihat disetujui (T03)  | Setujui tim     | Ajukan, sendiri |
+//	| Payroll       | Penuh       | -                  | Penuh (run: entitas)   | -               | Slip sendiri    |
+//	| Laporan       | Semua       | HR (tanpa gaji)    | Payroll & pajak        | Tim             | -               |
+//	| Pengaturan    | Penuh+users | Kehadiran & cuti   | Komponen gaji          | -               | -               |
+//	| Log audit     | Lihat       | -                  | -                      | -               | -               |
 //
 // Salary amounts are for Super Admin and Payroll Admin only, reading and
-// writing, although Payroll Admin only views the Karyawan menu.
+// writing, although Payroll Admin only views the Karyawan menu. Personal
+// documents and revealing NIK, NPWP and bank account numbers are for Super
+// Admin and HR Admin only (#19). Every grant reaches the grantee's rows
+// (Subject.Filter): the org chart shows Karyawan their own team (#18).
 var matrix = map[Permission]permissionDef{
 	MeHome:       grant(httpapi.MenuCodeHome, Self),
 	MeClockIn:    grant(httpapi.MenuCodeClockIn, Self),
@@ -93,24 +125,31 @@ var matrix = map[Permission]permissionDef{
 	DashboardHR:   grant(httpapi.MenuCodeHrDashboard, SuperAdmin, HRAdmin, PayrollAdmin),
 	DashboardTeam: grant("", Manager),
 
-	EmployeesView:         grant(httpapi.MenuCodeEmployees, SuperAdmin, HRAdmin, PayrollAdmin, Manager),
-	EmployeesManage:       grant(httpapi.MenuCodeEmployees, SuperAdmin, HRAdmin),
-	EmployeeDocumentsView: grant(httpapi.MenuCodeEmployees, SuperAdmin, HRAdmin),
-	EmployeeSalaryView:    grant(httpapi.MenuCodeEmployees, SuperAdmin, PayrollAdmin),
-	EmployeeSalaryManage:  grant(httpapi.MenuCodeEmployees, SuperAdmin, PayrollAdmin),
+	EmployeesView:          grant(httpapi.MenuCodeEmployees, SuperAdmin, HRAdmin, PayrollAdmin, Manager),
+	EmployeesManage:        grant(httpapi.MenuCodeEmployees, SuperAdmin, HRAdmin),
+	EmployeeDocumentsView:  grant(httpapi.MenuCodeEmployees, SuperAdmin, HRAdmin),
+	EmployeeIdentityReveal: grant(httpapi.MenuCodeEmployees, SuperAdmin, HRAdmin),
+	EmployeeSalaryView:     grant(httpapi.MenuCodeEmployees, SuperAdmin, PayrollAdmin),
+	EmployeeSalaryManage:   grant(httpapi.MenuCodeEmployees, SuperAdmin, PayrollAdmin),
 
-	OrganizationChart:  grant(httpapi.MenuCodeOrganization, SuperAdmin, HRAdmin, PayrollAdmin, Manager, Employee),
-	OrganizationView:   grant(httpapi.MenuCodeOrganization, SuperAdmin, HRAdmin, PayrollAdmin, Manager),
+	// Atasan sees the direct team, Karyawan their own team (#18); a manager
+	// who is also an employee gets both.
+	OrganizationChart: grant(httpapi.MenuCodeOrganization, SuperAdmin, HRAdmin, PayrollAdmin, Manager, Employee).
+		reaching(Employee, reachCircle),
+	// Structure (entities, branches) within scope; Atasan and Karyawan
+	// have the chart only (#18).
+	OrganizationView:   grant(httpapi.MenuCodeOrganization, SuperAdmin, HRAdmin, PayrollAdmin),
 	OrganizationManage: grant(httpapi.MenuCodeOrganization, SuperAdmin, HRAdmin),
 
 	AttendanceView:   grant(httpapi.MenuCodeAttendanceRecap, SuperAdmin, HRAdmin, PayrollAdmin, Manager),
 	AttendanceManage: grant(httpapi.MenuCodeAttendanceRecap, SuperAdmin, HRAdmin),
 
-	// Payroll Admin's "Lihat" on Cuti & lembur has no screen of its own:
-	// C04 Persetujuan is for Atasan and HR (docs/07-ui-screens.md).
-	LeaveView:       grant("", SuperAdmin, HRAdmin, PayrollAdmin, Manager),
-	LeaveManage:     grant("", SuperAdmin, HRAdmin),
-	ApprovalsDecide: grant(httpapi.MenuCodeApprovals, SuperAdmin, HRAdmin, Manager),
+	// Payroll Admin does not approve and has no Persetujuan menu; approved
+	// leave and overtime reach it on T03 Rekap kehadiran (#20).
+	LeaveView:         grant("", SuperAdmin, HRAdmin, Manager),
+	LeaveApprovedView: grant(httpapi.MenuCodeAttendanceRecap, SuperAdmin, PayrollAdmin),
+	LeaveManage:       grant("", SuperAdmin, HRAdmin),
+	ApprovalsDecide:   grant(httpapi.MenuCodeApprovals, SuperAdmin, HRAdmin, Manager),
 
 	PayrollView:   grant(httpapi.MenuCodePayroll, SuperAdmin, PayrollAdmin),
 	PayrollManage: grant(httpapi.MenuCodePayroll, SuperAdmin, PayrollAdmin),

@@ -37,21 +37,25 @@ const (
 // unknown token, or an expired session.
 var ErrNoSession = errors.New("auth: no valid session")
 
-// ManagerResolver tells whether an employee is the manager of another
-// employee's active job (employee_jobs.manager_employee_id). Atasan is
-// derived, not stored as a role: the answer becomes rbac.Subject.IsManager
-// (the Manager grantee of the permission matrix) and is_manager of
-// GET /auth/me. employee_jobs arrives in HRIS-008, whose employee module
-// implements this and is wired with WithManagerResolver in cmd/api; until
-// then the default answers false. IsManager runs inside the request's
-// tenant transaction (tx), so RLS applies.
+// ManagerResolver places an employee in the reporting line of the active
+// jobs (employee_jobs.manager_employee_id): whether the employee manages
+// another employee's active job, and who manages the employee's own job.
+// Atasan is derived, not stored as a role: IsManager becomes
+// rbac.Subject.IsManager (the Manager grantee of the permission matrix)
+// and is_manager of GET /auth/me; ReportsTo gives Karyawan their own team
+// on the org chart. employee_jobs arrives in HRIS-008, whose employee
+// module implements this and is wired with WithManagerResolver in cmd/api;
+// until then the default answers the zero Reporting. Reporting runs inside
+// the request's tenant transaction (tx), so RLS applies.
 type ManagerResolver interface {
-	IsManager(ctx context.Context, tx pgx.Tx, employeeID uuid.UUID) (bool, error)
+	Reporting(ctx context.Context, tx pgx.Tx, employeeID uuid.UUID) (rbac.Reporting, error)
 }
 
 type noManagers struct{}
 
-func (noManagers) IsManager(context.Context, pgx.Tx, uuid.UUID) (bool, error) { return false, nil }
+func (noManagers) Reporting(context.Context, pgx.Tx, uuid.UUID) (rbac.Reporting, error) {
+	return rbac.Reporting{}, nil
+}
 
 // Service holds the auth rules. It is safe for concurrent use.
 type Service struct {
@@ -698,8 +702,8 @@ func (s *Service) Logout(ctx context.Context, t tenant.Tenant, token string, met
 }
 
 // Subject loads what authorization needs about the signed-in user: roles,
-// user_scopes, the linked employee and whether that employee manages a
-// team (ManagerResolver).
+// user_scopes, the linked employee and its reporting line
+// (ManagerResolver).
 func (s *Service) Subject(ctx context.Context, t tenant.Tenant, p Principal) (rbac.Subject, error) {
 	var sub rbac.Subject
 	err := s.inTx(ctx, t, p.UserID, func(tx pgx.Tx, q *authdb.Queries) error {
@@ -726,13 +730,13 @@ func (s *Service) loadSubject(ctx context.Context, tx pgx.Tx, q *authdb.Queries,
 	for _, r := range rows {
 		scopes = append(scopes, rbac.ScopeRow{Type: rbac.ScopeType(r.ScopeType), ID: r.ScopeID})
 	}
-	isManager := false
+	var rep rbac.Reporting
 	if employeeID != nil {
-		if isManager, err = s.managers.IsManager(ctx, tx, *employeeID); err != nil {
-			return rbac.Subject{}, fmt.Errorf("auth: manager check: %w", err)
+		if rep, err = s.managers.Reporting(ctx, tx, *employeeID); err != nil {
+			return rbac.Subject{}, fmt.Errorf("auth: reporting line: %w", err)
 		}
 	}
-	return rbac.NewSubject(userID, employeeID, roles, scopes, isManager), nil
+	return rbac.NewSubject(userID, employeeID, roles, scopes, rep), nil
 }
 
 // Me describes the signed-in user for GET /auth/me. Roles, is_manager,
