@@ -704,6 +704,522 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar karyawan (K01)
+         * @description Karyawan dalam jangkauan `employees.view`: Super Admin semua; HR Admin
+         *     dan Payroll Admin karyawan yang jabatan aktifnya ada di scope
+         *     entitas, cabang, atau departemennya; Atasan tim langsung (jabatan
+         *     aktif dengan `manager_employee_id` = dirinya). Jabatan aktif adalah
+         *     baris `employee_jobs` dengan `effective_from` terbaru yang tidak
+         *     melewati hari ini (WIB). Filter hanya mempersempit; server tetap
+         *     menegakkan jangkauan. NIK tidak pernah dikirim di daftar.
+         *
+         *     `salary_status` hanya untuk pemegang `employees.salary.view` (Super
+         *     Admin, Payroll Admin); peran lain yang mengirimnya → 403. Di setiap
+         *     item, `salary_status` bernilai `null` bagi peran lain.
+         *
+         *     Paginasi: 25 per halaman (bawaan `limit`), `next_cursor` untuk
+         *     halaman berikutnya, `total` jumlah semua hasil dengan filter yang
+         *     sama. Cursor hanya berlaku untuk filter dan sort yang sama.
+         */
+        get: operations["listEmployees"];
+        put?: never;
+        /**
+         * Tambah karyawan (K03)
+         * @description Untuk pemegang `employees.manage` (Super Admin, HR Admin). Jabatan
+         *     awal harus di dalam scope pemanggil (di luar scope → 422 di field
+         *     `job.entity_id`/`job.branch_id`/`job.department_id`). Karyawan dibuat
+         *     tanpa gaji: body tidak menerima gaji (field tak dikenal → 422
+         *     `unknown_field`), gaji diisi lewat `POST /employees/{id}/salary` oleh
+         *     Super Admin atau Payroll Admin; sampai itu `salary_status` = `missing`.
+         *
+         *     Jabatan awal berlaku sejak `join_date`; kontrak awal wajib. NIK 16
+         *     digit, unik per tenant (422 `duplicate`). Email unik per tenant (422
+         *     `duplicate`). `employee_number` unik per tenant; bila tidak dikirim,
+         *     server memberi nomor berikutnya (angka 5 digit, mis. `00042`).
+         *     Tercatat di log audit (`employee.create`, NIK ter-mask).
+         */
+        post: operations["createEmployee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Detail karyawan (K02)
+         * @description Karyawan di luar jangkauan `employees.view` → 404. NIK ter-mask;
+         *     `salary_status` hanya untuk Super Admin dan Payroll Admin (selain itu
+         *     `null`). `warnings` berisi peringatan header K02; `access` memberi
+         *     tahu tombol dan tab yang boleh tampil bagi pemanggil.
+         */
+        get: operations["getEmployee"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Ubah data pribadi atau status karyawan
+         * @description Untuk pemegang `employees.manage` dalam jangkauannya; di luar
+         *     jangkauan → 404. Field yang tidak dikirim tetap; field opsional yang
+         *     dikirim `null` dikosongkan. Jabatan diubah lewat
+         *     `POST /employees/{id}/jobs`, kontrak lewat `/contracts`, gaji lewat
+         *     `/salary`. Menonaktifkan (`status` = `inactive`) wajib `end_date`;
+         *     karyawan nonaktif tetap tersimpan. Mengaktifkan kembali mengosongkan
+         *     `end_date` dan `end_reason`. Tercatat di log audit
+         *     (`employee.update`, NIK ter-mask).
+         */
+        patch: operations["updateEmployee"];
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tampilkan NIK, NPWP, atau nomor rekening
+         * @description Nilai asli untuk tombol "Tampilkan". Hanya Super Admin dan HR Admin
+         *     (`employees.identity.reveal`, keputusan #19); Payroll Admin dan Atasan
+         *     → 403. Karyawan di luar jangkauan → 404. `npwp` membuka NPWP profil
+         *     pajak yang berlaku; `bank_account` wajib `bank_account_id`. Setiap
+         *     panggilan tercatat di log audit (`employee.reveal`, hanya nama field,
+         *     tanpa nilai). Respons `Cache-Control: no-store`.
+         */
+        post: operations["revealEmployee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Riwayat jabatan (mutasi)
+         * @description Semua baris jabatan karyawan, terbaru dulu, termasuk yang berlaku di
+         *     masa depan. `is_current` menandai jabatan aktif hari ini. Jangkauan
+         *     sama dengan `GET /employees/{id}`.
+         */
+        get: operations["listEmployeeJobs"];
+        put?: never;
+        /**
+         * Tambah jabatan baru (mutasi, promosi, ganti atasan)
+         * @description Membuat baris jabatan baru yang berlaku sejak `effective_from`; baris
+         *     lama tidak diubah. `effective_from` tidak boleh sebelum `join_date`
+         *     dan tidak boleh sama dengan baris yang sudah ada (422 `duplicate`).
+         *     Cabang harus milik entitas; jabatan (position) yang terikat departemen
+         *     harus sesuai departemennya; atasan harus karyawan lain tanpa membuat
+         *     lingkaran atasan. Karyawan dan jabatan barunya harus dalam jangkauan
+         *     `employees.manage` pemanggil. Tercatat di log audit
+         *     (`employee.job.create`).
+         */
+        post: operations["createEmployeeJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Riwayat kontrak
+         * @description Semua kontrak karyawan, terbaru dulu, ditambah peringatan kontrak:
+         *     `contract_ending_soon` (PKWT aktif berakhir dalam 30 hari) dan
+         *     `pkwt_total_exceeded` (total masa PKWT termasuk perpanjangan lebih
+         *     dari 5 tahun).
+         */
+        get: operations["listEmployeeContracts"];
+        put?: never;
+        /**
+         * Tambah kontrak atau perpanjangan
+         * @description PKWT dan probation wajib `end_date`; PKWTT tanpa `end_date`.
+         *     `extension_of_id` menunjuk kontrak karyawan yang sama yang
+         *     diperpanjang. `document_object_key` dari `POST /employees/{id}/uploads`
+         *     dengan `purpose` = `contract`. Tetap disimpan walau total PKWT lewat 5
+         *     tahun; respons membawa peringatannya. Tercatat di log audit
+         *     (`employee.contract.create`).
+         */
+        post: operations["createEmployeeContract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/contracts/{contractId}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+                /** @description Id kontrak. */
+                contractId: components["parameters"]["ContractID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tautan unduh dokumen kontrak
+         * @description Dokumen kontrak adalah dokumen pribadi: hanya Super Admin dan HR Admin
+         *     (`employees.documents.view`). URL presigned berlaku 5 menit. Kontrak
+         *     tanpa dokumen → 404. Tercatat di log audit
+         *     (`employee.contract.download`). Respons `Cache-Control: no-store`.
+         */
+        post: operations["downloadEmployeeContractDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/family": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /** Anggota keluarga */
+        get: operations["getEmployeeFamily"];
+        /**
+         * Ganti daftar anggota keluarga
+         * @description Mengganti seluruh daftar (kirim daftar kosong untuk menghapus semua).
+         *     Tercatat di log audit (`employee.family.replace`).
+         */
+        put: operations["replaceEmployeeFamily"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/tax-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Profil pajak (PTKP, NPWP)
+         * @description Profil pajak yang berlaku hari ini dan riwayatnya (effective-dated).
+         *     NPWP ter-mask; nilai asli lewat `POST /employees/{id}/reveal`.
+         */
+        get: operations["getEmployeeTaxProfile"];
+        /**
+         * Simpan profil pajak per tanggal berlaku
+         * @description Membuat baris baru yang berlaku sejak `effective_from`, atau mengganti
+         *     baris dengan tanggal yang sama. NPWP 16 digit (NIK boleh dipakai
+         *     sebagai NPWP); NPWP yang sudah dipakai karyawan lain → 422
+         *     `duplicate`. `ter_category` diturunkan dari `ptkp_status`. Tercatat
+         *     di log audit (`employee.tax_profile.set`, NPWP ter-mask).
+         */
+        put: operations["setEmployeeTaxProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/bpjs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /** Kepesertaan BPJS */
+        get: operations["getEmployeeBpjs"];
+        /**
+         * Simpan kepesertaan BPJS
+         * @description Mengganti seluruh data BPJS karyawan. Tercatat di log audit (`employee.bpjs.set`).
+         */
+        put: operations["setEmployeeBpjs"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/bank-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Rekening bank
+         * @description Rekening utama dulu. Nomor rekening ter-mask; nilai asli lewat `POST /employees/{id}/reveal`.
+         */
+        get: operations["listEmployeeBankAccounts"];
+        put?: never;
+        /**
+         * Tambah rekening
+         * @description Rekening pertama otomatis menjadi rekening utama; `is_primary` = true
+         *     memindahkan status utama dari rekening lain. Tercatat di log audit
+         *     (`employee.bank_account.create`, nomor ter-mask).
+         */
+        post: operations["createEmployeeBankAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/bank-accounts/{accountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+                /** @description Id rekening. */
+                accountId: components["parameters"]["BankAccountID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Hapus rekening
+         * @description Menghapus rekening utama yang masih punya rekening lain → 409 (pilih
+         *     rekening utama lain dulu). Tercatat di log audit
+         *     (`employee.bank_account.delete`, nomor ter-mask).
+         */
+        delete: operations["deleteEmployeeBankAccount"];
+        options?: never;
+        head?: never;
+        /**
+         * Ubah nama pemilik atau jadikan rekening utama
+         * @description `is_primary` hanya bisa `true` (rekening utama dipindah ke rekening
+         *     ini). Nomor rekening tidak bisa diubah: hapus lalu tambah rekening
+         *     baru. Tercatat di log audit (`employee.bank_account.update`).
+         */
+        patch: operations["updateEmployeeBankAccount"];
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Minta URL unggah file (presigned)
+         * @description Langkah 1 unggah: server memberi URL presigned (PUT, berlaku 15
+         *     menit) ke object storage di Indonesia. Klien mengirim file langsung ke
+         *     `upload_url` dengan method dan header di `headers`, lalu memakai
+         *     `object_key` di langkah 2: `POST /employees/{id}/documents`
+         *     (`purpose` = `document`, hanya Super Admin dan HR Admin),
+         *     `POST /employees/{id}/contracts` (`contract`), atau
+         *     `PATCH /employees/{id}` field `photo_object_key` (`photo`, hanya
+         *     JPEG/PNG). `object_key` hanya berlaku untuk karyawan dan tujuan yang
+         *     sama.
+         */
+        post: operations["createEmployeeUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Dokumen pribadi karyawan
+         * @description Hanya Super Admin dan HR Admin (`employees.documents.view`, keputusan
+         *     #19); Payroll Admin dan Atasan → 403. Terbaru dulu.
+         */
+        get: operations["listEmployeeDocuments"];
+        put?: never;
+        /**
+         * Simpan dokumen yang sudah diunggah
+         * @description Langkah 2 unggah: catat file di `object_key` (dari
+         *     `POST /employees/{id}/uploads` dengan `purpose` = `document`) sebagai
+         *     dokumen karyawan. Hanya Super Admin dan HR Admin. Tercatat di log
+         *     audit (`employee.document.create`).
+         */
+        post: operations["createEmployeeDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/documents/{documentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+                /** @description Id dokumen. */
+                documentId: components["parameters"]["DocumentID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Hapus dokumen
+         * @description Hanya Super Admin dan HR Admin. Tercatat di log audit (`employee.document.delete`).
+         */
+        delete: operations["deleteEmployeeDocument"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/documents/{documentId}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+                /** @description Id dokumen. */
+                documentId: components["parameters"]["DocumentID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tautan unduh dokumen
+         * @description URL presigned (GET, berlaku 5 menit). Hanya Super Admin dan HR Admin;
+         *     Payroll Admin dan Atasan → 403. Setiap panggilan tercatat di log
+         *     audit (`employee.document.download`). Respons `Cache-Control:
+         *     no-store`.
+         */
+        post: operations["downloadEmployeeDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/salary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Gaji karyawan (tab Gaji)
+         * @description Hanya Super Admin dan Payroll Admin (`employees.salary.view`,
+         *     keputusan #11); HR Admin dan Atasan → 403. Karyawan di luar scope
+         *     pemanggil → 404. Berisi gaji yang berlaku hari ini, riwayat
+         *     (effective-dated, terbaru dulu), dan upah minimum cabang jabatan
+         *     aktif untuk peringatan di form.
+         */
+        get: operations["getEmployeeSalary"];
+        put?: never;
+        /**
+         * Tambah gaji baru per tanggal berlaku
+         * @description Hanya Super Admin dan Payroll Admin (`employees.salary.manage`); HR
+         *     Admin → 403. Membuat baris gaji baru yang berlaku sejak
+         *     `effective_from`; baris lama tidak diubah (tanggal yang sama → 422
+         *     `duplicate`).
+         *
+         *     Upah minimum: dibandingkan dengan `rule_min_wages` wilayah cabang dari
+         *     jabatan yang berlaku pada `effective_from`. Bila gaji pokok di bawahnya
+         *     dan `below_min_wage_reason` kosong → 422 kode `below_min_wage` di
+         *     field `below_min_wage_reason` (problem membawa `min_wage`). Dengan
+         *     alasan, gaji disimpan dan `warnings` memuat `below_min_wage`. Bila
+         *     nominal upah minimum belum ada (cabang tanpa wilayah, atau wilayah
+         *     tanpa nominal yang berlaku), pemeriksaan dilewati: `min_wage.status`
+         *     = `unavailable` atau `no_region` dan `warnings` memuat
+         *     `min_wage_unavailable` dengan alasannya. Tercatat di log audit
+         *     (`employee.salary.create`, tanpa nominal).
+         */
+        post: operations["createEmployeeSalary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1162,6 +1678,609 @@ export interface components {
         OrgChart: {
             items: components["schemas"]["OrgChartNode"][];
         };
+        /**
+         * @description NIK (Nomor Induk Kependudukan) 16 digit.
+         * @example 3174010101900012
+         */
+        Nik: string;
+        /**
+         * @description Nomor karyawan, unik per tenant (huruf, angka, titik, garis miring, tanda hubung, garis bawah).
+         * @example 00042
+         */
+        EmployeeNumber: string;
+        /** @enum {string} */
+        Gender: "male" | "female";
+        /**
+         * @description islam, kristen (protestant), katolik (catholic), hindu, buddha (buddhist), konghucu (confucian), lainnya (other).
+         * @enum {string}
+         */
+        Religion: "islam" | "protestant" | "catholic" | "hindu" | "buddhist" | "confucian" | "other";
+        /** @enum {string} */
+        MaritalStatus: "single" | "married" | "divorced" | "widowed";
+        /** @enum {string} */
+        EmployeeStatus: "active" | "inactive";
+        /**
+         * @description Status kerja. `pkwtt` = karyawan tetap, `pkwt` = kontrak, `probation` = masa percobaan.
+         * @enum {string}
+         */
+        ContractType: "pkwtt" | "pkwt" | "probation";
+        /**
+         * @description Pola kerja untuk lembur (5 atau 6 hari kerja seminggu).
+         * @enum {string}
+         */
+        WorkPattern: "5_day" | "6_day";
+        /**
+         * @description `missing` = karyawan aktif tanpa gaji yang berlaku hari ini ("Gaji belum diatur").
+         * @enum {string}
+         */
+        SalaryStatus: "set" | "missing";
+        /**
+         * @default full_name
+         * @enum {string}
+         */
+        EmployeeSort: "full_name" | "-full_name" | "employee_number" | "-employee_number" | "join_date" | "-join_date" | "department" | "-department" | "branch" | "-branch" | "contract_type" | "-contract_type" | "status" | "-status";
+        /** @enum {string} */
+        PtkpStatus: "TK/0" | "TK/1" | "TK/2" | "TK/3" | "K/0" | "K/1" | "K/2" | "K/3";
+        /**
+         * @description Kategori TER PPh 21 yang diturunkan dari status PTKP (`docs/05-payroll-rules.md`).
+         * @enum {string}
+         */
+        TerCategory: "A" | "B" | "C";
+        /** @enum {string} */
+        FamilyRelation: "spouse" | "child" | "parent" | "sibling" | "other";
+        /**
+         * @description ktp, kk (kartu keluarga), npwp, ijazah, sertifikat (certificate), surat keterangan sehat (health), lainnya (other).
+         * @enum {string}
+         */
+        DocumentType: "ktp" | "kk" | "npwp" | "ijazah" | "certificate" | "health" | "other";
+        /** @enum {string} */
+        UploadPurpose: "document" | "contract" | "photo";
+        /**
+         * @description `contract_ending_soon`: kontrak PKWT/probation aktif berakhir dalam
+         *     30 hari. `pkwt_total_exceeded`: total masa PKWT termasuk perpanjangan
+         *     lebih dari 5 tahun. `salary_missing`: karyawan aktif tanpa gaji yang
+         *     berlaku (hanya untuk Super Admin dan Payroll Admin).
+         *     `below_min_wage`: gaji pokok di bawah upah minimum cabang.
+         *     `min_wage_unavailable`: pemeriksaan upah minimum dilewati karena
+         *     nominalnya belum ada.
+         * @enum {string}
+         */
+        EmployeeWarningCode: "contract_ending_soon" | "pkwt_total_exceeded" | "salary_missing" | "below_min_wage" | "min_wage_unavailable";
+        EmployeeWarning: {
+            code: components["schemas"]["EmployeeWarningCode"];
+            /**
+             * @description Kalimat siap tampil dalam Bahasa Indonesia.
+             * @example Kontrak PKWT berakhir 31 Des 2026 (25 hari lagi).
+             */
+            message: string;
+            /**
+             * Format: uuid
+             * @description Kontrak yang dimaksud, untuk peringatan kontrak.
+             */
+            contract_id?: string;
+            /**
+             * Format: int32
+             * @description Sisa hari sampai kontrak berakhir, untuk `contract_ending_soon`.
+             */
+            days_remaining?: number;
+        };
+        /** @description Rujukan ringkas ke data organisasi (entitas, cabang, departemen, jabatan, grade). */
+        OrgRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        EmployeeRef: {
+            /** Format: uuid */
+            id: string;
+            full_name: string;
+            employee_number: string;
+        };
+        EmployeeListItem: {
+            /** Format: uuid */
+            id: string;
+            employee_number: string;
+            full_name: string;
+            /** Format: email */
+            email: string;
+            /** @description URL presigned foto (berlaku 15 menit); `null` bila belum ada foto. */
+            photo_url: string | null;
+            /** @description Dari jabatan aktif; `null` bila jabatan pertama belum berlaku. */
+            entity: components["schemas"]["OrgRef"] | null;
+            branch: components["schemas"]["OrgRef"] | null;
+            department: components["schemas"]["OrgRef"] | null;
+            position: components["schemas"]["OrgRef"] | null;
+            /** @description Jenis kontrak yang berlaku hari ini (kontrak terbaru yang sudah mulai); `null` bila belum ada. */
+            contract_type: components["schemas"]["ContractType"] | null;
+            /** Format: date */
+            join_date: string;
+            status: components["schemas"]["EmployeeStatus"];
+            /** @description Hanya untuk Super Admin dan Payroll Admin; `null` bagi peran lain. */
+            salary_status: components["schemas"]["SalaryStatus"] | null;
+        };
+        EmployeeList: components["schemas"]["CursorPage"] & {
+            items: components["schemas"]["EmployeeListItem"][];
+            /**
+             * Format: int32
+             * @description Jumlah semua karyawan yang cocok dengan filter (dalam jangkauan pemanggil).
+             */
+            total: number;
+        };
+        /** @description Hak pemanggil atas karyawan ini, untuk menampilkan tombol dan tab K02. */
+        EmployeeAccess: {
+            /** @description Boleh mengubah data, jabatan, kontrak, keluarga, pajak, BPJS, rekening (Super Admin, HR Admin dalam scope). */
+            edit: boolean;
+            /** @description Tombol "Tampilkan" NIK, NPWP, rekening (Super Admin, HR Admin). */
+            reveal_identity: boolean;
+            /** @description Tab Dokumen (Super Admin, HR Admin). */
+            view_documents: boolean;
+            /** @description Tab Gaji (Super Admin, Payroll Admin). */
+            view_salary: boolean;
+            /** @description Tambah gaji baru (Super Admin, Payroll Admin). */
+            manage_salary: boolean;
+        };
+        EmployeeDetail: {
+            /** Format: uuid */
+            id: string;
+            employee_number: string;
+            full_name: string;
+            /**
+             * @description NIK ter-mask, mis. `3174********0012`; nilai asli lewat `POST /employees/{id}/reveal`.
+             * @example 3174********0012
+             */
+            nik_masked: string;
+            birth_place: string | null;
+            /** Format: date */
+            birth_date: string | null;
+            gender: components["schemas"]["Gender"] | null;
+            religion: components["schemas"]["Religion"] | null;
+            marital_status: components["schemas"]["MaritalStatus"] | null;
+            /** Format: email */
+            email: string;
+            phone: string | null;
+            address: string | null;
+            /** @description URL presigned foto (berlaku 15 menit); `null` bila belum ada foto. */
+            photo_url: string | null;
+            /** Format: date */
+            join_date: string;
+            status: components["schemas"]["EmployeeStatus"];
+            /**
+             * Format: date
+             * @description Tanggal berhenti, untuk karyawan nonaktif.
+             */
+            end_date: string | null;
+            end_reason: string | null;
+            /** @description Jabatan aktif hari ini; `null` bila jabatan pertama belum berlaku. */
+            current_job: components["schemas"]["EmployeeJob"] | null;
+            /** @description Kontrak yang berlaku hari ini (terbaru yang sudah mulai); `null` bila belum ada. */
+            current_contract: components["schemas"]["EmployeeContract"] | null;
+            /** @description Hanya untuk Super Admin dan Payroll Admin; `null` bagi peran lain. */
+            salary_status: components["schemas"]["SalaryStatus"] | null;
+            /**
+             * @description Data wajib yang belum lengkap untuk peringatan "data wajib belum
+             *     lengkap": `birth_date`, `gender`, `marital_status`, `address`,
+             *     `tax_profile`, `bpjs`, `bank_account`.
+             */
+            missing_fields: ("birth_date" | "gender" | "marital_status" | "address" | "tax_profile" | "bpjs" | "bank_account")[];
+            /** @description Peringatan header K02 (kontrak, total PKWT, gaji belum diatur untuk peran payroll). */
+            warnings: components["schemas"]["EmployeeWarning"][];
+            access: components["schemas"]["EmployeeAccess"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description Jabatan awal, berlaku sejak `join_date`. */
+        EmployeeInitialJob: {
+            /** Format: uuid */
+            entity_id: string;
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            department_id?: string;
+            /** Format: uuid */
+            position_id?: string;
+            /** Format: uuid */
+            grade_id?: string;
+            /** Format: uuid */
+            manager_employee_id?: string;
+            work_pattern: components["schemas"]["WorkPattern"];
+        };
+        /** @description Kontrak awal, mulai `start_date` (biasanya sama dengan `join_date`). */
+        EmployeeInitialContract: {
+            type: components["schemas"]["ContractType"];
+            /** Format: date */
+            start_date: string;
+            /**
+             * Format: date
+             * @description Wajib untuk `pkwt` dan `probation`; tidak boleh untuk `pkwtt`.
+             */
+            end_date?: string;
+            /** @description Dari `POST /employees/{id}/uploads`; untuk karyawan baru unggah dokumen setelah karyawan dibuat. */
+            document_object_key?: string;
+        };
+        /** @description Tanpa gaji; gaji lewat `POST /employees/{id}/salary`. */
+        EmployeeCreate: {
+            employee_number?: components["schemas"]["EmployeeNumber"];
+            full_name: string;
+            nik: components["schemas"]["Nik"];
+            birth_place?: string;
+            /** Format: date */
+            birth_date?: string;
+            gender?: components["schemas"]["Gender"];
+            religion?: components["schemas"]["Religion"];
+            marital_status?: components["schemas"]["MaritalStatus"];
+            /** Format: email */
+            email: string;
+            phone?: string;
+            address?: string;
+            /** Format: date */
+            join_date: string;
+            job: components["schemas"]["EmployeeInitialJob"];
+            contract: components["schemas"]["EmployeeInitialContract"];
+        };
+        /** @description Kirim minimal satu field. Field opsional yang dikirim `null` dikosongkan. */
+        EmployeeUpdate: {
+            employee_number?: components["schemas"]["EmployeeNumber"];
+            full_name?: string;
+            nik?: components["schemas"]["Nik"];
+            birth_place?: string | null;
+            /** Format: date */
+            birth_date?: string | null;
+            /** @enum {string|null} */
+            gender?: "male" | "female" | null;
+            /** @enum {string|null} */
+            religion?: "islam" | "protestant" | "catholic" | "hindu" | "buddhist" | "confucian" | "other" | null;
+            /** @enum {string|null} */
+            marital_status?: "single" | "married" | "divorced" | "widowed" | null;
+            /** Format: email */
+            email?: string;
+            phone?: string | null;
+            address?: string | null;
+            /** @description Dari `POST /employees/{id}/uploads` dengan `purpose` = `photo`; `null` menghapus foto. */
+            photo_object_key?: string | null;
+            /**
+             * Format: date
+             * @description Tidak boleh setelah `effective_from` jabatan atau gaji pertama.
+             */
+            join_date?: string;
+            status?: components["schemas"]["EmployeeStatus"];
+            /**
+             * Format: date
+             * @description Wajib saat menonaktifkan; tidak boleh sebelum `join_date`.
+             */
+            end_date?: string | null;
+            end_reason?: string | null;
+        };
+        EmployeeRevealRequest: {
+            /** @enum {string} */
+            field: "nik" | "npwp" | "bank_account";
+            /**
+             * Format: uuid
+             * @description Wajib bila `field` = `bank_account`.
+             */
+            bank_account_id?: string;
+        };
+        EmployeeReveal: {
+            /** @enum {string} */
+            field: "nik" | "npwp" | "bank_account";
+            /** @description Nilai asli; `null` bila belum diisi (mis. tanpa NPWP). */
+            value: string | null;
+        };
+        EmployeeJob: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            effective_from: string;
+            entity: components["schemas"]["OrgRef"];
+            branch: components["schemas"]["OrgRef"];
+            department: components["schemas"]["OrgRef"] | null;
+            position: components["schemas"]["OrgRef"] | null;
+            grade: components["schemas"]["OrgRef"] | null;
+            /** @description Atasan langsung; `null` bila tanpa atasan. */
+            manager: components["schemas"]["EmployeeRef"] | null;
+            work_pattern: components["schemas"]["WorkPattern"];
+            /** @description Benar untuk jabatan yang berlaku hari ini. */
+            is_current: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        EmployeeJobList: {
+            items: components["schemas"]["EmployeeJob"][];
+        };
+        EmployeeJobCreate: {
+            /** Format: date */
+            effective_from: string;
+            /** Format: uuid */
+            entity_id: string;
+            /** Format: uuid */
+            branch_id: string;
+            /** Format: uuid */
+            department_id?: string;
+            /** Format: uuid */
+            position_id?: string;
+            /** Format: uuid */
+            grade_id?: string;
+            /** Format: uuid */
+            manager_employee_id?: string;
+            work_pattern: components["schemas"]["WorkPattern"];
+        };
+        EmployeeContract: {
+            /** Format: uuid */
+            id: string;
+            type: components["schemas"]["ContractType"];
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string | null;
+            /**
+             * Format: uuid
+             * @description Kontrak yang diperpanjang oleh kontrak ini.
+             */
+            extension_of_id: string | null;
+            /** @description Ada dokumen kontrak (unduh lewat `.../contracts/{contractId}/download`, hanya Super Admin dan HR Admin). */
+            has_document: boolean;
+            /**
+             * Format: int32
+             * @description Sisa hari sampai `end_date` (0 = berakhir hari ini); `null` tanpa `end_date` atau sudah lewat.
+             */
+            days_remaining: number | null;
+            /** @description Benar untuk kontrak yang berlaku hari ini. */
+            is_current: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        EmployeeContractList: {
+            items: components["schemas"]["EmployeeContract"][];
+            warnings: components["schemas"]["EmployeeWarning"][];
+        };
+        EmployeeContractCreate: {
+            type: components["schemas"]["ContractType"];
+            /** Format: date */
+            start_date: string;
+            /**
+             * Format: date
+             * @description Wajib untuk `pkwt` dan `probation`; tidak boleh untuk `pkwtt`.
+             */
+            end_date?: string;
+            /** Format: uuid */
+            extension_of_id?: string;
+            document_object_key?: string;
+        };
+        EmployeeContractResult: {
+            contract: components["schemas"]["EmployeeContract"];
+            warnings: components["schemas"]["EmployeeWarning"][];
+        };
+        EmployeeFamilyMember: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            relation: components["schemas"]["FamilyRelation"];
+            /** Format: date */
+            birth_date: string | null;
+            /** @description Tanggungan PTKP. */
+            is_tax_dependent: boolean;
+            /** @description Tanggungan BPJS Kesehatan. */
+            is_bpjs_dependent: boolean;
+        };
+        EmployeeFamily: {
+            items: components["schemas"]["EmployeeFamilyMember"][];
+        };
+        EmployeeFamilyMemberInput: {
+            name: string;
+            relation: components["schemas"]["FamilyRelation"];
+            /** Format: date */
+            birth_date?: string;
+            is_tax_dependent: boolean;
+            is_bpjs_dependent: boolean;
+        };
+        EmployeeFamilyReplace: {
+            items: components["schemas"]["EmployeeFamilyMemberInput"][];
+        };
+        EmployeeTaxProfile: {
+            /** Format: date */
+            effective_from: string;
+            /** @description NPWP ter-mask, mis. `3174********0012`; `null` tanpa NPWP. */
+            npwp_masked: string | null;
+            ptkp_status: components["schemas"]["PtkpStatus"];
+            ter_category: components["schemas"]["TerCategory"];
+            is_current: boolean;
+        };
+        EmployeeTaxProfileState: {
+            /** @description Profil yang berlaku hari ini; `null` bila belum ada. */
+            current: components["schemas"]["EmployeeTaxProfile"] | null;
+            /** @description Semua baris, terbaru dulu (termasuk yang berlaku di masa depan). */
+            history: components["schemas"]["EmployeeTaxProfile"][];
+        };
+        EmployeeTaxProfileSet: {
+            /** Format: date */
+            effective_from: string;
+            /** @description NPWP 16 digit; tidak dikirim = karyawan tanpa NPWP. */
+            npwp?: components["schemas"]["Npwp"];
+            ptkp_status: components["schemas"]["PtkpStatus"];
+        };
+        /** @description Nomor kepesertaan BPJS (8–20 digit). */
+        EmployeeBpjsNumber: string;
+        EmployeeBpjs: {
+            /** @description Nomor KPJ BPJS Ketenagakerjaan. */
+            bpjs_tk_number: string | null;
+            /** @description Nomor kartu BPJS Kesehatan. */
+            bpjs_kes_number: string | null;
+            /** @description Ikut program Jaminan Pensiun. */
+            jp_enrolled: boolean;
+            /**
+             * Format: int32
+             * @description Anggota keluarga tambahan BPJS Kesehatan (iuran 1% per orang).
+             */
+            extra_family_count: number;
+            /**
+             * Format: date-time
+             * @description `null` bila data BPJS belum pernah disimpan.
+             */
+            updated_at: string | null;
+        };
+        EmployeeBpjsSet: {
+            bpjs_tk_number?: components["schemas"]["EmployeeBpjsNumber"];
+            bpjs_kes_number?: components["schemas"]["EmployeeBpjsNumber"];
+            jp_enrolled: boolean;
+            /** Format: int32 */
+            extra_family_count: number;
+        };
+        EmployeeBankAccount: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Kode bank 3 digit (mis. `014` BCA, `008` Mandiri).
+             * @example 014
+             */
+            bank_code: string;
+            /**
+             * @description Nomor rekening ter-mask, hanya 4 digit terakhir terlihat, mis. `******7890`.
+             * @example ******7890
+             */
+            account_number_masked: string;
+            account_name: string;
+            is_primary: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        EmployeeBankAccountList: {
+            items: components["schemas"]["EmployeeBankAccount"][];
+        };
+        EmployeeBankAccountCreate: {
+            bank_code: string;
+            account_number: string;
+            account_name: string;
+            is_primary?: boolean;
+        };
+        /** @description Kirim minimal satu field. */
+        EmployeeBankAccountUpdate: {
+            account_name?: string;
+            /** @constant */
+            is_primary?: true;
+        };
+        UploadRequest: {
+            purpose: components["schemas"]["UploadPurpose"];
+            file_name: string;
+            /**
+             * @description PDF, JPEG, atau PNG; foto hanya JPEG atau PNG.
+             * @enum {string}
+             */
+            content_type: "application/pdf" | "image/jpeg" | "image/png";
+            /**
+             * Format: int64
+             * @description Ukuran file, paling besar 10 MiB (foto 2 MiB).
+             */
+            size_bytes: number;
+        };
+        UploadTicket: {
+            /** @description Kunci objek untuk langkah 2. */
+            object_key: string;
+            /** @description URL presigned; kirim file sebagai body mentah. */
+            upload_url: string;
+            /** @constant */
+            method: "PUT";
+            /** @description Header yang wajib dikirim bersama file (mis. `Content-Type`). */
+            headers: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            expires_at: string;
+        };
+        DownloadTicket: {
+            /** @description URL presigned GET. */
+            url: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        EmployeeDocument: {
+            /** Format: uuid */
+            id: string;
+            type: components["schemas"]["DocumentType"];
+            file_name: string;
+            content_type: string;
+            /** Format: int64 */
+            size_bytes: number;
+            /**
+             * Format: date
+             * @description Tanggal kedaluwarsa dokumen (mis. sertifikat); `null` bila tidak berlaku.
+             */
+            expires_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        EmployeeDocumentList: {
+            items: components["schemas"]["EmployeeDocument"][];
+        };
+        EmployeeDocumentCreate: {
+            type: components["schemas"]["DocumentType"];
+            object_key: string;
+            /** Format: date */
+            expires_at?: string;
+        };
+        SalaryAssignment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            effective_from: string;
+            base_salary: components["schemas"]["Money"];
+            /** @description Alasan menyimpan gaji di bawah upah minimum. */
+            below_min_wage_reason: string | null;
+            /** @description Benar untuk gaji yang berlaku hari ini. */
+            is_current: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /**
+         * @description Upah minimum yang dipakai untuk peringatan. `status`: `ok` (gaji tidak
+         *     di bawah), `below` (di bawah), `unavailable` (wilayah ada tapi belum
+         *     ada nominal yang berlaku; nominal menunggu sumber resmi), `no_region`
+         *     (cabang belum punya wilayah upah minimum), `no_salary` (belum ada gaji
+         *     untuk dibandingkan).
+         */
+        MinWageCheck: {
+            /** @enum {string} */
+            status: "ok" | "below" | "unavailable" | "no_region" | "no_salary";
+            region_code: string | null;
+            region_name: string | null;
+            /**
+             * Format: int64
+             * @description Upah minimum bulanan (rupiah penuh); `null` bila belum ada.
+             */
+            amount: number | null;
+            /** Format: date */
+            effective_from: string | null;
+            /** @description Penjelasan siap tampil, termasuk alasan bila pemeriksaan dilewati. */
+            detail: string;
+        };
+        EmployeeSalary: {
+            current: components["schemas"]["SalaryAssignment"] | null;
+            /** @description Semua baris gaji, terbaru dulu (termasuk yang berlaku di masa depan). */
+            history: components["schemas"]["SalaryAssignment"][];
+            /** @description Upah minimum cabang jabatan aktif hari ini, dibandingkan dengan gaji yang berlaku. */
+            min_wage: components["schemas"]["MinWageCheck"];
+        };
+        /** @description Tunjangan tetap (komponen gaji) menyusul bersama komponen gaji (HRIS-025). */
+        SalaryAssignmentCreate: {
+            /** Format: date */
+            effective_from: string;
+            /**
+             * Format: int64
+             * @description Gaji pokok bulanan, rupiah penuh.
+             */
+            base_salary: number;
+            /** @description Wajib bila gaji pokok di bawah upah minimum cabang. */
+            below_min_wage_reason?: string;
+        };
+        SalaryAssignmentResult: {
+            assignment: components["schemas"]["SalaryAssignment"];
+            warnings: components["schemas"]["EmployeeWarning"][];
+            min_wage: components["schemas"]["MinWageCheck"];
+        };
+        /** @description Problem 422; bila gaji di bawah upah minimum tanpa alasan, `min_wage` memuat nominalnya. */
+        SalaryValidationProblem: components["schemas"]["Problem"] & {
+            min_wage?: components["schemas"]["MinWageCheck"];
+        };
     };
     responses: {
         /** @description Error dalam format problem+json. */
@@ -1256,6 +2375,12 @@ export interface components {
     parameters: {
         /** @description Id data. */
         ID: string;
+        /** @description Id kontrak. */
+        ContractID: string;
+        /** @description Id rekening. */
+        BankAccountID: string;
+        /** @description Id dokumen. */
+        DocumentID: string;
         /** @description Jumlah item per halaman. */
         Limit: number;
         /** @description Cursor buram dari `next_cursor` halaman sebelumnya. Kosongkan untuk halaman pertama. */
@@ -2269,6 +3394,853 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmployees: {
+        parameters: {
+            query?: {
+                /** @description Cari di nama, nomor karyawan, atau email (tanpa beda huruf besar). */
+                q?: string;
+                /** @description Hanya karyawan yang jabatan aktifnya di entitas ini. */
+                entity_id?: string;
+                /** @description Hanya karyawan yang jabatan aktifnya di cabang ini. */
+                branch_id?: string;
+                /** @description Hanya karyawan yang jabatan aktifnya di departemen ini. */
+                department_id?: string;
+                /** @description Hanya karyawan dengan jenis kontrak aktif ini (status kerja). */
+                contract_type?: components["schemas"]["ContractType"];
+                /** @description Hanya karyawan dengan status ini. Tanpa parameter → semua status. */
+                status?: components["schemas"]["EmployeeStatus"];
+                /**
+                 * @description `missing`: karyawan aktif tanpa gaji yang berlaku hari ini ("Gaji
+                 *     belum diatur"); `set`: yang sudah punya. Hanya Super Admin dan
+                 *     Payroll Admin (`employees.salary.view`); peran lain → 403.
+                 */
+                salary_status?: components["schemas"]["SalaryStatus"];
+                /** @description Kolom urutan; awalan `-` untuk menurun. Urutan kedua selalu nama lalu id. */
+                sort?: components["schemas"]["EmployeeSort"];
+                /** @description Jumlah item per halaman. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Cursor buram dari `next_cursor` halaman sebelumnya. Kosongkan untuk halaman pertama. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Satu halaman karyawan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeCreate"];
+            };
+        };
+        responses: {
+            /** @description Karyawan dibuat. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Karyawan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Karyawan setelah diubah. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    revealEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeRevealRequest"];
+            };
+        };
+        responses: {
+            /** @description Nilai asli. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeReveal"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmployeeJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Riwayat jabatan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeJobList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createEmployeeJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeJobCreate"];
+            };
+        };
+        responses: {
+            /** @description Jabatan dibuat. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeJob"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmployeeContracts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kontrak dan peringatannya. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeContractList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createEmployeeContract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeContractCreate"];
+            };
+        };
+        responses: {
+            /** @description Kontrak dibuat. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeContractResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    downloadEmployeeContractDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+                /** @description Id kontrak. */
+                contractId: components["parameters"]["ContractID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tautan unduh. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadTicket"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmployeeFamily: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Anggota keluarga, urut nama. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeFamily"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    replaceEmployeeFamily: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeFamilyReplace"];
+            };
+        };
+        responses: {
+            /** @description Daftar setelah diganti. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeFamily"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmployeeTaxProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profil pajak. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeTaxProfileState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setEmployeeTaxProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeTaxProfileSet"];
+            };
+        };
+        responses: {
+            /** @description Profil pajak setelah disimpan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeTaxProfileState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmployeeBpjs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kepesertaan BPJS; nilai kosong bila belum diisi. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeBpjs"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setEmployeeBpjs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeBpjsSet"];
+            };
+        };
+        responses: {
+            /** @description Data BPJS setelah disimpan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeBpjs"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmployeeBankAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rekening karyawan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeBankAccountList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createEmployeeBankAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeBankAccountCreate"];
+            };
+        };
+        responses: {
+            /** @description Rekening dibuat. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeBankAccount"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteEmployeeBankAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+                /** @description Id rekening. */
+                accountId: components["parameters"]["BankAccountID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rekening dihapus. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateEmployeeBankAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+                /** @description Id rekening. */
+                accountId: components["parameters"]["BankAccountID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeBankAccountUpdate"];
+            };
+        };
+        responses: {
+            /** @description Rekening setelah diubah. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeBankAccount"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createEmployeeUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadRequest"];
+            };
+        };
+        responses: {
+            /** @description URL unggah. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadTicket"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmployeeDocuments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dokumen. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeDocumentList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createEmployeeDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeDocumentCreate"];
+            };
+        };
+        responses: {
+            /** @description Dokumen dicatat. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeDocument"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteEmployeeDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+                /** @description Id dokumen. */
+                documentId: components["parameters"]["DocumentID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dokumen dihapus. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    downloadEmployeeDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+                /** @description Id dokumen. */
+                documentId: components["parameters"]["DocumentID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tautan unduh. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadTicket"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmployeeSalary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Gaji. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeSalary"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createEmployeeSalary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalaryAssignmentCreate"];
+            };
+        };
+        responses: {
+            /** @description Gaji disimpan. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryAssignmentResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /**
+             * @description Field tidak valid, atau gaji di bawah upah minimum tanpa alasan
+             *     (`errors[].code` = `below_min_wage`, `min_wage` berisi nominalnya).
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["SalaryValidationProblem"];
+                };
+            };
             default: components["responses"]["Problem"];
         };
     };

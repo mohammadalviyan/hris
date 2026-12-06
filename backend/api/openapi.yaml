@@ -49,6 +49,17 @@ tags:
       pemanggil; departemen, jabatan, dan grade adalah daftar referensi
       seluruh tenant. Daftar di sini kecil sehingga tanpa paginasi
       (`{ items }` tanpa `next_cursor`).
+  - name: employees
+    description: |
+      Data karyawan (K01, K02, K03): data pribadi, jabatan effective-dated,
+      kontrak, keluarga, profil pajak, BPJS, rekening, dokumen, dan gaji.
+      Jangkauan mengikuti `docs/06-modules.md#rbac`: Super Admin semua, HR
+      Admin dan Payroll Admin scope-nya, Atasan tim langsung. NIK, NPWP, dan
+      nomor rekening selalu ter-mask; nilai asli lewat
+      `POST /employees/{id}/reveal` (hanya Super Admin dan HR Admin, diaudit).
+      Dokumen pribadi hanya Super Admin dan HR Admin. Gaji hanya Super Admin
+      dan Payroll Admin. File diunggah langsung ke object storage lewat URL
+      presigned (`POST /employees/{id}/uploads`).
 paths:
   /healthz:
     get:
@@ -1200,6 +1211,968 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         default:
           $ref: '#/components/responses/Problem'
+  /api/v1/employees:
+    get:
+      operationId: listEmployees
+      tags: [employees]
+      summary: Daftar karyawan (K01)
+      description: |
+        Karyawan dalam jangkauan `employees.view`: Super Admin semua; HR Admin
+        dan Payroll Admin karyawan yang jabatan aktifnya ada di scope
+        entitas, cabang, atau departemennya; Atasan tim langsung (jabatan
+        aktif dengan `manager_employee_id` = dirinya). Jabatan aktif adalah
+        baris `employee_jobs` dengan `effective_from` terbaru yang tidak
+        melewati hari ini (WIB). Filter hanya mempersempit; server tetap
+        menegakkan jangkauan. NIK tidak pernah dikirim di daftar.
+
+        `salary_status` hanya untuk pemegang `employees.salary.view` (Super
+        Admin, Payroll Admin); peran lain yang mengirimnya → 403. Di setiap
+        item, `salary_status` bernilai `null` bagi peran lain.
+
+        Paginasi: 25 per halaman (bawaan `limit`), `next_cursor` untuk
+        halaman berikutnya, `total` jumlah semua hasil dengan filter yang
+        sama. Cursor hanya berlaku untuk filter dan sort yang sama.
+      parameters:
+        - name: q
+          in: query
+          description: Cari di nama, nomor karyawan, atau email (tanpa beda huruf besar).
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: entity_id
+          in: query
+          description: Hanya karyawan yang jabatan aktifnya di entitas ini.
+          schema:
+            type: string
+            format: uuid
+        - name: branch_id
+          in: query
+          description: Hanya karyawan yang jabatan aktifnya di cabang ini.
+          schema:
+            type: string
+            format: uuid
+        - name: department_id
+          in: query
+          description: Hanya karyawan yang jabatan aktifnya di departemen ini.
+          schema:
+            type: string
+            format: uuid
+        - name: contract_type
+          in: query
+          description: Hanya karyawan dengan jenis kontrak aktif ini (status kerja).
+          schema:
+            $ref: '#/components/schemas/ContractType'
+        - name: status
+          in: query
+          description: Hanya karyawan dengan status ini. Tanpa parameter → semua status.
+          schema:
+            $ref: '#/components/schemas/EmployeeStatus'
+        - name: salary_status
+          in: query
+          description: |
+            `missing`: karyawan aktif tanpa gaji yang berlaku hari ini ("Gaji
+            belum diatur"); `set`: yang sudah punya. Hanya Super Admin dan
+            Payroll Admin (`employees.salary.view`); peran lain → 403.
+          schema:
+            $ref: '#/components/schemas/SalaryStatus'
+        - name: sort
+          in: query
+          description: Kolom urutan; awalan `-` untuk menurun. Urutan kedua selalu nama lalu id.
+          schema:
+            $ref: '#/components/schemas/EmployeeSort'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Satu halaman karyawan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createEmployee
+      tags: [employees]
+      summary: Tambah karyawan (K03)
+      description: |
+        Untuk pemegang `employees.manage` (Super Admin, HR Admin). Jabatan
+        awal harus di dalam scope pemanggil (di luar scope → 422 di field
+        `job.entity_id`/`job.branch_id`/`job.department_id`). Karyawan dibuat
+        tanpa gaji: body tidak menerima gaji (field tak dikenal → 422
+        `unknown_field`), gaji diisi lewat `POST /employees/{id}/salary` oleh
+        Super Admin atau Payroll Admin; sampai itu `salary_status` = `missing`.
+
+        Jabatan awal berlaku sejak `join_date`; kontrak awal wajib. NIK 16
+        digit, unik per tenant (422 `duplicate`). Email unik per tenant (422
+        `duplicate`). `employee_number` unik per tenant; bila tidak dikirim,
+        server memberi nomor berikutnya (angka 5 digit, mis. `00042`).
+        Tercatat di log audit (`employee.create`, NIK ter-mask).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeCreate'
+      responses:
+        '201':
+          description: Karyawan dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      operationId: getEmployee
+      tags: [employees]
+      summary: Detail karyawan (K02)
+      description: |
+        Karyawan di luar jangkauan `employees.view` → 404. NIK ter-mask;
+        `salary_status` hanya untuk Super Admin dan Payroll Admin (selain itu
+        `null`). `warnings` berisi peringatan header K02; `access` memberi
+        tahu tombol dan tab yang boleh tampil bagi pemanggil.
+      responses:
+        '200':
+          description: Karyawan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateEmployee
+      tags: [employees]
+      summary: Ubah data pribadi atau status karyawan
+      description: |
+        Untuk pemegang `employees.manage` dalam jangkauannya; di luar
+        jangkauan → 404. Field yang tidak dikirim tetap; field opsional yang
+        dikirim `null` dikosongkan. Jabatan diubah lewat
+        `POST /employees/{id}/jobs`, kontrak lewat `/contracts`, gaji lewat
+        `/salary`. Menonaktifkan (`status` = `inactive`) wajib `end_date`;
+        karyawan nonaktif tetap tersimpan. Mengaktifkan kembali mengosongkan
+        `end_date` dan `end_reason`. Tercatat di log audit
+        (`employee.update`, NIK ter-mask).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeUpdate'
+      responses:
+        '200':
+          description: Karyawan setelah diubah.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/{id}/reveal:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    post:
+      operationId: revealEmployee
+      tags: [employees]
+      summary: Tampilkan NIK, NPWP, atau nomor rekening
+      description: |
+        Nilai asli untuk tombol "Tampilkan". Hanya Super Admin dan HR Admin
+        (`employees.identity.reveal`, keputusan #19); Payroll Admin dan Atasan
+        → 403. Karyawan di luar jangkauan → 404. `npwp` membuka NPWP profil
+        pajak yang berlaku; `bank_account` wajib `bank_account_id`. Setiap
+        panggilan tercatat di log audit (`employee.reveal`, hanya nama field,
+        tanpa nilai). Respons `Cache-Control: no-store`.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeRevealRequest'
+      responses:
+        '200':
+          description: Nilai asli.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeReveal'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/{id}/jobs:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      operationId: listEmployeeJobs
+      tags: [employees]
+      summary: Riwayat jabatan (mutasi)
+      description: |
+        Semua baris jabatan karyawan, terbaru dulu, termasuk yang berlaku di
+        masa depan. `is_current` menandai jabatan aktif hari ini. Jangkauan
+        sama dengan `GET /employees/{id}`.
+      responses:
+        '200':
+          description: Riwayat jabatan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeJobList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createEmployeeJob
+      tags: [employees]
+      summary: Tambah jabatan baru (mutasi, promosi, ganti atasan)
+      description: |
+        Membuat baris jabatan baru yang berlaku sejak `effective_from`; baris
+        lama tidak diubah. `effective_from` tidak boleh sebelum `join_date`
+        dan tidak boleh sama dengan baris yang sudah ada (422 `duplicate`).
+        Cabang harus milik entitas; jabatan (position) yang terikat departemen
+        harus sesuai departemennya; atasan harus karyawan lain tanpa membuat
+        lingkaran atasan. Karyawan dan jabatan barunya harus dalam jangkauan
+        `employees.manage` pemanggil. Tercatat di log audit
+        (`employee.job.create`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeJobCreate'
+      responses:
+        '201':
+          description: Jabatan dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeJob'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/{id}/contracts:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      operationId: listEmployeeContracts
+      tags: [employees]
+      summary: Riwayat kontrak
+      description: |
+        Semua kontrak karyawan, terbaru dulu, ditambah peringatan kontrak:
+        `contract_ending_soon` (PKWT aktif berakhir dalam 30 hari) dan
+        `pkwt_total_exceeded` (total masa PKWT termasuk perpanjangan lebih
+        dari 5 tahun).
+      responses:
+        '200':
+          description: Kontrak dan peringatannya.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeContractList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createEmployeeContract
+      tags: [employees]
+      summary: Tambah kontrak atau perpanjangan
+      description: |
+        PKWT dan probation wajib `end_date`; PKWTT tanpa `end_date`.
+        `extension_of_id` menunjuk kontrak karyawan yang sama yang
+        diperpanjang. `document_object_key` dari `POST /employees/{id}/uploads`
+        dengan `purpose` = `contract`. Tetap disimpan walau total PKWT lewat 5
+        tahun; respons membawa peringatannya. Tercatat di log audit
+        (`employee.contract.create`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeContractCreate'
+      responses:
+        '201':
+          description: Kontrak dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeContractResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/{id}/contracts/{contractId}/download:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/ContractID'
+    post:
+      operationId: downloadEmployeeContractDocument
+      tags: [employees]
+      summary: Tautan unduh dokumen kontrak
+      description: |
+        Dokumen kontrak adalah dokumen pribadi: hanya Super Admin dan HR Admin
+        (`employees.documents.view`). URL presigned berlaku 5 menit. Kontrak
+        tanpa dokumen → 404. Tercatat di log audit
+        (`employee.contract.download`). Respons `Cache-Control: no-store`.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '200':
+          description: Tautan unduh.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadTicket'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/{id}/family:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      operationId: getEmployeeFamily
+      tags: [employees]
+      summary: Anggota keluarga
+      responses:
+        '200':
+          description: Anggota keluarga, urut nama.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeFamily'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: replaceEmployeeFamily
+      tags: [employees]
+      summary: Ganti daftar anggota keluarga
+      description: |
+        Mengganti seluruh daftar (kirim daftar kosong untuk menghapus semua).
+        Tercatat di log audit (`employee.family.replace`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeFamilyReplace'
+      responses:
+        '200':
+          description: Daftar setelah diganti.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeFamily'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/{id}/tax-profile:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      operationId: getEmployeeTaxProfile
+      tags: [employees]
+      summary: Profil pajak (PTKP, NPWP)
+      description: |
+        Profil pajak yang berlaku hari ini dan riwayatnya (effective-dated).
+        NPWP ter-mask; nilai asli lewat `POST /employees/{id}/reveal`.
+      responses:
+        '200':
+          description: Profil pajak.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeTaxProfileState'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: setEmployeeTaxProfile
+      tags: [employees]
+      summary: Simpan profil pajak per tanggal berlaku
+      description: |
+        Membuat baris baru yang berlaku sejak `effective_from`, atau mengganti
+        baris dengan tanggal yang sama. NPWP 16 digit (NIK boleh dipakai
+        sebagai NPWP); NPWP yang sudah dipakai karyawan lain → 422
+        `duplicate`. `ter_category` diturunkan dari `ptkp_status`. Tercatat
+        di log audit (`employee.tax_profile.set`, NPWP ter-mask).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeTaxProfileSet'
+      responses:
+        '200':
+          description: Profil pajak setelah disimpan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeTaxProfileState'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/{id}/bpjs:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      operationId: getEmployeeBpjs
+      tags: [employees]
+      summary: Kepesertaan BPJS
+      responses:
+        '200':
+          description: Kepesertaan BPJS; nilai kosong bila belum diisi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeBpjs'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: setEmployeeBpjs
+      tags: [employees]
+      summary: Simpan kepesertaan BPJS
+      description: Mengganti seluruh data BPJS karyawan. Tercatat di log audit (`employee.bpjs.set`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeBpjsSet'
+      responses:
+        '200':
+          description: Data BPJS setelah disimpan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeBpjs'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/{id}/bank-accounts:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      operationId: listEmployeeBankAccounts
+      tags: [employees]
+      summary: Rekening bank
+      description: Rekening utama dulu. Nomor rekening ter-mask; nilai asli lewat `POST /employees/{id}/reveal`.
+      responses:
+        '200':
+          description: Rekening karyawan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeBankAccountList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createEmployeeBankAccount
+      tags: [employees]
+      summary: Tambah rekening
+      description: |
+        Rekening pertama otomatis menjadi rekening utama; `is_primary` = true
+        memindahkan status utama dari rekening lain. Tercatat di log audit
+        (`employee.bank_account.create`, nomor ter-mask).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeBankAccountCreate'
+      responses:
+        '201':
+          description: Rekening dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeBankAccount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/{id}/bank-accounts/{accountId}:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/BankAccountID'
+    patch:
+      operationId: updateEmployeeBankAccount
+      tags: [employees]
+      summary: Ubah nama pemilik atau jadikan rekening utama
+      description: |
+        `is_primary` hanya bisa `true` (rekening utama dipindah ke rekening
+        ini). Nomor rekening tidak bisa diubah: hapus lalu tambah rekening
+        baru. Tercatat di log audit (`employee.bank_account.update`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeBankAccountUpdate'
+      responses:
+        '200':
+          description: Rekening setelah diubah.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeBankAccount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteEmployeeBankAccount
+      tags: [employees]
+      summary: Hapus rekening
+      description: |
+        Menghapus rekening utama yang masih punya rekening lain → 409 (pilih
+        rekening utama lain dulu). Tercatat di log audit
+        (`employee.bank_account.delete`, nomor ter-mask).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '204':
+          description: Rekening dihapus.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/{id}/uploads:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    post:
+      operationId: createEmployeeUpload
+      tags: [employees]
+      summary: Minta URL unggah file (presigned)
+      description: |
+        Langkah 1 unggah: server memberi URL presigned (PUT, berlaku 15
+        menit) ke object storage di Indonesia. Klien mengirim file langsung ke
+        `upload_url` dengan method dan header di `headers`, lalu memakai
+        `object_key` di langkah 2: `POST /employees/{id}/documents`
+        (`purpose` = `document`, hanya Super Admin dan HR Admin),
+        `POST /employees/{id}/contracts` (`contract`), atau
+        `PATCH /employees/{id}` field `photo_object_key` (`photo`, hanya
+        JPEG/PNG). `object_key` hanya berlaku untuk karyawan dan tujuan yang
+        sama.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadRequest'
+      responses:
+        '201':
+          description: URL unggah.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadTicket'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/{id}/documents:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      operationId: listEmployeeDocuments
+      tags: [employees]
+      summary: Dokumen pribadi karyawan
+      description: |
+        Hanya Super Admin dan HR Admin (`employees.documents.view`, keputusan
+        #19); Payroll Admin dan Atasan → 403. Terbaru dulu.
+      responses:
+        '200':
+          description: Dokumen.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeDocumentList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createEmployeeDocument
+      tags: [employees]
+      summary: Simpan dokumen yang sudah diunggah
+      description: |
+        Langkah 2 unggah: catat file di `object_key` (dari
+        `POST /employees/{id}/uploads` dengan `purpose` = `document`) sebagai
+        dokumen karyawan. Hanya Super Admin dan HR Admin. Tercatat di log
+        audit (`employee.document.create`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeDocumentCreate'
+      responses:
+        '201':
+          description: Dokumen dicatat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeDocument'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/{id}/documents/{documentId}:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/DocumentID'
+    delete:
+      operationId: deleteEmployeeDocument
+      tags: [employees]
+      summary: Hapus dokumen
+      description: Hanya Super Admin dan HR Admin. Tercatat di log audit (`employee.document.delete`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '204':
+          description: Dokumen dihapus.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/{id}/documents/{documentId}/download:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+      - $ref: '#/components/parameters/DocumentID'
+    post:
+      operationId: downloadEmployeeDocument
+      tags: [employees]
+      summary: Tautan unduh dokumen
+      description: |
+        URL presigned (GET, berlaku 5 menit). Hanya Super Admin dan HR Admin;
+        Payroll Admin dan Atasan → 403. Setiap panggilan tercatat di log
+        audit (`employee.document.download`). Respons `Cache-Control:
+        no-store`.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '200':
+          description: Tautan unduh.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadTicket'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/{id}/salary:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      operationId: getEmployeeSalary
+      tags: [employees]
+      summary: Gaji karyawan (tab Gaji)
+      description: |
+        Hanya Super Admin dan Payroll Admin (`employees.salary.view`,
+        keputusan #11); HR Admin dan Atasan → 403. Karyawan di luar scope
+        pemanggil → 404. Berisi gaji yang berlaku hari ini, riwayat
+        (effective-dated, terbaru dulu), dan upah minimum cabang jabatan
+        aktif untuk peringatan di form.
+      responses:
+        '200':
+          description: Gaji.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeSalary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createEmployeeSalary
+      tags: [employees]
+      summary: Tambah gaji baru per tanggal berlaku
+      description: |
+        Hanya Super Admin dan Payroll Admin (`employees.salary.manage`); HR
+        Admin → 403. Membuat baris gaji baru yang berlaku sejak
+        `effective_from`; baris lama tidak diubah (tanggal yang sama → 422
+        `duplicate`).
+
+        Upah minimum: dibandingkan dengan `rule_min_wages` wilayah cabang dari
+        jabatan yang berlaku pada `effective_from`. Bila gaji pokok di bawahnya
+        dan `below_min_wage_reason` kosong → 422 kode `below_min_wage` di
+        field `below_min_wage_reason` (problem membawa `min_wage`). Dengan
+        alasan, gaji disimpan dan `warnings` memuat `below_min_wage`. Bila
+        nominal upah minimum belum ada (cabang tanpa wilayah, atau wilayah
+        tanpa nominal yang berlaku), pemeriksaan dilewati: `min_wage.status`
+        = `unavailable` atau `no_region` dan `warnings` memuat
+        `min_wage_unavailable` dengan alasannya. Tercatat di log audit
+        (`employee.salary.create`, tanpa nominal).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalaryAssignmentCreate'
+      responses:
+        '201':
+          description: Gaji disimpan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalaryAssignmentResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: |
+            Field tidak valid, atau gaji di bawah upah minimum tanpa alasan
+            (`errors[].code` = `below_min_wage`, `min_wage` berisi nominalnya).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/SalaryValidationProblem'
+        default:
+          $ref: '#/components/responses/Problem'
 components:
   securitySchemes:
     sessionCookie:
@@ -1222,6 +2195,30 @@ components:
       in: path
       required: true
       description: Id data.
+      schema:
+        type: string
+        format: uuid
+    ContractID:
+      name: contractId
+      in: path
+      required: true
+      description: Id kontrak.
+      schema:
+        type: string
+        format: uuid
+    BankAccountID:
+      name: accountId
+      in: path
+      required: true
+      description: Id rekening.
+      schema:
+        type: string
+        format: uuid
+    DocumentID:
+      name: documentId
+      in: path
+      required: true
+      description: Id dokumen.
       schema:
         type: string
         format: uuid
@@ -2086,6 +3083,1055 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OrgChartNode'
+    Nik:
+      description: NIK (Nomor Induk Kependudukan) 16 digit.
+      type: string
+      pattern: '^[0-9]{16}$'
+      examples: ['3174010101900012']
+    EmployeeNumber:
+      description: Nomor karyawan, unik per tenant (huruf, angka, titik, garis miring, tanda hubung, garis bawah).
+      type: string
+      minLength: 1
+      maxLength: 30
+      pattern: '^[0-9A-Za-z][0-9A-Za-z./_\-]*$'
+      examples: ['00042']
+    Gender:
+      type: string
+      enum: [male, female]
+    Religion:
+      description: islam, kristen (protestant), katolik (catholic), hindu, buddha (buddhist), konghucu (confucian), lainnya (other).
+      type: string
+      enum: [islam, protestant, catholic, hindu, buddhist, confucian, other]
+    MaritalStatus:
+      type: string
+      enum: [single, married, divorced, widowed]
+    EmployeeStatus:
+      type: string
+      enum: [active, inactive]
+    ContractType:
+      description: Status kerja. `pkwtt` = karyawan tetap, `pkwt` = kontrak, `probation` = masa percobaan.
+      type: string
+      enum: [pkwtt, pkwt, probation]
+    WorkPattern:
+      description: Pola kerja untuk lembur (5 atau 6 hari kerja seminggu).
+      type: string
+      enum: [5_day, 6_day]
+    SalaryStatus:
+      description: '`missing` = karyawan aktif tanpa gaji yang berlaku hari ini ("Gaji belum diatur").'
+      type: string
+      enum: [set, missing]
+    EmployeeSort:
+      type: string
+      enum: [full_name, -full_name, employee_number, -employee_number, join_date, -join_date, department, -department, branch, -branch, contract_type, -contract_type, status, -status]
+      default: full_name
+    PtkpStatus:
+      type: string
+      enum: [TK/0, TK/1, TK/2, TK/3, K/0, K/1, K/2, K/3]
+    TerCategory:
+      description: Kategori TER PPh 21 yang diturunkan dari status PTKP (`docs/05-payroll-rules.md`).
+      type: string
+      enum: [A, B, C]
+    FamilyRelation:
+      type: string
+      enum: [spouse, child, parent, sibling, other]
+    DocumentType:
+      description: ktp, kk (kartu keluarga), npwp, ijazah, sertifikat (certificate), surat keterangan sehat (health), lainnya (other).
+      type: string
+      enum: [ktp, kk, npwp, ijazah, certificate, health, other]
+    UploadPurpose:
+      type: string
+      enum: [document, contract, photo]
+    EmployeeWarningCode:
+      description: |
+        `contract_ending_soon`: kontrak PKWT/probation aktif berakhir dalam
+        30 hari. `pkwt_total_exceeded`: total masa PKWT termasuk perpanjangan
+        lebih dari 5 tahun. `salary_missing`: karyawan aktif tanpa gaji yang
+        berlaku (hanya untuk Super Admin dan Payroll Admin).
+        `below_min_wage`: gaji pokok di bawah upah minimum cabang.
+        `min_wage_unavailable`: pemeriksaan upah minimum dilewati karena
+        nominalnya belum ada.
+      type: string
+      enum: [contract_ending_soon, pkwt_total_exceeded, salary_missing, below_min_wage, min_wage_unavailable]
+    EmployeeWarning:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          $ref: '#/components/schemas/EmployeeWarningCode'
+        message:
+          description: Kalimat siap tampil dalam Bahasa Indonesia.
+          type: string
+          examples: ['Kontrak PKWT berakhir 31 Des 2026 (25 hari lagi).']
+        contract_id:
+          description: Kontrak yang dimaksud, untuk peringatan kontrak.
+          type: string
+          format: uuid
+        days_remaining:
+          description: Sisa hari sampai kontrak berakhir, untuk `contract_ending_soon`.
+          type: integer
+          format: int32
+    OrgRef:
+      description: Rujukan ringkas ke data organisasi (entitas, cabang, departemen, jabatan, grade).
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    EmployeeRef:
+      type: object
+      required: [id, full_name, employee_number]
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        employee_number:
+          type: string
+    EmployeeListItem:
+      type: object
+      required: [id, employee_number, full_name, email, photo_url, entity, branch, department, position, contract_type, join_date, status, salary_status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        employee_number:
+          type: string
+        full_name:
+          type: string
+        email:
+          type: string
+          format: email
+        photo_url:
+          description: URL presigned foto (berlaku 15 menit); `null` bila belum ada foto.
+          type: [string, 'null']
+        entity:
+          description: Dari jabatan aktif; `null` bila jabatan pertama belum berlaku.
+          oneOf:
+            - $ref: '#/components/schemas/OrgRef'
+            - type: 'null'
+        branch:
+          oneOf:
+            - $ref: '#/components/schemas/OrgRef'
+            - type: 'null'
+        department:
+          oneOf:
+            - $ref: '#/components/schemas/OrgRef'
+            - type: 'null'
+        position:
+          oneOf:
+            - $ref: '#/components/schemas/OrgRef'
+            - type: 'null'
+        contract_type:
+          description: Jenis kontrak yang berlaku hari ini (kontrak terbaru yang sudah mulai); `null` bila belum ada.
+          oneOf:
+            - $ref: '#/components/schemas/ContractType'
+            - type: 'null'
+        join_date:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/EmployeeStatus'
+        salary_status:
+          description: Hanya untuk Super Admin dan Payroll Admin; `null` bagi peran lain.
+          oneOf:
+            - $ref: '#/components/schemas/SalaryStatus'
+            - type: 'null'
+    EmployeeList:
+      allOf:
+        - $ref: '#/components/schemas/CursorPage'
+        - type: object
+          required: [items, total]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/EmployeeListItem'
+            total:
+              description: Jumlah semua karyawan yang cocok dengan filter (dalam jangkauan pemanggil).
+              type: integer
+              format: int32
+    EmployeeAccess:
+      description: Hak pemanggil atas karyawan ini, untuk menampilkan tombol dan tab K02.
+      type: object
+      required: [edit, reveal_identity, view_documents, view_salary, manage_salary]
+      properties:
+        edit:
+          description: Boleh mengubah data, jabatan, kontrak, keluarga, pajak, BPJS, rekening (Super Admin, HR Admin dalam scope).
+          type: boolean
+        reveal_identity:
+          description: Tombol "Tampilkan" NIK, NPWP, rekening (Super Admin, HR Admin).
+          type: boolean
+        view_documents:
+          description: Tab Dokumen (Super Admin, HR Admin).
+          type: boolean
+        view_salary:
+          description: Tab Gaji (Super Admin, Payroll Admin).
+          type: boolean
+        manage_salary:
+          description: Tambah gaji baru (Super Admin, Payroll Admin).
+          type: boolean
+    EmployeeDetail:
+      type: object
+      required: [id, employee_number, full_name, nik_masked, birth_place, birth_date, gender, religion, marital_status, email, phone, address, photo_url, join_date, status, end_date, end_reason, current_job, current_contract, salary_status, missing_fields, warnings, access, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        employee_number:
+          type: string
+        full_name:
+          type: string
+        nik_masked:
+          description: NIK ter-mask, mis. `3174********0012`; nilai asli lewat `POST /employees/{id}/reveal`.
+          type: string
+          examples: ['3174********0012']
+        birth_place:
+          type: [string, 'null']
+        birth_date:
+          type: [string, 'null']
+          format: date
+        gender:
+          oneOf:
+            - $ref: '#/components/schemas/Gender'
+            - type: 'null'
+        religion:
+          oneOf:
+            - $ref: '#/components/schemas/Religion'
+            - type: 'null'
+        marital_status:
+          oneOf:
+            - $ref: '#/components/schemas/MaritalStatus'
+            - type: 'null'
+        email:
+          type: string
+          format: email
+        phone:
+          type: [string, 'null']
+        address:
+          type: [string, 'null']
+        photo_url:
+          description: URL presigned foto (berlaku 15 menit); `null` bila belum ada foto.
+          type: [string, 'null']
+        join_date:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/EmployeeStatus'
+        end_date:
+          description: Tanggal berhenti, untuk karyawan nonaktif.
+          type: [string, 'null']
+          format: date
+        end_reason:
+          type: [string, 'null']
+        current_job:
+          description: Jabatan aktif hari ini; `null` bila jabatan pertama belum berlaku.
+          oneOf:
+            - $ref: '#/components/schemas/EmployeeJob'
+            - type: 'null'
+        current_contract:
+          description: Kontrak yang berlaku hari ini (terbaru yang sudah mulai); `null` bila belum ada.
+          oneOf:
+            - $ref: '#/components/schemas/EmployeeContract'
+            - type: 'null'
+        salary_status:
+          description: Hanya untuk Super Admin dan Payroll Admin; `null` bagi peran lain.
+          oneOf:
+            - $ref: '#/components/schemas/SalaryStatus'
+            - type: 'null'
+        missing_fields:
+          description: |
+            Data wajib yang belum lengkap untuk peringatan "data wajib belum
+            lengkap": `birth_date`, `gender`, `marital_status`, `address`,
+            `tax_profile`, `bpjs`, `bank_account`.
+          type: array
+          items:
+            type: string
+            enum: [birth_date, gender, marital_status, address, tax_profile, bpjs, bank_account]
+        warnings:
+          description: Peringatan header K02 (kontrak, total PKWT, gaji belum diatur untuk peran payroll).
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeWarning'
+        access:
+          $ref: '#/components/schemas/EmployeeAccess'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    EmployeeInitialJob:
+      description: Jabatan awal, berlaku sejak `join_date`.
+      type: object
+      additionalProperties: false
+      required: [entity_id, branch_id, work_pattern]
+      properties:
+        entity_id:
+          type: string
+          format: uuid
+        branch_id:
+          type: string
+          format: uuid
+        department_id:
+          type: string
+          format: uuid
+        position_id:
+          type: string
+          format: uuid
+        grade_id:
+          type: string
+          format: uuid
+        manager_employee_id:
+          type: string
+          format: uuid
+        work_pattern:
+          $ref: '#/components/schemas/WorkPattern'
+    EmployeeInitialContract:
+      description: Kontrak awal, mulai `start_date` (biasanya sama dengan `join_date`).
+      type: object
+      additionalProperties: false
+      required: [type, start_date]
+      properties:
+        type:
+          $ref: '#/components/schemas/ContractType'
+        start_date:
+          type: string
+          format: date
+        end_date:
+          description: Wajib untuk `pkwt` dan `probation`; tidak boleh untuk `pkwtt`.
+          type: string
+          format: date
+        document_object_key:
+          description: Dari `POST /employees/{id}/uploads`; untuk karyawan baru unggah dokumen setelah karyawan dibuat.
+          type: string
+          minLength: 1
+          maxLength: 300
+    EmployeeCreate:
+      description: Tanpa gaji; gaji lewat `POST /employees/{id}/salary`.
+      type: object
+      additionalProperties: false
+      required: [full_name, nik, email, join_date, job, contract]
+      properties:
+        employee_number:
+          $ref: '#/components/schemas/EmployeeNumber'
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        nik:
+          $ref: '#/components/schemas/Nik'
+        birth_place:
+          type: string
+          minLength: 1
+          maxLength: 100
+        birth_date:
+          type: string
+          format: date
+        gender:
+          $ref: '#/components/schemas/Gender'
+        religion:
+          $ref: '#/components/schemas/Religion'
+        marital_status:
+          $ref: '#/components/schemas/MaritalStatus'
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: string
+          minLength: 6
+          maxLength: 20
+          pattern: '^\+?[0-9][0-9 \-]*$'
+        address:
+          type: string
+          minLength: 1
+          maxLength: 500
+        join_date:
+          type: string
+          format: date
+        job:
+          $ref: '#/components/schemas/EmployeeInitialJob'
+        contract:
+          $ref: '#/components/schemas/EmployeeInitialContract'
+    EmployeeUpdate:
+      description: Kirim minimal satu field. Field opsional yang dikirim `null` dikosongkan.
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        employee_number:
+          $ref: '#/components/schemas/EmployeeNumber'
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        nik:
+          $ref: '#/components/schemas/Nik'
+        birth_place:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 100
+          x-go-type: nullable.Nullable[string]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        birth_date:
+          type: [string, 'null']
+          format: date
+          x-go-type: nullable.Nullable[openapi_types.Date]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        gender:
+          type: [string, 'null']
+          enum: [male, female, null]
+          x-go-type: nullable.Nullable[string]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        religion:
+          type: [string, 'null']
+          enum: [islam, protestant, catholic, hindu, buddhist, confucian, other, null]
+          x-go-type: nullable.Nullable[string]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        marital_status:
+          type: [string, 'null']
+          enum: [single, married, divorced, widowed, null]
+          x-go-type: nullable.Nullable[string]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: [string, 'null']
+          minLength: 6
+          maxLength: 20
+          pattern: '^\+?[0-9][0-9 \-]*$'
+          x-go-type: nullable.Nullable[string]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        address:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 500
+          x-go-type: nullable.Nullable[string]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        photo_object_key:
+          description: Dari `POST /employees/{id}/uploads` dengan `purpose` = `photo`; `null` menghapus foto.
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 300
+          x-go-type: nullable.Nullable[string]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        join_date:
+          description: Tidak boleh setelah `effective_from` jabatan atau gaji pertama.
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/EmployeeStatus'
+        end_date:
+          description: Wajib saat menonaktifkan; tidak boleh sebelum `join_date`.
+          type: [string, 'null']
+          format: date
+          x-go-type: nullable.Nullable[openapi_types.Date]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        end_reason:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 500
+          x-go-type: nullable.Nullable[string]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+    EmployeeRevealRequest:
+      type: object
+      additionalProperties: false
+      required: [field]
+      properties:
+        field:
+          type: string
+          enum: [nik, npwp, bank_account]
+        bank_account_id:
+          description: Wajib bila `field` = `bank_account`.
+          type: string
+          format: uuid
+    EmployeeReveal:
+      type: object
+      required: [field, value]
+      properties:
+        field:
+          type: string
+          enum: [nik, npwp, bank_account]
+        value:
+          description: Nilai asli; `null` bila belum diisi (mis. tanpa NPWP).
+          type: [string, 'null']
+    EmployeeJob:
+      type: object
+      required: [id, effective_from, entity, branch, department, position, grade, manager, work_pattern, is_current, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        effective_from:
+          type: string
+          format: date
+        entity:
+          $ref: '#/components/schemas/OrgRef'
+        branch:
+          $ref: '#/components/schemas/OrgRef'
+        department:
+          oneOf:
+            - $ref: '#/components/schemas/OrgRef'
+            - type: 'null'
+        position:
+          oneOf:
+            - $ref: '#/components/schemas/OrgRef'
+            - type: 'null'
+        grade:
+          oneOf:
+            - $ref: '#/components/schemas/OrgRef'
+            - type: 'null'
+        manager:
+          description: Atasan langsung; `null` bila tanpa atasan.
+          oneOf:
+            - $ref: '#/components/schemas/EmployeeRef'
+            - type: 'null'
+        work_pattern:
+          $ref: '#/components/schemas/WorkPattern'
+        is_current:
+          description: Benar untuk jabatan yang berlaku hari ini.
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+    EmployeeJobList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeJob'
+    EmployeeJobCreate:
+      type: object
+      additionalProperties: false
+      required: [effective_from, entity_id, branch_id, work_pattern]
+      properties:
+        effective_from:
+          type: string
+          format: date
+        entity_id:
+          type: string
+          format: uuid
+        branch_id:
+          type: string
+          format: uuid
+        department_id:
+          type: string
+          format: uuid
+        position_id:
+          type: string
+          format: uuid
+        grade_id:
+          type: string
+          format: uuid
+        manager_employee_id:
+          type: string
+          format: uuid
+        work_pattern:
+          $ref: '#/components/schemas/WorkPattern'
+    EmployeeContract:
+      type: object
+      required: [id, type, start_date, end_date, extension_of_id, has_document, days_remaining, is_current, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/ContractType'
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: [string, 'null']
+          format: date
+        extension_of_id:
+          description: Kontrak yang diperpanjang oleh kontrak ini.
+          type: [string, 'null']
+          format: uuid
+        has_document:
+          description: Ada dokumen kontrak (unduh lewat `.../contracts/{contractId}/download`, hanya Super Admin dan HR Admin).
+          type: boolean
+        days_remaining:
+          description: Sisa hari sampai `end_date` (0 = berakhir hari ini); `null` tanpa `end_date` atau sudah lewat.
+          type: [integer, 'null']
+          format: int32
+        is_current:
+          description: Benar untuk kontrak yang berlaku hari ini.
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+    EmployeeContractList:
+      type: object
+      required: [items, warnings]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeContract'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeWarning'
+    EmployeeContractCreate:
+      type: object
+      additionalProperties: false
+      required: [type, start_date]
+      properties:
+        type:
+          $ref: '#/components/schemas/ContractType'
+        start_date:
+          type: string
+          format: date
+        end_date:
+          description: Wajib untuk `pkwt` dan `probation`; tidak boleh untuk `pkwtt`.
+          type: string
+          format: date
+        extension_of_id:
+          type: string
+          format: uuid
+        document_object_key:
+          type: string
+          minLength: 1
+          maxLength: 300
+    EmployeeContractResult:
+      type: object
+      required: [contract, warnings]
+      properties:
+        contract:
+          $ref: '#/components/schemas/EmployeeContract'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeWarning'
+    EmployeeFamilyMember:
+      type: object
+      required: [id, name, relation, birth_date, is_tax_dependent, is_bpjs_dependent]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        relation:
+          $ref: '#/components/schemas/FamilyRelation'
+        birth_date:
+          type: [string, 'null']
+          format: date
+        is_tax_dependent:
+          description: Tanggungan PTKP.
+          type: boolean
+        is_bpjs_dependent:
+          description: Tanggungan BPJS Kesehatan.
+          type: boolean
+    EmployeeFamily:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeFamilyMember'
+    EmployeeFamilyMemberInput:
+      type: object
+      additionalProperties: false
+      required: [name, relation, is_tax_dependent, is_bpjs_dependent]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        relation:
+          $ref: '#/components/schemas/FamilyRelation'
+        birth_date:
+          type: string
+          format: date
+        is_tax_dependent:
+          type: boolean
+        is_bpjs_dependent:
+          type: boolean
+    EmployeeFamilyReplace:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 30
+          items:
+            $ref: '#/components/schemas/EmployeeFamilyMemberInput'
+    EmployeeTaxProfile:
+      type: object
+      required: [effective_from, npwp_masked, ptkp_status, ter_category, is_current]
+      properties:
+        effective_from:
+          type: string
+          format: date
+        npwp_masked:
+          description: NPWP ter-mask, mis. `3174********0012`; `null` tanpa NPWP.
+          type: [string, 'null']
+        ptkp_status:
+          $ref: '#/components/schemas/PtkpStatus'
+        ter_category:
+          $ref: '#/components/schemas/TerCategory'
+        is_current:
+          type: boolean
+    EmployeeTaxProfileState:
+      type: object
+      required: [current, history]
+      properties:
+        current:
+          description: Profil yang berlaku hari ini; `null` bila belum ada.
+          oneOf:
+            - $ref: '#/components/schemas/EmployeeTaxProfile'
+            - type: 'null'
+        history:
+          description: Semua baris, terbaru dulu (termasuk yang berlaku di masa depan).
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeTaxProfile'
+    EmployeeTaxProfileSet:
+      type: object
+      additionalProperties: false
+      required: [effective_from, ptkp_status]
+      properties:
+        effective_from:
+          type: string
+          format: date
+        npwp:
+          description: NPWP 16 digit; tidak dikirim = karyawan tanpa NPWP.
+          $ref: '#/components/schemas/Npwp'
+        ptkp_status:
+          $ref: '#/components/schemas/PtkpStatus'
+    EmployeeBpjsNumber:
+      description: Nomor kepesertaan BPJS (8–20 digit).
+      type: string
+      pattern: '^[0-9]{8,20}$'
+    EmployeeBpjs:
+      type: object
+      required: [bpjs_tk_number, bpjs_kes_number, jp_enrolled, extra_family_count, updated_at]
+      properties:
+        bpjs_tk_number:
+          description: Nomor KPJ BPJS Ketenagakerjaan.
+          type: [string, 'null']
+        bpjs_kes_number:
+          description: Nomor kartu BPJS Kesehatan.
+          type: [string, 'null']
+        jp_enrolled:
+          description: Ikut program Jaminan Pensiun.
+          type: boolean
+        extra_family_count:
+          description: Anggota keluarga tambahan BPJS Kesehatan (iuran 1% per orang).
+          type: integer
+          format: int32
+        updated_at:
+          description: '`null` bila data BPJS belum pernah disimpan.'
+          type: [string, 'null']
+          format: date-time
+    EmployeeBpjsSet:
+      type: object
+      additionalProperties: false
+      required: [jp_enrolled, extra_family_count]
+      properties:
+        bpjs_tk_number:
+          $ref: '#/components/schemas/EmployeeBpjsNumber'
+        bpjs_kes_number:
+          $ref: '#/components/schemas/EmployeeBpjsNumber'
+        jp_enrolled:
+          type: boolean
+        extra_family_count:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 10
+    EmployeeBankAccount:
+      type: object
+      required: [id, bank_code, account_number_masked, account_name, is_primary, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        bank_code:
+          description: Kode bank 3 digit (mis. `014` BCA, `008` Mandiri).
+          type: string
+          examples: ['014']
+        account_number_masked:
+          description: Nomor rekening ter-mask, hanya 4 digit terakhir terlihat, mis. `******7890`.
+          type: string
+          examples: ['******7890']
+        account_name:
+          type: string
+        is_primary:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+    EmployeeBankAccountList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeBankAccount'
+    EmployeeBankAccountCreate:
+      type: object
+      additionalProperties: false
+      required: [bank_code, account_number, account_name]
+      properties:
+        bank_code:
+          type: string
+          pattern: '^[0-9]{3}$'
+        account_number:
+          type: string
+          pattern: '^[0-9]{5,20}$'
+        account_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        is_primary:
+          type: boolean
+    EmployeeBankAccountUpdate:
+      description: Kirim minimal satu field.
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        account_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        is_primary:
+          type: boolean
+          const: true
+    UploadRequest:
+      type: object
+      additionalProperties: false
+      required: [purpose, file_name, content_type, size_bytes]
+      properties:
+        purpose:
+          $ref: '#/components/schemas/UploadPurpose'
+        file_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        content_type:
+          description: PDF, JPEG, atau PNG; foto hanya JPEG atau PNG.
+          type: string
+          enum: [application/pdf, image/jpeg, image/png]
+        size_bytes:
+          description: Ukuran file, paling besar 10 MiB (foto 2 MiB).
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 10485760
+    UploadTicket:
+      type: object
+      required: [object_key, upload_url, method, headers, expires_at]
+      properties:
+        object_key:
+          description: Kunci objek untuk langkah 2.
+          type: string
+        upload_url:
+          description: URL presigned; kirim file sebagai body mentah.
+          type: string
+        method:
+          type: string
+          const: PUT
+        headers:
+          description: Header yang wajib dikirim bersama file (mis. `Content-Type`).
+          type: object
+          additionalProperties:
+            type: string
+        expires_at:
+          type: string
+          format: date-time
+    DownloadTicket:
+      type: object
+      required: [url, expires_at]
+      properties:
+        url:
+          description: URL presigned GET.
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+    EmployeeDocument:
+      type: object
+      required: [id, type, file_name, content_type, size_bytes, expires_at, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/DocumentType'
+        file_name:
+          type: string
+        content_type:
+          type: string
+        size_bytes:
+          type: integer
+          format: int64
+        expires_at:
+          description: Tanggal kedaluwarsa dokumen (mis. sertifikat); `null` bila tidak berlaku.
+          type: [string, 'null']
+          format: date
+        created_at:
+          type: string
+          format: date-time
+    EmployeeDocumentList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeDocument'
+    EmployeeDocumentCreate:
+      type: object
+      additionalProperties: false
+      required: [type, object_key]
+      properties:
+        type:
+          $ref: '#/components/schemas/DocumentType'
+        object_key:
+          type: string
+          minLength: 1
+          maxLength: 300
+        expires_at:
+          type: string
+          format: date
+    SalaryAssignment:
+      type: object
+      required: [id, effective_from, base_salary, below_min_wage_reason, is_current, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        effective_from:
+          type: string
+          format: date
+        base_salary:
+          $ref: '#/components/schemas/Money'
+        below_min_wage_reason:
+          description: Alasan menyimpan gaji di bawah upah minimum.
+          type: [string, 'null']
+        is_current:
+          description: Benar untuk gaji yang berlaku hari ini.
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+    MinWageCheck:
+      description: |
+        Upah minimum yang dipakai untuk peringatan. `status`: `ok` (gaji tidak
+        di bawah), `below` (di bawah), `unavailable` (wilayah ada tapi belum
+        ada nominal yang berlaku; nominal menunggu sumber resmi), `no_region`
+        (cabang belum punya wilayah upah minimum), `no_salary` (belum ada gaji
+        untuk dibandingkan).
+      type: object
+      required: [status, region_code, region_name, amount, effective_from, detail]
+      properties:
+        status:
+          type: string
+          enum: [ok, below, unavailable, no_region, no_salary]
+        region_code:
+          type: [string, 'null']
+        region_name:
+          type: [string, 'null']
+        amount:
+          description: Upah minimum bulanan (rupiah penuh); `null` bila belum ada.
+          type: [integer, 'null']
+          format: int64
+        effective_from:
+          type: [string, 'null']
+          format: date
+        detail:
+          description: Penjelasan siap tampil, termasuk alasan bila pemeriksaan dilewati.
+          type: string
+    EmployeeSalary:
+      type: object
+      required: [current, history, min_wage]
+      properties:
+        current:
+          oneOf:
+            - $ref: '#/components/schemas/SalaryAssignment'
+            - type: 'null'
+        history:
+          description: Semua baris gaji, terbaru dulu (termasuk yang berlaku di masa depan).
+          type: array
+          items:
+            $ref: '#/components/schemas/SalaryAssignment'
+        min_wage:
+          description: Upah minimum cabang jabatan aktif hari ini, dibandingkan dengan gaji yang berlaku.
+          $ref: '#/components/schemas/MinWageCheck'
+    SalaryAssignmentCreate:
+      description: Tunjangan tetap (komponen gaji) menyusul bersama komponen gaji (HRIS-025).
+      type: object
+      additionalProperties: false
+      required: [effective_from, base_salary]
+      properties:
+        effective_from:
+          type: string
+          format: date
+        base_salary:
+          description: Gaji pokok bulanan, rupiah penuh.
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 10000000000
+        below_min_wage_reason:
+          description: Wajib bila gaji pokok di bawah upah minimum cabang.
+          type: string
+          minLength: 1
+          maxLength: 500
+    SalaryAssignmentResult:
+      type: object
+      required: [assignment, warnings, min_wage]
+      properties:
+        assignment:
+          $ref: '#/components/schemas/SalaryAssignment'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeWarning'
+        min_wage:
+          $ref: '#/components/schemas/MinWageCheck'
+    SalaryValidationProblem:
+      description: Problem 422; bila gaji di bawah upah minimum tanpa alasan, `min_wage` memuat nominalnya.
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            min_wage:
+              $ref: '#/components/schemas/MinWageCheck'
   responses:
     Problem:
       description: Error dalam format problem+json.
