@@ -535,9 +535,11 @@ describe('Form', () => {
     expect(
       within(summary).getByRole('link', { name: 'Nama lengkap: Isi nama lengkap.' }),
     ).toBeInTheDocument()
-    await waitFor(() => {
-      expect(summary).toHaveFocus()
-    })
+    // Fokus pindah di commit yang sama dengan ringkasan, tanpa menunggu frame berikutnya, dan
+    // tidak direbut timer lain (dulu fokus otomatis React Hook Form lewat setTimeout).
+    expect(summary).toHaveFocus()
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    expect(summary).toHaveFocus()
     expect(screen.getByLabelText(/^NIK/)).toHaveAccessibleDescription(
       '16 digit sesuai KTP Isi NIK.',
     )

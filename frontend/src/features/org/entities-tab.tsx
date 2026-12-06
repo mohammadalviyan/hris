@@ -10,7 +10,7 @@ import { useAppForm } from '@/components/form/form-utils'
 import { SensitiveValue } from '@/components/sensitive-value'
 
 import { type Entity, orgClient } from './org-api'
-import { formatRate, rateToPercentInput } from './org-format'
+import { editTitle, formatRate, rateToPercentInput, savedToast } from './org-format'
 import { entitiesQuery } from './org-queries'
 import { entitySchema } from './org-schemas'
 import { AddButton, OrgFormPanel, RowActions, TabToolbar } from './org-ui'
@@ -165,13 +165,13 @@ function EntityPanel({
     <OrgFormPanel
       open
       onClose={onClose}
-      title={item ? `Ubah ${item.legal_name}` : 'Tambah entitas'}
+      title={item ? editTitle('Entitas', item.legal_name) : 'Tambah entitas'}
       submitLabel={item ? 'Simpan entitas' : 'Tambah entitas'}
       form={form}
       onSave={(values) =>
         item ? orgClient.entities.update(item.id, values) : orgClient.entities.create(values)
       }
-      savedMessage={(values) => `Entitas ${values.legal_name} disimpan`}
+      savedMessage={(values) => savedToast('Entitas', values.legal_name)}
     >
       <TextField
         name="legal_name"

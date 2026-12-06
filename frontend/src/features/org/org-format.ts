@@ -2,7 +2,7 @@
  * Konversi dan format nilai Organisasi tanpa hitungan float: tarif JKK disimpan API sebagai
  * pecahan desimal dalam string (`"0.0024"`) dan diisi pengguna sebagai persen (`0,24`).
  */
-import type { TimeZone } from './org-api'
+import type { MinWageRegion, TimeZone } from './org-api'
 
 const DECIMAL = /^(\d+)(?:[.,](\d+))?$/
 
@@ -72,4 +72,69 @@ const meters = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 })
 
 export function formatMeters(value: number): string {
   return `${meters.format(value)} m`
+}
+
+/**
+ * Label wilayah upah minimum: provinsi hanya ditulis bila berbeda dari nama. Wilayah tingkat
+ * provinsi (seed awal) bernama sama dengan provinsinya, jadi `"Aceh"`, bukan `"Aceh, Aceh"`.
+ */
+export function formatRegion(region: Pick<MinWageRegion, 'name' | 'province'>): string {
+  return sameWords(region.name, region.province)
+    ? region.name
+    : `${region.name}, ${region.province}`
+}
+
+function sameWords(a: string, b: string): boolean {
+  return a.trim().toLocaleLowerCase('id-ID') === b.trim().toLocaleLowerCase('id-ID')
+}
+
+/** Nama sudah diawali kata jenisnya sebagai kata utuh, tanpa membedakan huruf besar. */
+function startsWithObjectWord(word: string, name: string): boolean {
+  const rest = name.slice(word.length)
+  return sameWords(name.slice(0, word.length), word) && (rest === '' || /^\s/.test(rest))
+}
+
+/**
+ * Nama objek dengan kata jenisnya di depan, tanpa mengulang kata yang sudah ada di nama:
+ * `("Cabang", "Makassar")` → `"Cabang Makassar"`, `("Cabang", "Cabang Makassar")` → `"Cabang
+ * Makassar"` (bukan `"Cabang Cabang Makassar"`).
+ */
+export function withObjectWord(word: string, name: string): string {
+  const trimmed = name.trim()
+  if (startsWithObjectWord(word, trimmed)) {
+    return trimmed.charAt(0).toLocaleUpperCase('id-ID') + trimmed.slice(1)
+  }
+  return `${word} ${trimmed}`
+}
+
+/**
+ * Judul aksi atas satu objek dengan aturan yang sama: nama yang sudah diawali kata jenisnya
+ * ditulis apa adanya (`"Ubah Cabang Makassar"`), selain itu kata jenis ditulis huruf kecil
+ * (`"Ubah cabang Bandung"`).
+ */
+function actionTitle(verb: string, word: string, name: string): string {
+  const trimmed = name.trim()
+  return startsWithObjectWord(word, trimmed)
+    ? `${verb} ${trimmed}`
+    : `${verb} ${word.toLocaleLowerCase('id-ID')} ${trimmed}`
+}
+
+/** Judul panel ubah Organisasi, mis. "Ubah cabang Bandung" atau "Ubah Cabang Makassar". */
+export function editTitle(word: string, name: string): string {
+  return actionTitle('Ubah', word, name)
+}
+
+/** Judul dialog hapus Organisasi, mis. "Hapus cabang Bandung?" atau "Hapus Cabang Makassar?". */
+export function deleteTitle(word: string, name: string): string {
+  return `${actionTitle('Hapus', word, name)}?`
+}
+
+/** Toast hasil simpan Organisasi, mis. "Cabang Makassar disimpan". */
+export function savedToast(word: string, name: string): string {
+  return `${withObjectWord(word, name)} disimpan`
+}
+
+/** Toast hasil hapus Organisasi, mis. "Cabang Makassar dihapus". */
+export function deletedToast(word: string, name: string): string {
+  return `${withObjectWord(word, name)} dihapus`
 }

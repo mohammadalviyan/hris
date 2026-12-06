@@ -15,7 +15,9 @@ import { configureZodIndonesian } from '@/lib/zod-id'
 /**
  * `useForm` dengan skema Zod dan perilaku form HRIS: error tampil saat keluar dari field
  * (`onTouched`), lalu diperbarui saat mengetik; submit selalu bisa ditekan. Pesan Zod bawaan
- * memakai Bahasa Indonesia (`lib/zod-id.ts`).
+ * memakai Bahasa Indonesia (`lib/zod-id.ts`). Fokus setelah simpan gagal diatur `Form` (ke
+ * ringkasan error), jadi fokus otomatis React Hook Form ke field pertama dimatikan: keduanya
+ * berebut fokus dan hasilnya bergantung urutan timer.
  */
 export function useAppForm<TSchema extends z.ZodType<FieldValues, FieldValues>>(
   schema: TSchema,
@@ -26,6 +28,7 @@ export function useAppForm<TSchema extends z.ZodType<FieldValues, FieldValues>>(
     resolver: zodResolver(schema),
     defaultValues,
     mode: 'onTouched',
+    shouldFocusError: false,
   })
 }
 
