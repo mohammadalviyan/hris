@@ -21,6 +21,7 @@ import (
 	"github.com/mohammadalviyan/hris/backend/internal/fieldcrypt"
 	"github.com/mohammadalviyan/hris/backend/internal/httpapi"
 	"github.com/mohammadalviyan/hris/backend/internal/mailer"
+	"github.com/mohammadalviyan/hris/backend/internal/org"
 	"github.com/mohammadalviyan/hris/backend/internal/platform"
 	"github.com/mohammadalviyan/hris/backend/internal/platform/dbtest"
 	"github.com/mohammadalviyan/hris/backend/internal/tenant"
@@ -109,7 +110,7 @@ func TestAuthOverHTTP(t *testing.T) {
 	log := slog.New(slog.NewJSONHandler(io.Discard, nil))
 	mail := &mailer.Fake{}
 	svc := auth.NewService(app, keys, mail, &url.URL{Scheme: "http", Host: "localhost:5173"}, log)
-	h, err := newRouter(log, tenant.NewResolver(app), "localhost", auth.NewHandler(svc))
+	h, err := newRouter(log, tenant.NewResolver(app), "localhost", auth.NewHandler(svc), org.NewHandler(org.NewService(app, keys)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -230,6 +231,37 @@ func TestAuthOverHTTP(t *testing.T) {
 		rec = b.do(http.MethodPost, "/api/v1/auth/2fa/enable", map[string]any{"code": "000000"})
 		wantStatus(t, rec, http.StatusUnprocessableEntity, httpapi.ProblemTypeValidation)
 		wantStatus(t, b.do(http.MethodPost, "/api/v1/auth/2fa/recovery-codes", map[string]any{"code": "000000"}), http.StatusUnauthorized, httpapi.ProblemTypeMFARequired)
+	})
+
+	t.Run("organization for an employee", func(t *testing.T) {
+		b := newBrowser()
+		wantStatus(t, b.do(http.MethodPost, "/api/v1/auth/login", map[string]any{"email": "budi@http.test", "password": password}), http.StatusOK, "")
+		// Structure is for admins; Karyawan has the org chart only.
+		for _, path := range []string{"/api/v1/entities", "/api/v1/branches", "/api/v1/grades", "/api/v1/tenant"} {
+			wantStatus(t, b.do(http.MethodGet, path, nil), http.StatusForbidden, httpapi.ProblemTypeForbidden)
+		}
+		wantStatus(t, b.do(http.MethodPost, "/api/v1/departments", map[string]any{"name": "X"}), http.StatusForbidden, httpapi.ProblemTypeForbidden)
+		// Without a linked employee (HRIS-008) the chart is empty.
+		rec := b.do(http.MethodGet, "/api/v1/org-chart", nil)
+		wantStatus(t, rec, http.StatusOK, "")
+		if strings.TrimSpace(rec.Body.String()) != `{"items":[]}` {
+			t.Errorf("org chart = %s", rec.Body)
+		}
+	})
+
+	t.Run("company display name from the profile", func(t *testing.T) {
+		err := platform.InTenantTx(t.Context(), app, ten.Session(uuid.Nil), pgx.TxOptions{}, func(tx pgx.Tx) error {
+			_, err := tx.Exec(t.Context(), "INSERT INTO company_profiles (tenant_id, display_name, timezone_default) VALUES ($1, 'Grup Uji', 'Asia/Jakarta')", ten.ID)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rec := newBrowser().do(http.MethodGet, "/api/v1/auth/tenant", nil)
+		wantStatus(t, rec, http.StatusOK, "")
+		if !strings.Contains(rec.Body.String(), `"name":"Grup Uji"`) {
+			t.Errorf("body = %s", rec.Body)
+		}
 	})
 
 	t.Run("forgot password answers the same for any email", func(t *testing.T) {

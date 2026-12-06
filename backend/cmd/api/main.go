@@ -15,6 +15,7 @@ import (
 	"github.com/mohammadalviyan/hris/backend/internal/auth"
 	"github.com/mohammadalviyan/hris/backend/internal/fieldcrypt"
 	"github.com/mohammadalviyan/hris/backend/internal/mailer"
+	"github.com/mohammadalviyan/hris/backend/internal/org"
 	"github.com/mohammadalviyan/hris/backend/internal/platform"
 	"github.com/mohammadalviyan/hris/backend/internal/tenant"
 )
@@ -61,10 +62,15 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	authSvc := auth.NewService(pool, fieldcrypt.NewKeyring(wrapper), mail, cfg.TenantBaseURL, log)
+	keys := fieldcrypt.NewKeyring(wrapper)
+	authSvc := auth.NewService(pool, keys, mail, cfg.TenantBaseURL, log)
 	defer authSvc.Wait()
+	// HRIS-008 adds org.WithActiveEmployeeCounter and org.WithChartSource
+	// (and auth.WithManagerResolver above) once employee_jobs exists.
+	orgSvc := org.NewService(pool, keys)
 
-	handler, err := newRouter(log, tenant.NewResolver(pool), cfg.TenantBaseURL.Hostname(), auth.NewHandler(authSvc))
+	handler, err := newRouter(log, tenant.NewResolver(pool), cfg.TenantBaseURL.Hostname(),
+		auth.NewHandler(authSvc), org.NewHandler(orgSvc))
 	if err != nil {
 		return err
 	}

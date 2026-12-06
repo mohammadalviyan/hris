@@ -1,154 +1,350 @@
-// Package org is the organization module (HRIS-007): tenant profile,
-// entities, branches, departments, positions, grades, minimum-wage regions
-// and the org chart.
 package org
 
 import (
 	"context"
-	"net/http"
+	"errors"
 
+	"github.com/mohammadalviyan/hris/backend/internal/auth"
 	"github.com/mohammadalviyan/hris/backend/internal/httpapi"
+	"github.com/mohammadalviyan/hris/backend/internal/rbac"
+	"github.com/mohammadalviyan/hris/backend/internal/tenant"
 )
 
-// Handler implements the organization operations of
-// httpapi.StrictServerInterface.
-type Handler struct{}
-
-// errNotImplemented answers operations whose contract exists but whose
-// implementation has not landed yet.
-var errNotImplemented = &httpapi.Error{
-	Status: http.StatusNotImplemented,
-	Type:   httpapi.ProblemTypeInternal,
-	Title:  "Belum tersedia",
-	Detail: "Fitur ini belum tersedia.",
+// Handler serves the organization operations of the strict server. Embed
+// it in the type passed to httpapi.NewStrictHandlerWithOptions.
+type Handler struct {
+	svc *Service
 }
 
-// GetTenant is not implemented yet.
-func (Handler) GetTenant(context.Context, httpapi.GetTenantRequestObject) (httpapi.GetTenantResponseObject, error) {
-	return nil, errNotImplemented
+// NewHandler returns the organization handlers for svc.
+func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
+
+var errNoCaller = errors.New("org: handler reached without a tenant or subject")
+
+// callerFrom collects what the /api/ chain put in the context: the tenant
+// (tenant.Middleware), the subject (rbac.Authorize, present for every
+// operation of this package because each needs a permission) and the
+// client address (auth middleware).
+func callerFrom(ctx context.Context) (Caller, error) {
+	t, ok := tenant.FromContext(ctx)
+	if !ok {
+		return Caller{}, errNoCaller
+	}
+	sub, ok := rbac.SubjectFrom(ctx)
+	if !ok {
+		return Caller{}, errNoCaller
+	}
+	return Caller{Tenant: t, Subject: sub, IP: auth.RequestMetaFrom(ctx).IP}, nil
 }
 
-// UpdateTenant is not implemented yet.
-func (Handler) UpdateTenant(context.Context, httpapi.UpdateTenantRequestObject) (httpapi.UpdateTenantResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) GetTenant(ctx context.Context, _ httpapi.GetTenantRequestObject) (httpapi.GetTenantResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.svc.GetCompanyProfile(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.GetTenant200JSONResponse(out), nil
 }
 
-// ListEntities is not implemented yet.
-func (Handler) ListEntities(context.Context, httpapi.ListEntitiesRequestObject) (httpapi.ListEntitiesResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) UpdateTenant(ctx context.Context, req httpapi.UpdateTenantRequestObject) (httpapi.UpdateTenantResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.svc.UpdateCompanyProfile(ctx, c, *req.Body)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.UpdateTenant200JSONResponse(out), nil
 }
 
-// CreateEntity is not implemented yet.
-func (Handler) CreateEntity(context.Context, httpapi.CreateEntityRequestObject) (httpapi.CreateEntityResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) ListEntities(ctx context.Context, _ httpapi.ListEntitiesRequestObject) (httpapi.ListEntitiesResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	items, err := h.svc.ListEntities(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.ListEntities200JSONResponse{Items: items}, nil
 }
 
-// GetEntity is not implemented yet.
-func (Handler) GetEntity(context.Context, httpapi.GetEntityRequestObject) (httpapi.GetEntityResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) CreateEntity(ctx context.Context, req httpapi.CreateEntityRequestObject) (httpapi.CreateEntityResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.svc.CreateEntity(ctx, c, *req.Body)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.CreateEntity201JSONResponse(out), nil
 }
 
-// UpdateEntity is not implemented yet.
-func (Handler) UpdateEntity(context.Context, httpapi.UpdateEntityRequestObject) (httpapi.UpdateEntityResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) GetEntity(ctx context.Context, req httpapi.GetEntityRequestObject) (httpapi.GetEntityResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.svc.GetEntity(ctx, c, req.ID)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.GetEntity200JSONResponse(out), nil
 }
 
-// RevealEntity is not implemented yet.
-func (Handler) RevealEntity(context.Context, httpapi.RevealEntityRequestObject) (httpapi.RevealEntityResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) UpdateEntity(ctx context.Context, req httpapi.UpdateEntityRequestObject) (httpapi.UpdateEntityResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.svc.UpdateEntity(ctx, c, req.ID, *req.Body)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.UpdateEntity200JSONResponse(out), nil
 }
 
-// ListBranches is not implemented yet.
-func (Handler) ListBranches(context.Context, httpapi.ListBranchesRequestObject) (httpapi.ListBranchesResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) RevealEntity(ctx context.Context, req httpapi.RevealEntityRequestObject) (httpapi.RevealEntityResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	npwp, err := h.svc.RevealEntity(ctx, c, req.ID)
+	if err != nil {
+		return nil, err
+	}
+	noStore := "no-store"
+	return httpapi.RevealEntity200JSONResponse{
+		Body:    httpapi.EntityReveal{Npwp: npwp},
+		Headers: httpapi.RevealEntity200ResponseHeaders{CacheControl: &noStore},
+	}, nil
 }
 
-// CreateBranch is not implemented yet.
-func (Handler) CreateBranch(context.Context, httpapi.CreateBranchRequestObject) (httpapi.CreateBranchResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) ListBranches(ctx context.Context, req httpapi.ListBranchesRequestObject) (httpapi.ListBranchesResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	items, err := h.svc.ListBranches(ctx, c, req.Params.EntityID)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.ListBranches200JSONResponse{Items: items}, nil
 }
 
-// GetBranch is not implemented yet.
-func (Handler) GetBranch(context.Context, httpapi.GetBranchRequestObject) (httpapi.GetBranchResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) CreateBranch(ctx context.Context, req httpapi.CreateBranchRequestObject) (httpapi.CreateBranchResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.svc.CreateBranch(ctx, c, *req.Body)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.CreateBranch201JSONResponse(out), nil
 }
 
-// UpdateBranch is not implemented yet.
-func (Handler) UpdateBranch(context.Context, httpapi.UpdateBranchRequestObject) (httpapi.UpdateBranchResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) GetBranch(ctx context.Context, req httpapi.GetBranchRequestObject) (httpapi.GetBranchResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.svc.GetBranch(ctx, c, req.ID)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.GetBranch200JSONResponse(out), nil
 }
 
-// DeleteBranch is not implemented yet.
-func (Handler) DeleteBranch(context.Context, httpapi.DeleteBranchRequestObject) (httpapi.DeleteBranchResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) UpdateBranch(ctx context.Context, req httpapi.UpdateBranchRequestObject) (httpapi.UpdateBranchResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.svc.UpdateBranch(ctx, c, req.ID, *req.Body)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.UpdateBranch200JSONResponse(out), nil
 }
 
-// ListDepartments is not implemented yet.
-func (Handler) ListDepartments(context.Context, httpapi.ListDepartmentsRequestObject) (httpapi.ListDepartmentsResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) DeleteBranch(ctx context.Context, req httpapi.DeleteBranchRequestObject) (httpapi.DeleteBranchResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.DeleteBranch(ctx, c, req.ID); err != nil {
+		return nil, err
+	}
+	return httpapi.DeleteBranch204Response{}, nil
 }
 
-// CreateDepartment is not implemented yet.
-func (Handler) CreateDepartment(context.Context, httpapi.CreateDepartmentRequestObject) (httpapi.CreateDepartmentResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) ListDepartments(ctx context.Context, _ httpapi.ListDepartmentsRequestObject) (httpapi.ListDepartmentsResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	items, err := h.svc.ListDepartments(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.ListDepartments200JSONResponse{Items: items}, nil
 }
 
-// UpdateDepartment is not implemented yet.
-func (Handler) UpdateDepartment(context.Context, httpapi.UpdateDepartmentRequestObject) (httpapi.UpdateDepartmentResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) CreateDepartment(ctx context.Context, req httpapi.CreateDepartmentRequestObject) (httpapi.CreateDepartmentResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.svc.CreateDepartment(ctx, c, *req.Body)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.CreateDepartment201JSONResponse(out), nil
 }
 
-// DeleteDepartment is not implemented yet.
-func (Handler) DeleteDepartment(context.Context, httpapi.DeleteDepartmentRequestObject) (httpapi.DeleteDepartmentResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) UpdateDepartment(ctx context.Context, req httpapi.UpdateDepartmentRequestObject) (httpapi.UpdateDepartmentResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.svc.UpdateDepartment(ctx, c, req.ID, *req.Body)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.UpdateDepartment200JSONResponse(out), nil
 }
 
-// ListPositions is not implemented yet.
-func (Handler) ListPositions(context.Context, httpapi.ListPositionsRequestObject) (httpapi.ListPositionsResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) DeleteDepartment(ctx context.Context, req httpapi.DeleteDepartmentRequestObject) (httpapi.DeleteDepartmentResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.DeleteDepartment(ctx, c, req.ID); err != nil {
+		return nil, err
+	}
+	return httpapi.DeleteDepartment204Response{}, nil
 }
 
-// CreatePosition is not implemented yet.
-func (Handler) CreatePosition(context.Context, httpapi.CreatePositionRequestObject) (httpapi.CreatePositionResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) ListPositions(ctx context.Context, _ httpapi.ListPositionsRequestObject) (httpapi.ListPositionsResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	items, err := h.svc.ListPositions(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.ListPositions200JSONResponse{Items: items}, nil
 }
 
-// UpdatePosition is not implemented yet.
-func (Handler) UpdatePosition(context.Context, httpapi.UpdatePositionRequestObject) (httpapi.UpdatePositionResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) CreatePosition(ctx context.Context, req httpapi.CreatePositionRequestObject) (httpapi.CreatePositionResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.svc.CreatePosition(ctx, c, *req.Body)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.CreatePosition201JSONResponse(out), nil
 }
 
-// DeletePosition is not implemented yet.
-func (Handler) DeletePosition(context.Context, httpapi.DeletePositionRequestObject) (httpapi.DeletePositionResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) UpdatePosition(ctx context.Context, req httpapi.UpdatePositionRequestObject) (httpapi.UpdatePositionResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.svc.UpdatePosition(ctx, c, req.ID, *req.Body)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.UpdatePosition200JSONResponse(out), nil
 }
 
-// ListGrades is not implemented yet.
-func (Handler) ListGrades(context.Context, httpapi.ListGradesRequestObject) (httpapi.ListGradesResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) DeletePosition(ctx context.Context, req httpapi.DeletePositionRequestObject) (httpapi.DeletePositionResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.DeletePosition(ctx, c, req.ID); err != nil {
+		return nil, err
+	}
+	return httpapi.DeletePosition204Response{}, nil
 }
 
-// CreateGrade is not implemented yet.
-func (Handler) CreateGrade(context.Context, httpapi.CreateGradeRequestObject) (httpapi.CreateGradeResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) ListGrades(ctx context.Context, _ httpapi.ListGradesRequestObject) (httpapi.ListGradesResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	items, err := h.svc.ListGrades(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.ListGrades200JSONResponse{Items: items}, nil
 }
 
-// UpdateGrade is not implemented yet.
-func (Handler) UpdateGrade(context.Context, httpapi.UpdateGradeRequestObject) (httpapi.UpdateGradeResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) CreateGrade(ctx context.Context, req httpapi.CreateGradeRequestObject) (httpapi.CreateGradeResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.svc.CreateGrade(ctx, c, *req.Body)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.CreateGrade201JSONResponse(out), nil
 }
 
-// DeleteGrade is not implemented yet.
-func (Handler) DeleteGrade(context.Context, httpapi.DeleteGradeRequestObject) (httpapi.DeleteGradeResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) UpdateGrade(ctx context.Context, req httpapi.UpdateGradeRequestObject) (httpapi.UpdateGradeResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.svc.UpdateGrade(ctx, c, req.ID, *req.Body)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.UpdateGrade200JSONResponse(out), nil
 }
 
-// ListMinWageRegions is not implemented yet.
-func (Handler) ListMinWageRegions(context.Context, httpapi.ListMinWageRegionsRequestObject) (httpapi.ListMinWageRegionsResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) DeleteGrade(ctx context.Context, req httpapi.DeleteGradeRequestObject) (httpapi.DeleteGradeResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.svc.DeleteGrade(ctx, c, req.ID); err != nil {
+		return nil, err
+	}
+	return httpapi.DeleteGrade204Response{}, nil
 }
 
-// GetOrgChart is not implemented yet.
-func (Handler) GetOrgChart(context.Context, httpapi.GetOrgChartRequestObject) (httpapi.GetOrgChartResponseObject, error) {
-	return nil, errNotImplemented
+func (h *Handler) ListMinWageRegions(ctx context.Context, _ httpapi.ListMinWageRegionsRequestObject) (httpapi.ListMinWageRegionsResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	items, err := h.svc.ListMinWageRegions(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.ListMinWageRegions200JSONResponse{Items: items}, nil
+}
+
+func (h *Handler) GetOrgChart(ctx context.Context, req httpapi.GetOrgChartRequestObject) (httpapi.GetOrgChartResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	items, err := h.svc.OrgChart(ctx, c, req.Params.EntityID, req.Params.BranchID)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.GetOrgChart200JSONResponse{Items: items}, nil
 }
