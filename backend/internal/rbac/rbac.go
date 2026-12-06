@@ -16,7 +16,9 @@
 // a grant reaches follows from its grantee: Super Admin sees all data, HR
 // Admin and Payroll Admin see their user_scopes (entity, branch,
 // department), Manager sees the direct team and Self the user's own rows.
-// No scope means no work-area data.
+// A matrix row may widen one grantee's reach: the employee role sees its
+// own team on the org chart (manager, peers, direct reports). No scope
+// means no work-area data.
 package rbac
 
 import (
@@ -52,10 +54,11 @@ const (
 type reach int
 
 const (
-	reachOwn   reach = iota // the user's own employee
-	reachTeam               // direct reports of the user's employee
-	reachScope              // the user's user_scopes
-	reachAll                // every row of the tenant
+	reachOwn    reach = iota // the user's own employee
+	reachTeam                // direct reports of the user's employee
+	reachCircle              // own team: own manager, peers under that manager, direct reports, self
+	reachScope               // the user's user_scopes
+	reachAll                 // every row of the tenant
 )
 
 // reach of a grant follows from its grantee (docs/06-modules.md#rbac):
@@ -106,6 +109,18 @@ func (s Scope) Empty() bool {
 	return !s.All && len(s.EntityIDs) == 0 && len(s.BranchIDs) == 0 && len(s.DepartmentIDs) == 0
 }
 
+// Reporting is where the user's employee sits in the reporting line, from
+// the active jobs (employee_jobs, HRIS-008). auth.ManagerResolver answers it
+// per request.
+type Reporting struct {
+	// IsManager is true when the employee is the manager_employee_id of
+	// another employee's active job (Atasan).
+	IsManager bool
+	// ReportsTo is the manager_employee_id of the employee's own active
+	// job; nil without a job or a manager.
+	ReportsTo *uuid.UUID
+}
+
 // Subject is the signed-in user as authorization sees it. Load it once per
 // request (auth.Service.Subject); Authorize puts it in the context.
 type Subject struct {
@@ -117,14 +132,22 @@ type Subject struct {
 	// IsManager comes from the manager resolver (auth.ManagerResolver),
 	// not from a stored role.
 	IsManager bool
+	// ReportsTo is the manager of the user's own active job (Reporting),
+	// used for the own-team reach of the org chart.
+	ReportsTo *uuid.UUID
 	Scope     Scope
 }
 
 // NewSubject builds a Subject from stored data. Unknown role codes are
-// ignored. A Super Admin gets the whole tenant as scope and the
-// user_scopes rows are not used; for everyone else the rows are the scope.
-func NewSubject(userID uuid.UUID, employeeID *uuid.UUID, roles []string, scopes []ScopeRow, isManager bool) Subject {
-	s := Subject{UserID: userID, EmployeeID: employeeID, IsManager: isManager && employeeID != nil}
+// ignored, and so is rep without a linked employee. A Super Admin gets the
+// whole tenant as scope and the user_scopes rows are not used; for
+// everyone else the rows are the scope.
+func NewSubject(userID uuid.UUID, employeeID *uuid.UUID, roles []string, scopes []ScopeRow, rep Reporting) Subject {
+	s := Subject{UserID: userID, EmployeeID: employeeID}
+	if employeeID != nil {
+		s.IsManager = rep.IsManager
+		s.ReportsTo = rep.ReportsTo
+	}
 	for _, r := range roles {
 		g := Grantee(r)
 		if slices.Contains(storedRoles, g) && !slices.Contains(s.Roles, g) {

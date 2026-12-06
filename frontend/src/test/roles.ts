@@ -1,6 +1,6 @@
 /**
- * Respons `GET /auth/me` per bentuk peran untuk test. Menu disusun seperti `buildMenu` di
- * `backend/internal/auth/menu.go` (matriks `docs/06-modules.md#rbac`): grup Saya hanya untuk
+ * Respons `GET /auth/me` per bentuk peran untuk test. Menu disusun seperti `Subject.Menu` di
+ * `backend/internal/rbac/matrix.go` (matriks `docs/06-modules.md#rbac`): grup Saya hanya untuk
  * pengguna yang tertaut ke karyawan, Area kerja dalam urutan sidebar.
  */
 import type { Me, MenuCode } from '@/features/access/menu'

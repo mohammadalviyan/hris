@@ -18,23 +18,28 @@ import (
 	"github.com/mohammadalviyan/hris/backend/internal/tenant"
 )
 
-// fakeManagers answers IsManager from a fixed set, like the employee module
+// fakeManagers answers Reporting from fixed maps, like the employee module
 // will from employee_jobs in HRIS-008. It checks that it runs inside the
 // request's tenant transaction.
 type fakeManagers struct {
-	managers map[uuid.UUID]bool
-	err      error
+	managers  map[uuid.UUID]bool
+	reportsTo map[uuid.UUID]uuid.UUID
+	err       error
 }
 
-func (m fakeManagers) IsManager(ctx context.Context, tx pgx.Tx, employeeID uuid.UUID) (bool, error) {
+func (m fakeManagers) Reporting(ctx context.Context, tx pgx.Tx, employeeID uuid.UUID) (rbac.Reporting, error) {
 	if tx == nil {
-		return false, errors.New("no transaction")
+		return rbac.Reporting{}, errors.New("no transaction")
 	}
 	var tenantID string
 	if err := tx.QueryRow(ctx, "SELECT current_setting('app.tenant_id')").Scan(&tenantID); err != nil || tenantID == "" {
-		return false, errors.New("not in a tenant transaction")
+		return rbac.Reporting{}, errors.New("not in a tenant transaction")
 	}
-	return m.managers[employeeID], m.err
+	rep := rbac.Reporting{IsManager: m.managers[employeeID]}
+	if mgr, ok := m.reportsTo[employeeID]; ok {
+		rep.ReportsTo = &mgr
+	}
+	return rep, m.err
 }
 
 func (f *fixture) linkEmployee(userID uuid.UUID) uuid.UUID {
@@ -52,7 +57,7 @@ func TestSubjectDerivesManager(t *testing.T) {
 	bossID := f.createUser("atasan@uji.test", employeePassword, RoleEmployee)
 	staffID := f.createUser("staf@uji.test", employeePassword, RoleEmployee)
 	boss := f.linkEmployee(bossID)
-	f.linkEmployee(staffID)
+	staff := f.linkEmployee(staffID)
 
 	// Default resolver (until HRIS-008): nobody is a manager.
 	sub, err := f.svc.Subject(f.ctx(), f.tenant, Principal{UserID: bossID})
@@ -63,7 +68,7 @@ func TestSubjectDerivesManager(t *testing.T) {
 		t.Errorf("default subject = %+v", sub)
 	}
 
-	f.svc.managers = fakeManagers{managers: map[uuid.UUID]bool{boss: true}}
+	f.svc.managers = fakeManagers{managers: map[uuid.UUID]bool{boss: true}, reportsTo: map[uuid.UUID]uuid.UUID{staff: boss}}
 	sub, err = f.svc.Subject(f.ctx(), f.tenant, Principal{UserID: bossID})
 	if err != nil {
 		t.Fatal(err)
@@ -98,6 +103,19 @@ func TestSubjectDerivesManager(t *testing.T) {
 	}
 	if staffMe.IsManager {
 		t.Error("staff is a manager")
+	}
+	// The staff member's org chart reaches their own team: the boss, peers
+	// under the boss, their own reports and themself (decision #18).
+	staffSub, err := f.svc.Subject(f.ctx(), f.tenant, Principal{UserID: staffID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if staffSub.ReportsTo == nil || *staffSub.ReportsTo != boss {
+		t.Errorf("staff reports to %v, want %v", staffSub.ReportsTo, boss)
+	}
+	if f := staffSub.Filter(rbac.OrganizationChart); f.ReportsTo == nil || *f.ReportsTo != boss ||
+		f.TeamOf == nil || *f.TeamOf != staff || f.Own == nil || *f.Own != staff || f.All {
+		t.Errorf("staff chart filter = %+v", f)
 	}
 
 	// A user without an employee record is never asked about.

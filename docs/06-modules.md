@@ -7,18 +7,22 @@ Setiap modul: tujuan, aturan bisnis, dan acceptance criteria (AC) tingkat modul.
 | Menu | Super Admin | HR Admin | Payroll Admin | Atasan | Karyawan |
 | --- | --- | --- | --- | --- | --- |
 | Beranda | Dashboard HR | Dashboard HR | Dashboard HR | Beranda + ringkasan tim | Beranda karyawan |
-| Karyawan | Penuh | Penuh | Lihat (tanpa dokumen pribadi) | Lihat tim langsung | — |
-| Organisasi | Penuh | Penuh | Lihat | Lihat | Lihat bagan |
+| Karyawan | Penuh | Penuh | Lihat + gaji (tanpa dokumen pribadi, NIK/NPWP/rekening ter-mask) | Lihat tim langsung (tanpa dokumen, data sensitif ter-mask, tanpa gaji) | — |
+| Organisasi | Penuh | Penuh | Lihat | Lihat bagan tim | Lihat bagan tim |
 | Absensi | Penuh | Penuh | Lihat rekap | Rekap tim | Clock-in + riwayat sendiri |
-| Cuti & lembur | Penuh | Penuh | Lihat | Setujui tim | Ajukan + riwayat sendiri |
-| Payroll | Penuh | — | Penuh | — | Slip sendiri |
+| Cuti & lembur | Penuh | Penuh | Lihat cuti & lembur disetujui (di Rekap kehadiran) | Setujui tim | Ajukan + riwayat sendiri |
+| Payroll | Penuh | — | Penuh (aksi run butuh scope entitas) | — | Slip sendiri |
 | Laporan | Semua | HR (tanpa gaji) | Payroll & pajak | Tim | — |
 | Pengaturan | Penuh + pengguna & peran | Kebijakan kehadiran & cuti | Komponen gaji | — | — |
 | Log audit | Lihat | — | — | — | — |
 
 Aturan:
 - Menu tanpa akses disembunyikan; endpoint tetap menolak dengan 403.
-- Nominal gaji hanya untuk Super Admin dan Payroll Admin, termasuk mengisinya. HR Admin membuat karyawan tanpa gaji; Payroll Admin mengisi gaji lewat tab Gaji di detail karyawan walau menu Karyawan baginya hanya Lihat.
+- Nominal gaji hanya untuk Super Admin dan Payroll Admin, termasuk mengisinya, karena payroll butuh nominal untuk menghitung. HR Admin membuat karyawan tanpa gaji; Payroll Admin mengisi gaji lewat tab Gaji di detail karyawan walau menu Karyawan baginya hanya Lihat. HR Admin dan Atasan tidak melihat gaji.
+- Dokumen pribadi karyawan dan `reveal` NIK, NPWP, serta nomor rekening hanya untuk Super Admin dan HR Admin (keputusan #19); setiap `reveal` tercatat di log audit. Payroll Admin dan Atasan melihat field itu ter-mask tanpa tombol Tampilkan dan tidak melihat tab Dokumen. Dokumen yang dibuat sistem dan wajib memuat identitas (slip, 1721-A1) diisi server tanpa `reveal`; peringatan payroll hanya menyebut ada/tidaknya NPWP atau rekening.
+- Organisasi (keputusan #18): setiap orang hanya melihat bagian dalam jangkauannya. Bagan: Super Admin seluruh tenant; HR Admin dan Payroll Admin scope-nya ditambah tim sendiri; Atasan tim langsung; Karyawan tim sendiri, yaitu atasannya, rekan dengan atasan yang sama, bawahan langsungnya, dan dirinya. Struktur (entitas, cabang) hanya untuk admin dan dibatasi scope: entitas dalam scope entitas, cabang dalam scope cabang atau di bawah entitas dalam scope. Departemen, jabatan, dan grade adalah daftar referensi tenant tanpa data karyawan, tampil utuh bagi pemegang `organization.view`.
+- Cuti & lembur bagi Payroll Admin (keputusan #20): tidak menyetujui dan tidak mendapat menu Persetujuan. Payroll Admin membaca cuti yang disetujui (termasuk cuti tidak dibayar) dan lembur yang disetujui milik karyawan dalam scope-nya di Rekap kehadiran (T03) sebagai data input payroll, hanya baca, termasuk ekspor. Pengajuan yang menunggu, ditolak, atau dibatalkan tidak tampil baginya.
+- Payroll run milik satu entitas (keputusan #21). Membuat, menghitung, mengajukan tinjau, menyetujui, mengunci, dan menerbitkan slip run, serta melihat run utuh (total per run), butuh entitas run ada di scope entitas pengguna, atau Super Admin. Payroll Admin yang hanya punya scope cabang atau departemen melihat hasil payroll dan slip karyawan dalam scope-nya di run mana pun, tanpa total run dan tanpa aksi run. Aturan yang sama berlaku untuk objek lain milik entitas: komponen gaji (`salary_components.entity_id`) dan laporan tingkat entitas (PPh 21 masa, iuran BPJS, pembuatan 1721-A1). Gaji per karyawan (tab Gaji) tetap mengikuti scope karyawan.
 - Semua data area kerja dibatasi `user_scopes`. Tanpa scope = tanpa akses data area kerja (menu tetap mengikuti peran, isinya kosong dengan pesan "Lingkup data belum diatur"). Super Admin selalu semua data.
 - Atasan bukan peran yang ditetapkan: siapa pun yang menjadi `manager_employee_id` di `employee_jobs` aktif otomatis mendapat menu Atasan untuk tim langsungnya, tanpa perlu scope.
 - Menu Saya (data diri sendiri) selalu tersedia untuk pengguna yang tertaut ke data karyawan.
@@ -26,8 +30,9 @@ Aturan:
 Penegakan (HRIS-005):
 - Matriks di atas ditulis sekali di kode, `backend/internal/rbac/matrix.go`: setiap izin (mis. `employees.view`, `employees.salary.manage`, `settings.users`) punya daftar penerima dan menu yang dibukanya. Menu `GET /auth/me` dan penolakan endpoint memakai tabel yang sama, jadi tidak bisa berbeda. Mengubah matriks berarti mengubah dokumen ini dan `matrix.go` bersamaan.
 - Penerima izin: peran tersimpan (`super_admin`, `hr_admin`, `payroll_admin`, `employee`) ditambah dua turunan: Atasan (dari relasi atasan aktif) dan Saya (pengguna yang tertaut ke data karyawan; semua izin grup Saya). Kolom Karyawan = izin Saya ditambah peran `employee` untuk bagan organisasi.
-- Jangkauan baris mengikuti penerima yang memberi izin: Super Admin semua data; HR Admin dan Payroll Admin gabungan entitas, cabang, dan departemen di `user_scopes` (tanpa scope = kosong); Atasan tim langsung (`manager_employee_id` = karyawan pengguna, tanpa scope); Saya hanya data diri sendiri. Pengguna dengan beberapa penerima mendapat gabungannya (mis. HR Admin yang juga atasan melihat scope + tim langsung).
-- Payroll Admin "Lihat" pada Cuti & lembur tidak membuka menu Persetujuan (C04 hanya untuk Atasan dan HR); menu Persetujuan dibuka oleh izin memutuskan approval.
+- Jangkauan baris mengikuti penerima yang memberi izin: Super Admin semua data; HR Admin dan Payroll Admin gabungan entitas, cabang, dan departemen di `user_scopes` (tanpa scope = kosong); Atasan tim langsung (`manager_employee_id` = karyawan pengguna, tanpa scope); Saya hanya data diri sendiri. Satu baris matriks boleh memperluas jangkauan satu penerima: peran `employee` pada bagan (`organization.chart`) menjangkau tim sendiri (atasan dari jabatan aktif pengguna, rekan dengan atasan itu, bawahan langsung, diri sendiri). Pengguna dengan beberapa penerima mendapat gabungannya (mis. HR Admin yang juga atasan melihat scope + tim langsung).
+- Izin terkait keputusan #18–21: `organization.chart` (bagan, semua peran), `organization.view` (struktur, hanya admin), `employees.documents.view` dan `employees.identity.reveal` (Super Admin, HR Admin), `employees.salary.view`/`.manage` (Super Admin, Payroll Admin), `leave.view` (semua status: Super Admin, HR Admin, Atasan), `leave.approved.view` (hanya yang disetujui: Super Admin, Payroll Admin; membuka menu Rekap kehadiran), `payroll.view`/`payroll.manage` (Super Admin, Payroll Admin). Menu Persetujuan hanya dibuka oleh `approvals.decide`.
+- Objek milik entitas (payroll run, komponen gaji, laporan tingkat entitas) memakai `Filter.CoversEntity` (atau `Filter.EntitySQL` untuk daftar): benar hanya untuk Super Admin atau entitas di scope entitas. Scope cabang atau departemen tidak pernah mencakup entitas, walau semua karyawan entitas ada di dalamnya.
 - Operasi tanpa aturan ditolak (deny by default). 403 tidak dicatat di log audit (bukan bagian daftar di [Log audit](#log-audit)).
 
 ## Auth
@@ -87,7 +92,7 @@ Penegakan (HRIS-005):
 
 - Per entitas per periode: satu run `regular`; run `supplementary` boleh beberapa (bernomor urut, menunjuk run terkunci yang dikoreksi); satu run `thr` per hari raya.
 - PPh 21 dihitung kumulatif atas semua run terkunci di periode yang sama ([05-payroll-rules.md](05-payroll-rules.md#beberapa-run-dalam-satu-periode--konfirmasi-konsultan)). Kunci ditolak bila ada run lain di periode itu yang dikunci setelah run ini dihitung.
-- Status: draft → calculating → review → approved → locked → published. Hanya Payroll Admin/Super Admin.
+- Status: draft → calculating → review → approved → locked → published. Hanya Payroll Admin/Super Admin; Payroll Admin hanya pada entitas di scope entitasnya ([RBAC](#rbac), keputusan #21).
 - Hitung ulang hanya saat draft/review. Setelah locked, tidak ada perubahan; koreksi lewat run `supplementary`.
 - Kunci butuh konfirmasi mengetik periode; tercatat audit.
 - Publish menghasilkan PDF slip dan notifikasi di aplikasi; email ke karyawan hanya bila `EMAIL_ENABLED` aktif, berisi tautan ke aplikasi tanpa nominal dan tanpa lampiran.

@@ -22,10 +22,10 @@ HRIS SaaS untuk perusahaan perkantoran di Indonesia. Pembeda utama: payroll yang
 | Peran | Ringkasan |
 | --- | --- |
 | Super Admin | Pemilik akun perusahaan: semua menu, pengguna & peran, log audit |
-| HR Admin | Karyawan, organisasi, kehadiran, cuti, kebijakan; tidak melihat nominal gaji |
-| Payroll Admin | Payroll, komponen gaji, laporan pajak/BPJS |
-| Atasan | Melihat tim langsung, menyetujui cuti/lembur/koreksi absen |
-| Karyawan | Menu "Saya": clock-in, cuti, lembur, slip, profil |
+| HR Admin | Karyawan (termasuk dokumen pribadi dan membuka NIK/NPWP/rekening), organisasi, kehadiran, cuti, kebijakan; tidak melihat nominal gaji |
+| Payroll Admin | Payroll (aksi run per entitas dalam scope entitas), gaji, komponen gaji, laporan pajak/BPJS; membaca cuti & lembur yang disetujui; tidak menyetujui pengajuan |
+| Atasan | Melihat tim langsung (tanpa dokumen, data sensitif, dan gaji), menyetujui cuti/lembur/koreksi absen |
+| Karyawan | Menu "Saya": clock-in, cuti, lembur, slip, profil; bagan organisasi tim sendiri |
 
 Setiap pengguna selalu juga Karyawan, kecuali Super Admin pertama dari `hrisctl` sampai akun itu ditautkan ke data karyawannya. Atasan tidak ditetapkan manual: diturunkan dari relasi atasan di data pekerjaan. Matriks akses lengkap: [06-modules.md](06-modules.md#rbac).
 

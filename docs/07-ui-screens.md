@@ -17,10 +17,10 @@ Spesifikasi detail per layar (tata letak, field, state, aksi): [09-ui-spec.md](0
 | K02 | Detail karyawan (tab) | HR, Atasan | P0 | `K02-detail-karyawan`, `K02-state` |
 | K03 | Tambah / ubah karyawan (4 langkah; HR Admin 3, tanpa Gaji) | HR | P0 | `K03-tambah-karyawan`, `K03-state` |
 | K04 | Impor karyawan | HR | P1 | |
-| O01 | Struktur organisasi + bagan | HR | P1 | |
+| O01 | Struktur organisasi + bagan | HR (kelola); bagan untuk semua sesuai jangkauan | P1 | |
 | T01 | Clock-in / clock-out | Karyawan | P0 | `T01-clock-in`, `T01-375-1`…`8` |
 | T02 | Kehadiran saya | Karyawan | P1 | |
-| T03 | Rekap kehadiran | HR, Atasan | P0 | `T03-rekap-kehadiran`, `T03-state` |
+| T03 | Rekap kehadiran | HR, Atasan, Payroll (baca, cuti & lembur disetujui) | P0 | `T03-rekap-kehadiran`, `T03-state` |
 | T04 | Daftarkan wajah (consent + rekam) | Karyawan | P0 | `T04-daftarkan-wajah`, `T04-rekam-wajah`, `T04-state` |
 | C01 | Cuti & lembur saya | Karyawan | P1 | |
 | C02 | Ajukan cuti (panel samping) | Karyawan | P0 | `C02-ajukan-cuti`, `C02-ajukan-cuti-375`, `C02-state` |
