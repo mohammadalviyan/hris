@@ -46,6 +46,40 @@ Sidebar dua grup: **Saya** (semua peran: Beranda, Clock-in, Kehadiran saya, Cuti
 
 Pemilih entitas/cabang hanya mempersempit tampilan dan disimpan di `localStorage` per id pengguna (tidak ikut ke perangkat lain, tanpa endpoint baru). Server tetap menegakkan scope; pilihan tersimpan yang sudah di luar scope kembali ke "Semua entitas".
 
+### Route
+
+Sumber di kode: `MENU_ROUTES` di `frontend/src/features/access/menu.ts`. Route menu dijaga oleh kode menu dari `GET /auth/me`; tanpa akses tampil "Tidak punya akses". `/` terbuka untuk semua pengguna yang sudah masuk, termasuk yang belum tertaut ke karyawan.
+
+| Kode menu | Path | Label |
+| --- | --- | --- |
+| `home` | `/` | Beranda |
+| `clock_in` | `/clock-in` | Clock-in |
+| `my_attendance` | `/saya/kehadiran` | Kehadiran saya |
+| `my_leave` | `/saya/cuti-lembur` | Cuti & lembur saya |
+| `my_payslips` | `/saya/slip-gaji` | Slip gaji |
+| `my_profile` | `/saya/profil` | Profil saya |
+| `hr_dashboard` | `/dashboard-hr` | Dashboard HR |
+| `employees` | `/karyawan` | Karyawan |
+| `organization` | `/organisasi` | Organisasi |
+| `attendance_recap` | `/rekap-kehadiran` | Rekap kehadiran |
+| `approvals` | `/persetujuan` | Persetujuan |
+| `payroll` | `/payroll` | Payroll |
+| `reports` | `/laporan` | Laporan |
+| `settings` | `/pengaturan` | Pengaturan |
+| `audit_log` | `/log-audit` | Log audit |
+
+Route di luar app shell (tanpa kode menu):
+
+| Path | Layar |
+| --- | --- |
+| `/masuk` | A01 Masuk (`?next=` alamat tujuan setelah masuk) |
+| `/masuk/verifikasi` | A01 langkah 2FA |
+| `/masuk/aktifkan-2fa` | A01 setup 2FA wajib |
+| `/lupa-password` | A02 langkah 1 |
+| `/atur-ulang-password` | A02 langkah 2 (`#token=...`) |
+| `/undangan` | Buat password dari undangan (`#token=...`) |
+| `/status-sistem` | Status sistem |
+
 ## Komponen bersama
 
 | Komponen | Ketentuan |
