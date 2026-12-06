@@ -25,6 +25,9 @@ const (
 	FieldCodeInvalidFormat = "invalid_format"
 	FieldCodeUnknownField  = "unknown_field"
 	FieldCodeInvalid       = "invalid"
+	// FieldCodeDuplicate marks a value that must be unique and is taken
+	// (set by services, never by the schema validator).
+	FieldCodeDuplicate = "duplicate"
 )
 
 // classifyOpenAPIError maps a kin-openapi request validation error to a
@@ -192,6 +195,10 @@ func fieldMessage(code string, s *openapi3.Schema) string {
 			return fmt.Sprintf("Minimal %d item.", s.MinItems)
 		case s != nil && !isArray && s.MinLength > 0:
 			return fmt.Sprintf("Minimal %d karakter.", s.MinLength)
+		case s != nil && s.Type != nil && s.Type.Is("object") && s.MinProps == 1:
+			return "Kirim minimal satu perubahan."
+		case s != nil && s.Type != nil && s.Type.Is("object") && s.MinProps > 1:
+			return fmt.Sprintf("Kirim minimal %d field.", s.MinProps)
 		}
 		return "Terlalu pendek."
 	case FieldCodeTooLong:
