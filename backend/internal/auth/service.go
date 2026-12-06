@@ -20,6 +20,7 @@ import (
 	"github.com/mohammadalviyan/hris/backend/internal/httpapi"
 	"github.com/mohammadalviyan/hris/backend/internal/mailer"
 	"github.com/mohammadalviyan/hris/backend/internal/platform"
+	"github.com/mohammadalviyan/hris/backend/internal/rbac"
 	"github.com/mohammadalviyan/hris/backend/internal/tenant"
 )
 
@@ -38,8 +39,12 @@ var ErrNoSession = errors.New("auth: no valid session")
 
 // ManagerResolver tells whether an employee is the manager of another
 // employee's active job (employee_jobs.manager_employee_id). Atasan is
-// derived, not stored as a role; employee_jobs arrives in HRIS-008, so the
-// default answers false.
+// derived, not stored as a role: the answer becomes rbac.Subject.IsManager
+// (the Manager grantee of the permission matrix) and is_manager of
+// GET /auth/me. employee_jobs arrives in HRIS-008, whose employee module
+// implements this and is wired with WithManagerResolver in cmd/api; until
+// then the default answers false. IsManager runs inside the request's
+// tenant transaction (tx), so RLS applies.
 type ManagerResolver interface {
 	IsManager(ctx context.Context, tx pgx.Tx, employeeID uuid.UUID) (bool, error)
 }
@@ -692,7 +697,46 @@ func (s *Service) Logout(ctx context.Context, t tenant.Tenant, token string, met
 	})
 }
 
-// Me describes the signed-in user for GET /auth/me.
+// Subject loads what authorization needs about the signed-in user: roles,
+// user_scopes, the linked employee and whether that employee manages a
+// team (ManagerResolver).
+func (s *Service) Subject(ctx context.Context, t tenant.Tenant, p Principal) (rbac.Subject, error) {
+	var sub rbac.Subject
+	err := s.inTx(ctx, t, p.UserID, func(tx pgx.Tx, q *authdb.Queries) error {
+		u, err := q.GetUser(ctx, p.UserID)
+		if err != nil {
+			return fmt.Errorf("auth: load user: %w", err)
+		}
+		sub, err = s.loadSubject(ctx, tx, q, u.ID, u.EmployeeID)
+		return err
+	})
+	return sub, err
+}
+
+func (s *Service) loadSubject(ctx context.Context, tx pgx.Tx, q *authdb.Queries, userID uuid.UUID, employeeID *uuid.UUID) (rbac.Subject, error) {
+	roles, err := q.ListUserRoleCodes(ctx, userID)
+	if err != nil {
+		return rbac.Subject{}, fmt.Errorf("auth: load roles: %w", err)
+	}
+	rows, err := q.ListUserScopes(ctx, userID)
+	if err != nil {
+		return rbac.Subject{}, fmt.Errorf("auth: load scopes: %w", err)
+	}
+	scopes := make([]rbac.ScopeRow, 0, len(rows))
+	for _, r := range rows {
+		scopes = append(scopes, rbac.ScopeRow{Type: rbac.ScopeType(r.ScopeType), ID: r.ScopeID})
+	}
+	isManager := false
+	if employeeID != nil {
+		if isManager, err = s.managers.IsManager(ctx, tx, *employeeID); err != nil {
+			return rbac.Subject{}, fmt.Errorf("auth: manager check: %w", err)
+		}
+	}
+	return rbac.NewSubject(userID, employeeID, roles, scopes, isManager), nil
+}
+
+// Me describes the signed-in user for GET /auth/me. Roles, is_manager,
+// scope and menu come from the same rbac.Subject that authorization uses.
 func (s *Service) Me(ctx context.Context, t tenant.Tenant, p Principal) (httpapi.Me, error) {
 	var me httpapi.Me
 	err := s.inTx(ctx, t, p.UserID, func(tx pgx.Tx, q *authdb.Queries) error {
@@ -700,55 +744,38 @@ func (s *Service) Me(ctx context.Context, t tenant.Tenant, p Principal) (httpapi
 		if err != nil {
 			return fmt.Errorf("auth: load user: %w", err)
 		}
-		roles, err := q.ListUserRoleCodes(ctx, u.ID)
+		sub, err := s.loadSubject(ctx, tx, q, u.ID, u.EmployeeID)
 		if err != nil {
-			return fmt.Errorf("auth: load roles: %w", err)
+			return err
 		}
-		scopes, err := q.ListUserScopes(ctx, u.ID)
-		if err != nil {
-			return fmt.Errorf("auth: load scopes: %w", err)
-		}
-		isManager := false
-		if u.EmployeeID != nil {
-			if isManager, err = s.managers.IsManager(ctx, tx, *u.EmployeeID); err != nil {
-				return fmt.Errorf("auth: manager check: %w", err)
-			}
-		}
-
 		me = httpapi.Me{
 			User: httpapi.MeUser{
 				ID: u.ID, Email: openapi_types.Email(u.Email), EmployeeID: u.EmployeeID,
 				TotpEnabled: u.TotpEnabledAt != nil,
 			},
-			Roles:     make([]httpapi.RoleCode, 0, len(roles)),
-			IsManager: isManager,
-			Scope:     httpapi.MeScope{EntityIds: []uuid.UUID{}, BranchIds: []uuid.UUID{}, DepartmentIds: []uuid.UUID{}},
-			Menu:      buildMenu(roles, isManager, u.EmployeeID != nil),
+			Roles:     make([]httpapi.RoleCode, 0, len(sub.Roles)),
+			IsManager: sub.IsManager,
+			Scope: httpapi.MeScope{
+				All:           sub.Scope.All,
+				EntityIds:     nonNilIDs(sub.Scope.EntityIDs),
+				BranchIds:     nonNilIDs(sub.Scope.BranchIDs),
+				DepartmentIds: nonNilIDs(sub.Scope.DepartmentIDs),
+			},
+			Menu: sub.Menu(),
 		}
-		if me.Menu == nil {
-			me.Menu = []httpapi.MenuItem{}
-		}
-		for _, r := range roles {
+		for _, r := range sub.Roles {
 			me.Roles = append(me.Roles, httpapi.RoleCode(r))
-			if r == RoleSuperAdmin {
-				me.Scope.All = true
-			}
-		}
-		if !me.Scope.All {
-			for _, sc := range scopes {
-				switch sc.ScopeType {
-				case "entity":
-					me.Scope.EntityIds = append(me.Scope.EntityIds, sc.ScopeID)
-				case "branch":
-					me.Scope.BranchIds = append(me.Scope.BranchIds, sc.ScopeID)
-				case "department":
-					me.Scope.DepartmentIds = append(me.Scope.DepartmentIds, sc.ScopeID)
-				}
-			}
 		}
 		return nil
 	})
 	return me, err
+}
+
+func nonNilIDs(ids []uuid.UUID) []uuid.UUID {
+	if ids == nil {
+		return []uuid.UUID{}
+	}
+	return ids
 }
 
 // ForgotPassword emails a reset link to an active user with that email.

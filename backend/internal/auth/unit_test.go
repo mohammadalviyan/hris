@@ -147,52 +147,6 @@ func TestRecoveryCodes(t *testing.T) {
 	}
 }
 
-func TestBuildMenu(t *testing.T) {
-	codes := func(items []httpapi.MenuItem, group httpapi.MenuItemGroup) []string {
-		var out []string
-		for _, it := range items {
-			if it.Group == group {
-				out = append(out, string(it.Code))
-			}
-		}
-		return out
-	}
-	tests := []struct {
-		name        string
-		roles       []string
-		manager     bool
-		hasEmployee bool
-		wantMe      []string
-		wantWork    []string
-	}{
-		{"first super admin without employee", []string{RoleSuperAdmin}, false, false, nil,
-			[]string{"hr_dashboard", "employees", "organization", "attendance_recap", "approvals", "payroll", "reports", "settings", "audit_log"}},
-		{"hr admin", []string{RoleHRAdmin, RoleEmployee}, false, true,
-			[]string{"home", "clock_in", "my_attendance", "my_leave", "my_payslips", "my_profile"},
-			[]string{"hr_dashboard", "employees", "organization", "attendance_recap", "approvals", "reports", "settings"}},
-		{"payroll admin has no approvals or audit log", []string{RolePayrollAdmin}, false, true,
-			[]string{"home", "clock_in", "my_attendance", "my_leave", "my_payslips", "my_profile"},
-			[]string{"hr_dashboard", "employees", "organization", "attendance_recap", "payroll", "reports", "settings"}},
-		{"employee", []string{RoleEmployee}, false, true,
-			[]string{"home", "clock_in", "my_attendance", "my_leave", "my_payslips", "my_profile"},
-			[]string{"organization"}},
-		{"employee who manages a team", []string{RoleEmployee}, true, true,
-			[]string{"home", "clock_in", "my_attendance", "my_leave", "my_payslips", "my_profile"},
-			[]string{"employees", "organization", "attendance_recap", "approvals", "reports"}},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			items := buildMenu(tc.roles, tc.manager, tc.hasEmployee)
-			if got := codes(items, httpapi.MenuItemGroupMe); !slices.Equal(got, tc.wantMe) {
-				t.Errorf("me = %v, want %v", got, tc.wantMe)
-			}
-			if got := codes(items, httpapi.MenuItemGroupWork); !slices.Equal(got, tc.wantWork) {
-				t.Errorf("work = %v, want %v", got, tc.wantWork)
-			}
-		})
-	}
-}
-
 func TestRequiresMFA(t *testing.T) {
 	for _, r := range []string{RoleSuperAdmin, RoleHRAdmin, RolePayrollAdmin} {
 		if !requiresMFA([]string{RoleEmployee, r}) {

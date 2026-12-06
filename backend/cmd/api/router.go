@@ -10,6 +10,7 @@ import (
 
 	"github.com/mohammadalviyan/hris/backend/internal/auth"
 	"github.com/mohammadalviyan/hris/backend/internal/httpapi"
+	"github.com/mohammadalviyan/hris/backend/internal/rbac"
 	"github.com/mohammadalviyan/hris/backend/internal/tenant"
 )
 
@@ -24,13 +25,16 @@ import (
 // Requests under /api/ also pass the /api/ chain between recovery and
 // validation:
 //
-//	tenant resolution → session → CSRF
+//	tenant resolution → operation match → session → CSRF → authorization
 //
 // Tenant resolution reads the Host header against baseDomain (the hostname
 // of TENANT_BASE_URL, "localhost" in development) and answers 404 for an
 // unknown subdomain before any other /api/ work. /healthz needs no tenant.
-// The session middleware denies by default: every /api/ operation needs a
-// complete session unless internal/auth lists it as public.
+// The operation match stores the operationId of the request; the session
+// and authorization middleware look up its rule in internal/rbac. Both deny
+// by default: every /api/ operation needs a complete session unless its
+// rule says otherwise, and an operation outside the caller's roles (or
+// without a rule) gets 403 before its request is validated.
 func newRouter(log *slog.Logger, tenants tenant.Lookup, baseDomain string, authHandler *auth.Handler) (http.Handler, error) {
 	ew := httpapi.NewErrorWriter(log)
 
@@ -43,6 +47,10 @@ func newRouter(log *slog.Logger, tenants tenant.Lookup, baseDomain string, authH
 		return nil, err
 	}
 	csrf := httpapi.NewCSRF(ew)
+	matchOperation, err := httpapi.NewOperationMatcher(spec)
+	if err != nil {
+		return nil, err
+	}
 
 	r := chi.NewRouter()
 	r.NotFound(ew.NotFound)
@@ -56,8 +64,10 @@ func newRouter(log *slog.Logger, tenants tenant.Lookup, baseDomain string, authH
 				tenant.WithLogger(log),
 				tenant.WithErrorWriter(tenantErrorWriter(ew)),
 			),
+			matchOperation,
 			authHandler.Middleware(ew),
 			csrf.Handler,
+			rbac.Authorize(ew, authHandler.LoadSubject),
 		),
 		validate,
 	)
