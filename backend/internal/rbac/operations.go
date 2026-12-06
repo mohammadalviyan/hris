@@ -158,6 +158,9 @@ var operations = map[string]Rule{
 	"DownloadEmployeeDocument": Require(EmployeeDocumentsView),
 	"GetEmployeeSalary":        Require(EmployeeSalaryView),
 	"CreateEmployeeSalary":     Require(EmployeeSalaryManage),
+	// History follows the employee detail; the service drops salary and
+	// document entries for callers without those permissions.
+	"ListEmployeeHistory": Require(EmployeesView),
 }
 
 // denyAll is the rule of an operation missing from operations: a complete
