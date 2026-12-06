@@ -15,6 +15,7 @@ import { requireMenu } from '@/features/access/forbidden'
 import { MENU_ROUTES, type MenuCode } from '@/features/access/menu'
 import { LOGIN_NOTICES, type LoginNotice, validateNextSearch } from '@/features/auth/redirect'
 import { meQueryOptions, tenantQueryOptions } from '@/features/auth/session'
+import { validateOrgSearch } from '@/features/org/org-tabs'
 
 import { AppLayout } from './app-layout'
 import { HomePage } from './home-page'
@@ -167,6 +168,20 @@ function placeholder(code: MenuCode) {
   }
 }
 
+/** O01 Organisasi: tab aktif di search param (`/organisasi?tab=cabang`). */
+const organizationRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: MENU_ROUTES.organization.path,
+  validateSearch: validateOrgSearch,
+  beforeLoad: ({ context }) => {
+    requireMenu(context.user, 'organization')
+  },
+  component: lazyRouteComponent(
+    () => import('@/features/org/organization-page'),
+    'OrganizationPage',
+  ),
+})
+
 /** Ganti `placeholder(...)` dengan halaman modul saat modulnya dibangun. */
 export const menuRoutes = {
   clock_in: createMenuRoute('clock_in', placeholder('clock_in')),
@@ -176,12 +191,15 @@ export const menuRoutes = {
   my_profile: createMenuRoute('my_profile', placeholder('my_profile')),
   hr_dashboard: createMenuRoute('hr_dashboard', placeholder('hr_dashboard')),
   employees: createMenuRoute('employees', placeholder('employees')),
-  organization: createMenuRoute('organization', placeholder('organization')),
+  organization: organizationRoute,
   attendance_recap: createMenuRoute('attendance_recap', placeholder('attendance_recap')),
   approvals: createMenuRoute('approvals', placeholder('approvals')),
   payroll: createMenuRoute('payroll', placeholder('payroll')),
   reports: createMenuRoute('reports', placeholder('reports')),
-  settings: createMenuRoute('settings', placeholder('settings')),
+  settings: createMenuRoute(
+    'settings',
+    lazyRouteComponent(() => import('@/features/settings/settings-page'), 'SettingsPage'),
+  ),
   audit_log: createMenuRoute('audit_log', placeholder('audit_log')),
 }
 

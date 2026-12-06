@@ -338,3 +338,54 @@ function describedBy(...ids: (string | undefined)[]): string | undefined {
   const value = ids.filter(Boolean).join(' ')
   return value === '' ? undefined : value
 }
+
+const controlClass =
+  'w-full min-w-0 rounded-md border border-input bg-surface px-3 text-sm text-ink outline-none aria-invalid:border-2 aria-invalid:border-status-merah-fg'
+
+export interface SelectOption {
+  readonly value: string
+  readonly label: string
+}
+
+/**
+ * Pilihan satu nilai dengan `<select>` bawaan browser (keyboard dan pembaca layar sudah benar,
+ * juga di HP). `placeholder` menjadi pilihan kosong pertama, mis. "Pilih entitas".
+ */
+export function SelectField<TValues extends FieldValues>({
+  name,
+  options,
+  placeholder,
+  ...frame
+}: FieldFrameProps & {
+  readonly name: FieldPath<TValues>
+  readonly options: readonly SelectOption[]
+  readonly placeholder?: string
+}) {
+  return (
+    <FormField<TValues> name={name} {...frame}>
+      {(control) => (
+        <select {...control} className={cn(controlClass, 'h-10 cursor-pointer')}>
+          {placeholder === undefined ? null : <option value="">{placeholder}</option>}
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      )}
+    </FormField>
+  )
+}
+
+/** Isian teks beberapa baris, mis. alamat. */
+export function TextareaField<TValues extends FieldValues>({
+  name,
+  rows = 3,
+  ...frame
+}: FieldFrameProps & { readonly name: FieldPath<TValues>; readonly rows?: number }) {
+  return (
+    <FormField<TValues> name={name} {...frame}>
+      {(control) => <textarea {...control} rows={rows} className={cn(controlClass, 'py-2')} />}
+    </FormField>
+  )
+}
