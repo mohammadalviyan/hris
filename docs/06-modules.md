@@ -56,11 +56,11 @@ Penegakan (HRIS-005):
 
 ## Data karyawan
 
-- Nomor karyawan unik per tenant (bisa auto-generate dengan pola).
+- Nomor karyawan unik per tenant; bila kosong dibuat otomatis 5 digit berurutan (`00001`). NIK unik per tenant: karyawan yang masuk lagi diaktifkan kembali.
 - Validasi: NIK 16 digit, NPWP 16 digit (NIK sebagai NPWP diperbolehkan), email unik.
 - Perubahan jabatan/cabang/atasan/gaji disimpan sebagai riwayat effective-dated.
 - Karyawan baru tanpa gaji berstatus "Gaji belum diatur": tampil di daftar perlu tindakan peran payroll dan sebagai peringatan payroll run. Peringatan gaji di bawah upah minimum cabang muncul di form gaji; tetap bisa disimpan dengan alasan.
-- Kontrak PKWT: peringatan 30 hari sebelum berakhir; PKWT total maksimal 5 tahun termasuk perpanjangan (peringatan bila dilampaui).
+- Kontrak PKWT: peringatan 30 hari sebelum berakhir (juga masa percobaan; hilang bila perpanjangan atau kontrak baru sudah dicatat); PKWT total maksimal 5 tahun termasuk perpanjangan (peringatan bila dilampaui; periode yang tumpang tindih dihitung sekali, batas 5 tahun kalender dari PKWT pertama).
 - Karyawan nonaktif tetap tersimpan (tidak dihapus) demi payroll dan pajak.
 - Karyawan dapat mengajukan perubahan data pribadi; HR menyetujui.
 - Impor CSV: validasi per baris, tampilkan error per sel, commit hanya baris valid.

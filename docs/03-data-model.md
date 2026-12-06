@@ -59,22 +59,32 @@ Menghapus cabang, departemen, jabatan, atau grade ditolak 409 selama masih ada k
 
 | Tabel | Kolom kunci |
 | --- | --- |
-| employees | employee_number, full_name, nik 🔒, birth_place, birth_date, gender, religion, marital_status, email, phone, address, photo_object_key, join_date, status (`active`/`inactive`), end_date, end_reason |
+| employees | employee_number, full_name, nik 🔒 + nik_bidx, birth_place, birth_date, gender, religion, marital_status, email, phone, address, photo_object_key, join_date, status (`active`/`inactive`), end_date, end_reason |
 | employee_jobs | employee_id, effective_from, entity_id, branch_id, department_id, position_id, grade_id, manager_employee_id, work_pattern (`5_day`/`6_day`) |
 | employment_contracts | employee_id, type (`pkwtt`/`pkwt`/`probation`), start_date, end_date, extension_of_id, document_object_key |
 | employee_family | employee_id, name, relation, birth_date, is_tax_dependent, is_bpjs_dependent |
-| employee_tax_profiles | employee_id, effective_from, npwp 🔒, ptkp_status (`TK/0`…`K/3`), ter_category (turunan) |
+| employee_tax_profiles | employee_id, effective_from, npwp 🔒 + npwp_bidx, ptkp_status (`TK/0`…`K/3`), ter_category (turunan) |
 | employee_bpjs | employee_id, bpjs_tk_number, bpjs_kes_number, jp_enrolled, extra_family_count |
 | employee_bank_accounts | employee_id, bank_code, account_number 🔒, account_name, is_primary |
-| employee_documents | employee_id, type, object_key, expires_at |
+| employee_uploads | employee_id, purpose (`document`/`contract`/`photo`), object_key, file_name, content_type, size_bytes, expires_at, used_at |
+| employee_documents | employee_id, type, object_key, file_name, content_type, size_bytes, expires_at |
 | profile_change_requests | employee_id, field_changes jsonb, status → approval |
+
+Aturan tabel karyawan (HRIS-008, migrasi `00009_create_employees.sql`):
+
+- Unik per tenant: `employee_number` (tanpa beda huruf besar/kecil; bila kosong dibuat otomatis 5 digit berurutan, mis. `00001`), `email` (disimpan huruf kecil), dan NIK lewat `nik_bidx`. Satu NIK satu record: karyawan yang masuk lagi diaktifkan kembali, tidak dibuat baru. NPWP yang sudah dipakai karyawan lain ditolak service (`npwp_bidx` tidak unik karena riwayat satu karyawan mengulang NPWP yang sama).
+- Effective-dated (`employee_jobs`, `employee_tax_profiles`, `salary_assignments`): perubahan menambah baris dengan `effective_from` baru, unik per karyawan; baris lama tidak diubah. Baris yang berlaku pada suatu hari adalah `effective_from` terbaru yang tidak melewati hari itu. "Hari ini" dihitung di WIB (Asia/Jakarta); view `employee_current_jobs`, `employee_current_contracts`, `employee_current_salaries` (`security_invoker`, jadi RLS pemanggil berlaku) memberi baris yang berlaku hari ini. Kontrak yang berlaku: `start_date` terbaru yang sudah mulai.
+- `employee_jobs` menunjuk cabang lewat FK komposit `(tenant_id, entity_id, branch_id)`, jadi cabang selalu milik entitas jabatan itu; FK komposit juga ke departemen, jabatan, grade, dan atasan (karyawan). Karyawan tidak pernah dihapus; semua FK `RESTRICT`.
+- `employee_uploads`: unggahan presigned langkah 1 (lihat [04-api.md](04-api.md#karyawan)); langkah 2 wajib menyebut `object_key` yang diterbitkan untuk karyawan dan tujuan yang sama, dalam 24 jam, sekali pakai.
+- `employment_contracts`: PKWTT tanpa `end_date`, PKWT dan probation wajib `end_date` (CHECK). `extension_of_id` menunjuk kontrak karyawan yang sama.
+- `salary_assignments.below_min_wage_reason`: diisi bila gaji pokok disimpan di bawah upah minimum cabang. `base_salary` 🔒 berisi rupiah penuh sebagai teks desimal sebelum dienkripsi.
 
 ### Gaji
 
 | Tabel | Kolom kunci |
 | --- | --- |
 | salary_components | entity_id, code, name, kind (`earning`/`deduction`), recurrence (`fixed`/`variable`), taxable (bool), is_thr_basis (bool), is_overtime_basis (bool), is_bpjs_basis (bool) |
-| salary_assignments | employee_id, effective_from, base_salary 🔒 |
+| salary_assignments | employee_id, effective_from, base_salary 🔒, below_min_wage_reason |
 | salary_assignment_items | salary_assignment_id, component_id, amount 🔒 |
 
 Gaji hanya ditulis dan dibaca Super Admin dan Payroll Admin (keputusan #11). Karyawan dibuat tanpa gaji; karyawan aktif tanpa baris `salary_assignments` yang berlaku berstatus gaji `missing`. Status ini turunan (bukan kolom), dipakai filter `salary_status` dan peringatan payroll.

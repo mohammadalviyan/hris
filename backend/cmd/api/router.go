@@ -37,7 +37,7 @@ import (
 // by default: every /api/ operation needs a complete session unless its
 // rule says otherwise, and an operation outside the caller's roles (or
 // without a rule) gets 403 before its request is validated.
-func newRouter(log *slog.Logger, tenants tenant.Lookup, baseDomain string, authHandler *auth.Handler, orgHandler *org.Handler) (http.Handler, error) {
+func newRouter(log *slog.Logger, tenants tenant.Lookup, baseDomain string, authHandler *auth.Handler, orgHandler *org.Handler, employeeHandler *employee.Handler) (http.Handler, error) {
 	ew := httpapi.NewErrorWriter(log)
 
 	spec, err := httpapi.GetSpec()
@@ -74,7 +74,7 @@ func newRouter(log *slog.Logger, tenants tenant.Lookup, baseDomain string, authH
 		validate,
 	)
 
-	strict := httpapi.NewStrictHandlerWithOptions(server{Handler: authHandler, orgHandler: orgHandler, employeeHandler: &employee.Handler{}}, nil, httpapi.StrictHTTPServerOptions{
+	strict := httpapi.NewStrictHandlerWithOptions(server{Handler: authHandler, orgHandler: orgHandler, employeeHandler: employeeHandler}, nil, httpapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  ew.WriteRequestError,
 		ResponseErrorHandlerFunc: ew.WriteError,
 	})
