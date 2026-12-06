@@ -45,7 +45,7 @@ Semua pasangan teks lolos 4.5:1 (lihat catatan `usage` tiap token).
 
 ## Tipografi
 
-**Plus Jakarta Sans** (Google Fonts, dirancang di Jakarta) untuk semua teks; angka selalu `font-variant-numeric: tabular-nums` agar kolom Rupiah sejajar. Skala: `display` 28, `title-1` 22, `title-2` 16, `body` 14, `table`/`label` 13, `caption` 12, `number-xl` 28. Tidak ada teks isi di bawah 12px.
+**Plus Jakarta Sans** (dirancang di Jakarta) untuk semua teks, di-host sendiri dari paket `@fontsource-variable/plus-jakarta-sans` yang ikut ter-bundle; tidak memuat dari Google Fonts atau CDN lain (data dan permintaan tetap di server kita). Angka selalu `font-variant-numeric: tabular-nums` agar kolom Rupiah sejajar. Skala: `display` 28, `title-1` 22, `title-2` 16, `body` 14, `table`/`label` 13, `caption` 12, `number-xl` 28. Tidak ada teks isi di bawah 12px.
 
 ## Spasi, radius, bayangan
 
@@ -58,6 +58,28 @@ Garis (stroke) 1.75–2px, ujung bulat, 16px di kontrol dan 20px di navigasi, wa
 ## Komponen
 
 Nama komponen sama dengan tabel *Komponen bersama* di spesifikasi agar pemetaan ke kode (React + shadcn/ui + Tailwind) langsung: **AppShell**, **TabelData**, **PanelSamping**, **Form**, **BadgeStatus**, **KartuAngka**, **StepperStatus**, **DialogKonfirmasi**, **ToastBanner**, **NilaiSensitif**, ditambah **Tombol**. Setiap komponen punya pratinjau dan panduan; gaya ada di `components/bundle.css` sebagai kelas `hr-*` yang membaca variabel token. Belum ada bundle JavaScript: komponen ini adalah spesifikasi visual, bukan pustaka siap pakai.
+
+## Komponen di kode
+
+Token di `tokens.json` dipetakan ke variabel CSS `--hr-*` dan tema Tailwind (`@theme inline`) di `frontend/src/index.css`. Nama kelas mengikuti token: warna `bg-brand-600`, `text-ink-muted`, `border-line`, `bg-status-kuning-bg`; teks `text-title-1`, `text-body`, `text-label`, `text-caption`, `text-number-xl` (ukuran, tinggi baris, dan tebal sekaligus); ukuran `h-control-md`, `w-sidebar`, `w-panel`, `max-w-dialog`; bayangan `shadow-card`/`shadow-panel`/`shadow-dialog`; radius `rounded-md`/`rounded-lg`. Token kustom baru juga harus didaftarkan di `cn()` (`frontend/src/lib/utils.ts`) agar tailwind-merge tidak membuang kelas ukuran teks yang berdampingan dengan kelas warna.
+
+| Spesifikasi | Kode |
+|---|---|
+| AppShell | `components/app-shell/` (`AppShell`, `SidebarNav`, `UserMenu`), `features/work-context/` (pemilih entitas/cabang) |
+| TabelData | `components/data-table/` (`DataTable`, `dataTableColumns`, `useCursorPagination`) |
+| PanelSamping | `components/side-panel.tsx` (`SidePanel`, `SidePanelClose`) |
+| Form | `components/form/` (`useAppForm`, `Form`, `FormField`, `TextField`, `FormSubmit`, `applyServerErrors`) |
+| BadgeStatus | `components/status-badge.tsx` |
+| KartuAngka | `components/stat-card.tsx` (`StatCard`, `StatCardLink`) |
+| StepperStatus | `components/stepper.tsx` |
+| DialogKonfirmasi | `components/confirm-dialog.tsx` |
+| ToastBanner | `components/toast.tsx` + `toast-context.ts` (`useToast`), `components/banner.tsx` |
+| NilaiSensitif | `components/sensitive-value.tsx` |
+| State | `components/empty-state.tsx`, `error-state.tsx`, `skeleton.tsx` (`Skeleton`, `LoadingRegion`), `page-header.tsx` |
+| Tombol | `components/ui/button.tsx` (shadcn, varian disesuaikan token) |
+| Format | `lib/format.ts` (Rupiah dari bigint/integer, tanggal, jam + WIB/WITA/WIT) |
+
+Semua path relatif ke `frontend/src/`. Contoh tiap komponen dengan state siap, loading, kosong, dan error ada di `/dev/komponen` saat `pnpm dev`.
 
 ## Aksesibilitas
 
