@@ -80,6 +80,11 @@ func (s *Service) CreateJob(ctx context.Context, c Caller, id uuid.UUID, in http
 		if len(errs) > 0 {
 			return invalid(errs...)
 		}
+		// The job in force just before the new one, for the history diff.
+		prior, err := priorJob(ctx, t, id, job.EffectiveFrom)
+		if err != nil {
+			return err
+		}
 		jobID, err := s.insertJob(ctx, t, c, id, job)
 		if err != nil {
 			if uniqueViolation(err) != "" {
@@ -87,8 +92,8 @@ func (s *Service) CreateJob(ctx context.Context, c Caller, id uuid.UUID, in http
 			}
 			return err
 		}
-		if err := writeAudit(ctx, t, c, audit.Entry{
-			Action: ActionJobCreate, EntityType: auditEntityJob, EntityID: jobID,
+		if err := writeAudit(ctx, t, c, id, audit.Entry{
+			Action: ActionJobCreate, EntityType: auditEntityJob, EntityID: jobID, Before: prior,
 			After: jobSnapshot{
 				EffectiveFrom: job.EffectiveFrom.Format(time.DateOnly), EntityID: job.EntityID, BranchID: job.BranchID,
 				DepartmentID: job.DepartmentID, PositionID: job.PositionID, GradeID: job.GradeID,
@@ -109,4 +114,23 @@ func (s *Service) CreateJob(ctx context.Context, c Caller, id uuid.UUID, in http
 		return nil
 	})
 	return out, err
+}
+
+// priorJob is the snapshot of the latest job starting before from, or an
+// untyped nil (stored as NULL), audited as the "before" of a new job.
+func priorJob(ctx context.Context, t *txn, id uuid.UUID, from time.Time) (any, error) {
+	rows, err := t.q.ListJobs(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("employee: jobs: %w", err)
+	}
+	for _, r := range rows { // newest first
+		if r.EffectiveFrom.Before(from) {
+			return jobSnapshot{
+				EffectiveFrom: r.EffectiveFrom.Format(time.DateOnly), EntityID: r.EntityID, BranchID: r.BranchID,
+				DepartmentID: r.DepartmentID, PositionID: r.PositionID, GradeID: r.GradeID,
+				ManagerID: r.ManagerEmployeeID, WorkPattern: r.WorkPattern,
+			}, nil
+		}
+	}
+	return nil, nil
 }

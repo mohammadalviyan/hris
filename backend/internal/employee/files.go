@@ -201,7 +201,7 @@ func (s *Service) CreateDocument(ctx context.Context, c Caller, id uuid.UUID, in
 			return fmt.Errorf("employee: insert document: %w", err)
 		}
 		out = documentOut(d)
-		return writeAudit(ctx, t, c, audit.Entry{
+		return writeAudit(ctx, t, c, id, audit.Entry{
 			Action: ActionDocumentCreate, EntityType: auditEntityDocument, EntityID: d.ID, After: documentSnap(d),
 		})
 	})
@@ -231,7 +231,7 @@ func (s *Service) DeleteDocument(ctx context.Context, c Caller, id, documentID u
 		if err := t.q.DeleteDocument(ctx, documentID); err != nil {
 			return fmt.Errorf("employee: delete document: %w", err)
 		}
-		return writeAudit(ctx, t, c, audit.Entry{
+		return writeAudit(ctx, t, c, id, audit.Entry{
 			Action: ActionDocumentDelete, EntityType: auditEntityDocument, EntityID: documentID, Before: documentSnap(d),
 		})
 	})
@@ -259,7 +259,7 @@ func (s *Service) DownloadDocument(ctx context.Context, c Caller, id, documentID
 			return fmt.Errorf("employee: presign document: %w", err)
 		}
 		out = httpapi.DownloadTicket{URL: u, ExpiresAt: exp}
-		return writeAudit(ctx, t, c, audit.Entry{
+		return writeAudit(ctx, t, c, id, audit.Entry{
 			Action: ActionDocumentDownload, EntityType: auditEntityDocument, EntityID: documentID,
 			After: map[string]any{"employee_id": id, "type": d.Type},
 		})

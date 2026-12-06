@@ -168,5 +168,5 @@ Dikelola lewat migrasi/seed. Override per tenant belum ada di MVP; bila nanti di
 
 | Tabel | Kolom kunci |
 | --- | --- |
-| audit_logs | actor_user_id (null untuk `hrisctl` dan job), action (nama bertitik, mis. `tenant.create`), entity_type, entity_id, before jsonb, after jsonb (sudah di-mask), ip, at. Append-only: `hris_app` hanya SELECT/INSERT, trigger menolak UPDATE/DELETE/TRUNCATE untuk semua role; policy INSERT mewajibkan `actor_user_id` sama dengan `app.user_id` sesi |
+| audit_logs | actor_user_id (null untuk `hrisctl` dan job), action (nama bertitik, mis. `tenant.create`), entity_type, entity_id, employee_id (karyawan yang dibahas entri, juga bila baris yang berubah milik tabel anak seperti jabatan atau rekening; null bila bukan tentang karyawan; indeks `(tenant_id, employee_id, at, id)` untuk riwayat K02), before jsonb, after jsonb (sudah di-mask), ip, at. Append-only: `hris_app` hanya SELECT/INSERT, trigger menolak UPDATE/DELETE/TRUNCATE untuk semua role; policy INSERT mewajibkan `actor_user_id` sama dengan `app.user_id` sesi |
 | notifications | user_id, kind, payload jsonb, read_at |

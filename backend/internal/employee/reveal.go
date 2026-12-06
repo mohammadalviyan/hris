@@ -71,7 +71,7 @@ func (s *Service) Reveal(ctx context.Context, c Caller, id uuid.UUID, in httpapi
 		default:
 			return invalid(fieldError("field", httpapi.FieldCodeInvalid, "Field tidak dikenal."))
 		}
-		return writeAudit(ctx, t, c, audit.Entry{
+		return writeAudit(ctx, t, c, id, audit.Entry{
 			Action: ActionReveal, EntityType: auditEntityEmployee, EntityID: id, After: snap,
 		})
 	})

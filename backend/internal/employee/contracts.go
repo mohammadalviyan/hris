@@ -265,7 +265,7 @@ func (s *Service) CreateContract(ctx context.Context, c Caller, id uuid.UUID, bo
 		if in.EndDate != nil {
 			end = strPtr(in.EndDate.Format(time.DateOnly))
 		}
-		if err := writeAudit(ctx, t, c, audit.Entry{
+		if err := writeAudit(ctx, t, c, id, audit.Entry{
 			Action: ActionContractCreate, EntityType: auditEntityContract, EntityID: contractID,
 			After: contractSnapshot{
 				Type: in.Type, StartDate: in.StartDate.Format(time.DateOnly), EndDate: end,
@@ -315,7 +315,7 @@ func (s *Service) DownloadContractDocument(ctx context.Context, c Caller, id, co
 			return fmt.Errorf("employee: presign contract: %w", err)
 		}
 		out = httpapi.DownloadTicket{URL: u, ExpiresAt: exp}
-		return writeAudit(ctx, t, c, audit.Entry{
+		return writeAudit(ctx, t, c, id, audit.Entry{
 			Action: ActionContractDownload, EntityType: auditEntityContract, EntityID: contractID,
 			After: map[string]any{"employee_id": id},
 		})

@@ -23,6 +23,7 @@ type AuditLog struct {
 	After       []byte
 	Ip          *netip.Addr
 	At          time.Time
+	EmployeeID  *uuid.UUID
 }
 
 type Branch struct {

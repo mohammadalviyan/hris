@@ -308,7 +308,7 @@ func (s *Service) CreateEmployee(ctx context.Context, c Caller, in httpapi.Emplo
 		if err != nil {
 			return fmt.Errorf("employee: reload: %w", err)
 		}
-		if err := writeAudit(ctx, t, c, audit.Entry{
+		if err := writeAudit(ctx, t, c, id, audit.Entry{
 			Action: ActionCreate, EntityType: auditEntityEmployee, EntityID: id, After: snapshot(e, in.Nik),
 		}); err != nil {
 			return err
@@ -481,7 +481,7 @@ func (s *Service) UpdateEmployee(ctx context.Context, c Caller, id uuid.UUID, in
 		if err != nil {
 			return fmt.Errorf("employee: reload: %w", err)
 		}
-		if err := writeAudit(ctx, t, c, audit.Entry{
+		if err := writeAudit(ctx, t, c, id, audit.Entry{
 			Action: ActionUpdate, EntityType: auditEntityEmployee, EntityID: id, Before: before, After: snapshot(e, nik),
 		}); err != nil {
 			return err
