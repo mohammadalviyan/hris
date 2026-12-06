@@ -47,7 +47,11 @@ func (h *Handler) GetAuthTenant(ctx context.Context, _ httpapi.GetAuthTenantRequ
 	if err != nil {
 		return nil, err
 	}
-	return httpapi.GetAuthTenant200JSONResponse{Slug: t.Slug, Name: t.Name}, nil
+	name, err := h.svc.CompanyName(ctx, t)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.GetAuthTenant200JSONResponse{Slug: t.Slug, Name: name}, nil
 }
 
 func (h *Handler) Login(ctx context.Context, req httpapi.LoginRequestObject) (httpapi.LoginResponseObject, error) {

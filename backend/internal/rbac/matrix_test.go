@@ -50,7 +50,7 @@ func TestPermissionsPerRole(t *testing.T) {
 		{"super admin without employee", superAdmin(), []Permission{
 			DashboardHR,
 			EmployeesView, EmployeesManage, EmployeeDocumentsView, EmployeeIdentityReveal, EmployeeSalaryView, EmployeeSalaryManage,
-			OrganizationChart, OrganizationView, OrganizationManage,
+			OrganizationChart, OrganizationView, OrganizationManage, OrganizationGradeSalaryView, OrganizationGradeSalaryManage,
 			AttendanceView, AttendanceManage,
 			LeaveView, LeaveApprovedView, LeaveManage, ApprovalsDecide,
 			PayrollView, PayrollManage,
@@ -70,7 +70,7 @@ func TestPermissionsPerRole(t *testing.T) {
 		{"payroll admin", payrollAdmin(), append(slices.Clone(meAll),
 			DashboardHR,
 			EmployeesView, EmployeeSalaryView, EmployeeSalaryManage,
-			OrganizationChart, OrganizationView,
+			OrganizationChart, OrganizationView, OrganizationGradeSalaryView, OrganizationGradeSalaryManage,
 			AttendanceView,
 			LeaveApprovedView,
 			PayrollView, PayrollManage,

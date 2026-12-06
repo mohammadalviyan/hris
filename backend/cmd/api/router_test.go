@@ -16,6 +16,9 @@ import (
 	"github.com/mohammadalviyan/hris/backend/internal/auth"
 	"github.com/mohammadalviyan/hris/backend/internal/httpapi"
 	"github.com/mohammadalviyan/hris/backend/internal/mailer"
+	"github.com/mohammadalviyan/hris/backend/internal/org"
+	"github.com/mohammadalviyan/hris/backend/internal/platform"
+	"github.com/mohammadalviyan/hris/backend/internal/platform/dbtest"
 	"github.com/mohammadalviyan/hris/backend/internal/tenant"
 )
 
@@ -44,11 +47,25 @@ func (fakeTenants) Resolve(_ context.Context, slug string) (tenant.Tenant, error
 
 func newTestRouter(t *testing.T) http.Handler {
 	t.Helper()
-	log := slog.New(slog.NewJSONHandler(io.Discard, nil))
 	// No database: these tests send no session cookie, so the auth service
 	// never queries. Flows with sessions are in auth_integration_test.go.
-	svc := auth.NewService(nil, nil, &mailer.Fake{}, &url.URL{Scheme: "http", Host: "localhost:5173"}, log)
-	h, err := newRouter(log, fakeTenants{}, "localhost", auth.NewHandler(svc))
+	return newRouterOn(t, nil)
+}
+
+// newDBTestRouter is newTestRouter with the hris_app pool, for public
+// endpoints that read tenant data (GET /auth/tenant reads the company
+// profile). The fake tenants have no rows, so the registered name shows.
+func newDBTestRouter(t *testing.T) http.Handler {
+	t.Helper()
+	app, _ := dbtest.Open(t)
+	return newRouterOn(t, app)
+}
+
+func newRouterOn(t *testing.T, db platform.TxBeginner) http.Handler {
+	t.Helper()
+	log := slog.New(slog.NewJSONHandler(io.Discard, nil))
+	svc := auth.NewService(db, nil, &mailer.Fake{}, &url.URL{Scheme: "http", Host: "localhost:5173"}, log)
+	h, err := newRouter(log, fakeTenants{}, "localhost", auth.NewHandler(svc), org.NewHandler(org.NewService(db, nil)))
 	if err != nil {
 		t.Fatalf("newRouter: %v", err)
 	}
@@ -65,6 +82,7 @@ func TestRouter(t *testing.T) {
 		wantType    string // problem type; "" = not a problem response
 		wantTitle   string
 		wantCSRFSet bool
+		needsDB     bool // reads tenant data: runs against TEST_DATABASE_URL
 	}{
 		{name: "healthz without a tenant", method: http.MethodGet, host: "localhost:8081", path: "/healthz", wantStatus: http.StatusOK},
 		{name: "healthz on an unknown subdomain", method: http.MethodGet, host: unknownHost, path: "/healthz", wantStatus: http.StatusOK},
@@ -78,13 +96,18 @@ func TestRouter(t *testing.T) {
 
 		{name: "known tenant, unknown api path needs a session", method: http.MethodGet, host: tenantHost, path: "/api/v1/nope", wantStatus: http.StatusUnauthorized, wantType: httpapi.ProblemTypeUnauthorized},
 		{name: "me without a session", method: http.MethodGet, host: tenantHost, path: "/api/v1/auth/me", wantStatus: http.StatusUnauthorized, wantType: httpapi.ProblemTypeUnauthorized},
-		{name: "public endpoint passes the session check", method: http.MethodGet, host: tenantHost, path: "/api/v1/auth/tenant", wantStatus: http.StatusOK, wantCSRFSet: true},
+		{name: "public endpoint passes the session check", method: http.MethodGet, host: tenantHost, path: "/api/v1/auth/tenant", wantStatus: http.StatusOK, wantCSRFSet: true, needsDB: true},
+		{name: "organization operation without a session", method: http.MethodGet, host: tenantHost, path: "/api/v1/entities", wantStatus: http.StatusUnauthorized, wantType: httpapi.ProblemTypeUnauthorized},
 		{name: "login without csrf token", method: http.MethodPost, host: tenantHost, path: "/api/v1/auth/login", wantStatus: http.StatusForbidden, wantType: httpapi.ProblemTypeCSRF, wantCSRFSet: true},
 	}
 
 	h := newTestRouter(t)
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			h := h
+			if tc.needsDB {
+				h = newDBTestRouter(t)
+			}
 			req := httptest.NewRequestWithContext(t.Context(), tc.method, tc.path, nil)
 			req.Host = tc.host
 			rec := httptest.NewRecorder()
@@ -128,7 +151,7 @@ func TestRouter(t *testing.T) {
 }
 
 func TestRouterPutsTenantInContext(t *testing.T) {
-	h := newTestRouter(t)
+	h := newDBTestRouter(t)
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/auth/tenant", nil)
 	req.Host = tenantHost
 	rec := httptest.NewRecorder()

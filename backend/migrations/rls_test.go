@@ -34,6 +34,9 @@ type table struct {
 	readOnly bool
 	// appCanInsert is false where hris_app may only read.
 	appCanInsert bool
+	// children are tables whose ON DELETE RESTRICT keys point at this one;
+	// the unfiltered delete check empties them first (rolled back after).
+	children []string
 }
 
 func insertReturningID(ctx context.Context, tx pgx.Tx, sql string, args ...any) (uuid.UUID, error) {
@@ -52,7 +55,7 @@ func randomBytes() []byte {
 // where parents come first. TestEveryTenantTableIsListed fails when a
 // migration adds a tenant table without adding it here.
 var businessTables = []table{
-	{name: "entities", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
+	{name: "entities", appCanInsert: true, children: []string{"branches"}, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
 		return insertReturningID(ctx, tx, "INSERT INTO entities (tenant_id, legal_name) VALUES ($1, 'PT Uji') RETURNING id", tid)
 	}},
 	{name: "users", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
@@ -97,6 +100,28 @@ var businessTables = []table{
 		return insertReturningID(ctx, tx, `INSERT INTO tenant_keys (tenant_id, version, wrapped_key, master_key_id)
 			VALUES ($1, (SELECT coalesce(max(version), 0) + 1 FROM tenant_keys WHERE tenant_id = $1), $2, 'test') RETURNING id`,
 			tid, randomBytes())
+	}},
+	{name: "company_profiles", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
+		// One row per tenant: a second insert replaces the first.
+		return insertReturningID(ctx, tx, `INSERT INTO company_profiles (tenant_id, display_name, timezone_default)
+			VALUES ($1, 'PT Uji', 'Asia/Jakarta')
+			ON CONFLICT (tenant_id) DO UPDATE SET display_name = excluded.display_name RETURNING id`, tid)
+	}},
+	{name: "branches", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		return insertReturningID(ctx, tx, `INSERT INTO branches (tenant_id, entity_id, name, timezone, min_wage_region_code)
+			VALUES ($1, $2, $3, 'Asia/Jakarta', 'ID-JB') RETURNING id`, tid, f["entities"], "Cabang "+uuid.NewString())
+	}},
+	{name: "departments", appCanInsert: true, children: []string{"positions"}, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
+		return insertReturningID(ctx, tx, "INSERT INTO departments (tenant_id, name) VALUES ($1, $2) RETURNING id",
+			tid, "Departemen "+uuid.NewString())
+	}},
+	{name: "positions", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		return insertReturningID(ctx, tx, "INSERT INTO positions (tenant_id, department_id, name) VALUES ($1, $2, $3) RETURNING id",
+			tid, f["departments"], "Jabatan "+uuid.NewString())
+	}},
+	{name: "grades", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
+		return insertReturningID(ctx, tx, "INSERT INTO grades (tenant_id, name, salary_min) VALUES ($1, $2, $3) RETURNING id",
+			tid, "G-"+uuid.NewString(), randomBytes())
 	}},
 	{name: "audit_logs", readOnly: true, appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
 		return insertReturningID(ctx, tx, `INSERT INTO audit_logs (tenant_id, action, entity_type, after)
@@ -247,6 +272,11 @@ func TestTenantIsolation(t *testing.T) {
 					return nil
 				})
 				_ = inTx(ctx, t, app, sessionA, func(tx pgx.Tx) error {
+					for _, child := range tb.children {
+						if _, err := tx.Exec(ctx, "DELETE FROM "+child); err != nil {
+							t.Fatalf("empty %s first: %v", child, err)
+						}
+					}
 					n, err := execAffected(ctx, tx, "DELETE FROM "+tb.name)
 					if err != nil || n == 0 {
 						t.Errorf("unfiltered delete: %d rows, %v; want tenant A's rows only", n, err)
@@ -376,7 +406,9 @@ func TestAppRole(t *testing.T) {
 	if err != nil {
 		t.Fatalf("query platform tables: %v", err)
 	}
-	platformTables := map[string]bool{"tenants": true, "goose_db_version": false} // name: app may read
+	platformTables := map[string]bool{ // name: app may read
+		"tenants": true, "min_wage_regions": true, "rule_min_wages": true, "goose_db_version": false,
+	}
 	for rows.Next() {
 		var name string
 		var canRead, canWrite bool

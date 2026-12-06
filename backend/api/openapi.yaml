@@ -41,6 +41,14 @@ tags:
       Batas sesi: idle 8 jam, absolut 7 hari. `remember` hanya menentukan
       apakah cookie `hris_session` persisten (punya `Max-Age`) atau hilang saat
       browser ditutup.
+  - name: organization
+    description: |
+      Struktur organisasi (O01) dan profil perusahaan (S01, sebagian):
+      tenant, entitas, cabang, departemen, jabatan, grade, wilayah upah
+      minimum, dan bagan organisasi. Entitas dan cabang dibatasi scope
+      pemanggil; departemen, jabatan, dan grade adalah daftar referensi
+      seluruh tenant. Daftar di sini kecil sehingga tanpa paginasi
+      (`{ items }` tanpa `next_cursor`).
 paths:
   /healthz:
     get:
@@ -71,7 +79,9 @@ paths:
       description: |
         Nama perusahaan untuk halaman Masuk (A01), tanpa login. Tenant diambil
         dari subdomain; subdomain tidak dikenal atau tenant nonaktif → 404
-        ("Perusahaan tidak ditemukan").
+        ("Perusahaan tidak ditemukan"). `name` adalah nama tampilan dari profil
+        perusahaan (`PATCH /tenant`), atau nama tenant terdaftar bila profil
+        belum diisi.
       security: []
       responses:
         '200':
@@ -393,6 +403,803 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         default:
           $ref: '#/components/responses/Problem'
+  /api/v1/tenant:
+    get:
+      operationId: getTenant
+      tags: [organization]
+      summary: Profil tenant (perusahaan grup)
+      description: |
+        Profil perusahaan tenant dari subdomain (S01, sebagian): nama tampilan
+        dan zona waktu bawaan. Profil disimpan per tenant, terpisah dari data
+        tenant platform; selama belum pernah diubah, nilainya sama dengan nama
+        dan zona waktu tenant terdaftar. Untuk pemegang `settings.company`
+        (Super Admin) dan `organization.view` (admin, judul akar O01).
+      responses:
+        '200':
+          description: Tenant dari subdomain.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateTenant
+      tags: [organization]
+      summary: Ubah profil tenant
+      description: |
+        Hanya Super Admin (`settings.company`). Mengubah profil perusahaan
+        (nama tampilan, zona waktu bawaan); data tenant platform (slug atau
+        subdomain, status, paket, nama terdaftar) tidak bisa diubah dari
+        aplikasi. Field yang tidak dikirim tetap. Tercatat di log audit
+        (`company_profile.update`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantUpdate'
+      responses:
+        '200':
+          description: Tenant setelah diubah.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/entities:
+    get:
+      operationId: listEntities
+      tags: [organization]
+      summary: Daftar entitas (PT)
+      description: |
+        Entitas dalam scope pemanggil (`organization.view`): Super Admin
+        semua, admin lain hanya entitas di scope entitasnya. Scope cabang atau
+        departemen tidak memberi entitas (cabangnya tetap tampil di
+        `GET /branches` beserta `entity_name`). Daftar kecil tanpa paginasi,
+        urut nama; juga dipakai pemilih entitas/cabang di header. NPWP selalu
+        ter-mask.
+      responses:
+        '200':
+          description: Entitas dalam scope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntityList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createEntity
+      tags: [organization]
+      summary: Tambah entitas
+      description: |
+        Sementara hanya Super Admin (`settings.company`); apakah HR Admin
+        dengan scope entitas boleh menambah entitas masih menunggu keputusan
+        (`docs/08-open-questions.md`). NPWP 16 digit, unik per tenant (sudah
+        dipakai → 422 kode `duplicate` di field `npwp`). Tercatat di log audit
+        (`entity.create`, NPWP ter-mask).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntityCreate'
+      responses:
+        '201':
+          description: Entitas dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entity'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/entities/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      operationId: getEntity
+      tags: [organization]
+      summary: Detail entitas
+      description: Entitas di luar scope pemanggil → 404.
+      responses:
+        '200':
+          description: Entitas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entity'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateEntity
+      tags: [organization]
+      summary: Ubah entitas
+      description: |
+        Untuk pemegang `organization.manage` yang scope entitasnya mencakup
+        entitas ini (atau Super Admin); di luar scope → 404. Field yang tidak
+        dikirim tetap; field opsional yang dikirim `null` dikosongkan.
+        Tercatat di log audit (`entity.update`, NPWP ter-mask).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntityUpdate'
+      responses:
+        '200':
+          description: Entitas setelah diubah.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entity'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/entities/{id}/reveal:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    post:
+      operationId: revealEntity
+      tags: [organization]
+      summary: Tampilkan NPWP entitas
+      description: |
+        Nilai NPWP asli untuk tombol "Tampilkan". Syarat sama dengan
+        `PATCH /entities/{id}`. Setiap panggilan tercatat di log audit
+        (`entity.reveal`). Respons `Cache-Control: no-store`.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '200':
+          description: Nilai asli.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntityReveal'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/branches:
+    get:
+      operationId: listBranches
+      tags: [organization]
+      summary: Daftar cabang
+      description: |
+        Cabang dalam scope pemanggil (`organization.view`): Super Admin semua;
+        admin lain cabang di scope cabangnya ditambah semua cabang milik
+        entitas di scope entitasnya. Cabang yang entitasnya di luar scope
+        entitas tetap tampil; `entity_name` dipakai sebagai judul grup di
+        pemilih. Daftar kecil tanpa paginasi, urut nama entitas lalu nama
+        cabang.
+      parameters:
+        - name: entity_id
+          in: query
+          description: Hanya cabang milik entitas ini.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Cabang dalam scope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createBranch
+      tags: [organization]
+      summary: Tambah cabang
+      description: |
+        Untuk pemegang `organization.manage` yang scope entitasnya mencakup
+        `entity_id` (atau Super Admin). Entitas tidak ada atau di luar scope →
+        422 di field `entity_id`. Nama unik per entitas (422 `duplicate`).
+        `latitude` dan `longitude` diisi berdua atau dikosongkan berdua.
+        `min_wage_region_code` harus ada di `GET /min-wage-regions`. Tercatat
+        di log audit (`branch.create`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchCreate'
+      responses:
+        '201':
+          description: Cabang dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Branch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/branches/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      operationId: getBranch
+      tags: [organization]
+      summary: Detail cabang
+      description: Cabang di luar scope pemanggil → 404.
+      responses:
+        '200':
+          description: Cabang.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Branch'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateBranch
+      tags: [organization]
+      summary: Ubah cabang
+      description: |
+        Untuk pemegang `organization.manage` yang menjangkau cabang ini (scope
+        cabang, scope entitasnya, atau Super Admin); di luar scope → 404.
+        Entitas cabang tidak bisa dipindah. Field yang tidak dikirim tetap;
+        field opsional yang dikirim `null` dikosongkan. Tercatat di log audit
+        (`branch.update`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchUpdate'
+      responses:
+        '200':
+          description: Cabang setelah diubah.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Branch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteBranch
+      tags: [organization]
+      summary: Hapus cabang
+      description: |
+        Syarat jangkauan sama dengan `PATCH`. Cabang yang masih punya
+        karyawan aktif → 409 dengan `detail` berisi jumlahnya, mis. "Cabang
+        Bandung masih punya 12 karyawan aktif. Pindahkan mereka ke cabang lain
+        sebelum menghapus." Tercatat di log audit (`branch.delete`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '204':
+          description: Cabang dihapus.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/departments:
+    get:
+      operationId: listDepartments
+      tags: [organization]
+      summary: Daftar departemen
+      description: |
+        Daftar referensi seluruh tenant untuk pemegang `organization.view`,
+        datar dengan `parent_id` (susun pohonnya di klien). Tanpa paginasi,
+        urut nama.
+      responses:
+        '200':
+          description: Semua departemen tenant.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepartmentList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createDepartment
+      tags: [organization]
+      summary: Tambah departemen
+      description: |
+        `parent_id` kosong = departemen puncak. Induk tidak ada → 422 di field
+        `parent_id`. Nama unik di antara departemen dengan induk yang sama
+        (422 `duplicate`). Kedalaman maksimal 10 tingkat. Tercatat di log
+        audit (`department.create`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartmentCreate'
+      responses:
+        '201':
+          description: Departemen dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/departments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    patch:
+      operationId: updateDepartment
+      tags: [organization]
+      summary: Ubah departemen
+      description: |
+        Field yang tidak dikirim tetap; `parent_id: null` menjadikannya
+        departemen puncak. Induk yang berupa departemen ini sendiri atau
+        turunannya → 422 di field `parent_id`. Tercatat di log audit
+        (`department.update`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartmentUpdate'
+      responses:
+        '200':
+          description: Departemen setelah diubah.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteDepartment
+      tags: [organization]
+      summary: Hapus departemen
+      description: |
+        Ditolak 409 dengan `detail` yang menjelaskan sebabnya bila departemen
+        masih punya karyawan aktif, subdepartemen, atau jabatan. Tercatat di
+        log audit (`department.delete`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '204':
+          description: Departemen dihapus.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/positions:
+    get:
+      operationId: listPositions
+      tags: [organization]
+      summary: Daftar jabatan
+      description: Daftar referensi seluruh tenant untuk pemegang `organization.view`. Tanpa paginasi, urut nama.
+      responses:
+        '200':
+          description: Semua jabatan tenant.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PositionList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createPosition
+      tags: [organization]
+      summary: Tambah jabatan
+      description: |
+        `department_id` opsional (jabatan lintas departemen). Departemen tidak
+        ada → 422 di field `department_id`. Nama unik di dalam departemen yang
+        sama (422 `duplicate`). Tercatat di log audit (`position.create`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PositionCreate'
+      responses:
+        '201':
+          description: Jabatan dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Position'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/positions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    patch:
+      operationId: updatePosition
+      tags: [organization]
+      summary: Ubah jabatan
+      description: 'Field yang tidak dikirim tetap; `department_id: null` melepas jabatan dari departemen. Tercatat di log audit (`position.update`).'
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PositionUpdate'
+      responses:
+        '200':
+          description: Jabatan setelah diubah.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Position'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deletePosition
+      tags: [organization]
+      summary: Hapus jabatan
+      description: Jabatan yang masih dipegang karyawan aktif → 409. Tercatat di log audit (`position.delete`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '204':
+          description: Jabatan dihapus.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/grades:
+    get:
+      operationId: listGrades
+      tags: [organization]
+      summary: Daftar grade
+      description: |
+        Daftar referensi seluruh tenant untuk pemegang `organization.view`.
+        Rentang gaji (`salary_min`, `salary_max`) hanya terisi bagi pemegang
+        `organization.grade_salary.view` (Super Admin, Payroll Admin); bagi
+        yang lain `null` dengan `salary_range_hidden: true`. Tanpa paginasi,
+        urut nama.
+      responses:
+        '200':
+          description: Semua grade tenant.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GradeList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createGrade
+      tags: [organization]
+      summary: Tambah grade
+      description: |
+        Butuh `organization.manage` (Super Admin, HR Admin). Nama unik per
+        tenant (422 `duplicate`). Mengirim `salary_min` atau `salary_max` butuh
+        `organization.grade_salary.manage` (Super Admin, Payroll Admin): tanpa
+        izin itu → 403, juga bila nilainya kosong. `salary_min` ≤ `salary_max`
+        (422 di field `salary_max`). Tercatat di log audit (`grade.create`,
+        tanpa nominal).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GradeCreate'
+      responses:
+        '201':
+          description: Grade dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Grade'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/grades/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    patch:
+      operationId: updateGrade
+      tags: [organization]
+      summary: Ubah grade
+      description: |
+        Butuh `organization.manage` atau `organization.grade_salary.manage`,
+        dan setiap field diperiksa: `name` butuh `organization.manage` (HR
+        Admin, Super Admin); `salary_min` dan `salary_max` butuh
+        `organization.grade_salary.manage` (Payroll Admin, Super Admin). Field
+        tanpa izin → 403. Field yang tidak dikirim tetap; `null` mengosongkan
+        batas itu; `salary_min` ≤ `salary_max` setelah perubahan (422 di field
+        `salary_max`). Tercatat di log audit (`grade.update`, tanpa nominal).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GradeUpdate'
+      responses:
+        '200':
+          description: Grade setelah diubah.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Grade'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteGrade
+      tags: [organization]
+      summary: Hapus grade
+      description: Butuh `organization.manage`. Grade yang masih dipakai karyawan aktif → 409. Tercatat di log audit (`grade.delete`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '204':
+          description: Grade dihapus.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/min-wage-regions:
+    get:
+      operationId: listMinWageRegions
+      tags: [organization]
+      summary: Wilayah upah minimum
+      description: |
+        Daftar hanya-baca dari tabel platform untuk pilihan wilayah upah
+        minimum di form cabang (`organization.view`). Nominal adalah nilai
+        yang berlaku hari ini (zona `Asia/Jakarta`); `null` bila belum ada
+        nilai berlaku. Tanpa paginasi, urut provinsi lalu nama.
+      responses:
+        '200':
+          description: Semua wilayah.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MinWageRegionList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/org-chart:
+    get:
+      operationId: getOrgChart
+      tags: [organization]
+      summary: Bagan organisasi
+      description: |
+        Karyawan aktif dalam jangkauan `organization.chart` (keputusan #18):
+        Super Admin semua; HR Admin dan Payroll Admin scope-nya ditambah tim
+        langsung; Atasan tim langsung; Karyawan atasannya, rekan dengan atasan
+        yang sama, bawahan langsung, dan dirinya. Daftar datar dengan
+        `manager_id`; node yang atasannya tidak ada di daftar adalah akar.
+        `entity_id`/`branch_id` hanya mempersempit; server tetap menegakkan
+        jangkauan. Relasi atasan berasal dari jabatan aktif karyawan
+        (HRIS-008); sebelum itu daftar kosong.
+      parameters:
+        - name: entity_id
+          in: query
+          description: Hanya karyawan yang jabatan aktifnya di entitas ini.
+          schema:
+            type: string
+            format: uuid
+        - name: branch_id
+          in: query
+          description: Hanya karyawan yang jabatan aktifnya di cabang ini.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Node dalam jangkauan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgChart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
 components:
   securitySchemes:
     sessionCookie:
@@ -410,6 +1217,14 @@ components:
         mencantumkan skema ini bersama `sessionCookie`, atau sendiri untuk
         endpoint sebelum login.
   parameters:
+    ID:
+      name: id
+      in: path
+      required: true
+      description: Id data.
+      schema:
+        type: string
+        format: uuid
     Limit:
       name: limit
       in: query
@@ -732,6 +1547,545 @@ components:
         message:
           description: Pesan untuk pengguna dalam Bahasa Indonesia.
           type: string
+    TimeZone:
+      description: Zona waktu IANA yang dipakai di Indonesia (WIB, WITA, WIT).
+      type: string
+      enum: [Asia/Jakarta, Asia/Makassar, Asia/Jayapura]
+    Tenant:
+      type: object
+      required: [id, slug, name, timezone_default]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          description: Subdomain tenant; tidak bisa diubah dari aplikasi.
+          type: string
+          examples: [nusantara]
+        name:
+          description: Nama tampilan perusahaan (grup) di halaman Masuk dan app shell.
+          type: string
+        timezone_default:
+          $ref: '#/components/schemas/TimeZone'
+    TenantUpdate:
+      description: Kirim minimal satu field.
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        timezone_default:
+          $ref: '#/components/schemas/TimeZone'
+    Npwp:
+      description: NPWP 16 digit tanpa titik dan tanda hubung (format sejak 2024; NPWP lama 15 digit diawali `0`).
+      type: string
+      pattern: '^[0-9]{16}$'
+      examples: ['0012345678901000']
+    BpjsNumber:
+      description: Nomor pendaftaran perusahaan di BPJS (huruf, angka, titik, tanda hubung).
+      type: string
+      minLength: 1
+      maxLength: 30
+      pattern: '^[0-9A-Za-z.\-]+$'
+    JkkRiskRate:
+      description: |
+        Tarif iuran JKK sesuai tingkat risiko entitas, pecahan desimal sebagai
+        string (bukan float), mis. `"0.0024"` = 0,24%. Tingkat yang umum:
+        `0.0024`, `0.0054`, `0.0089`, `0.0127`, `0.0174`. Harus lebih dari 0
+        dan kurang dari 0,1, paling banyak 5 angka desimal.
+      type: string
+      pattern: '^0\.[0-9]{1,5}$'
+      examples: ['0.0024']
+    Entity:
+      type: object
+      required: [id, legal_name, npwp_masked, bpjs_tk_number, bpjs_kes_number, address, jkk_risk_rate]
+      properties:
+        id:
+          type: string
+          format: uuid
+        legal_name:
+          description: Nama badan hukum, mis. "PT Nusantara Digital".
+          type: string
+        npwp_masked:
+          description: NPWP ter-mask, mis. `0012********1000`; nilai asli lewat `POST /entities/{id}/reveal`. `null` bila belum diisi.
+          type: [string, 'null']
+          examples: ['0012********1000']
+        bpjs_tk_number:
+          description: Nomor pendaftaran perusahaan (NPP) BPJS Ketenagakerjaan.
+          type: [string, 'null']
+        bpjs_kes_number:
+          description: Kode badan usaha BPJS Kesehatan.
+          type: [string, 'null']
+        address:
+          type: [string, 'null']
+        jkk_risk_rate:
+          description: Tarif JKK sebagai string desimal (lihat `JkkRiskRate`), mis. `"0.0024"`; `null` hanya untuk entitas lama yang belum diisi.
+          type: [string, 'null']
+          examples: ['0.0024']
+    EntityList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entity'
+    EntityCreate:
+      type: object
+      additionalProperties: false
+      required: [legal_name, jkk_risk_rate]
+      properties:
+        legal_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        npwp:
+          $ref: '#/components/schemas/Npwp'
+        bpjs_tk_number:
+          $ref: '#/components/schemas/BpjsNumber'
+        bpjs_kes_number:
+          $ref: '#/components/schemas/BpjsNumber'
+        address:
+          type: string
+          minLength: 1
+          maxLength: 500
+        jkk_risk_rate:
+          $ref: '#/components/schemas/JkkRiskRate'
+    EntityUpdate:
+      description: Kirim minimal satu field. Field opsional yang dikirim `null` dikosongkan.
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        legal_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        npwp:
+          description: NPWP 16 digit; `null` mengosongkan.
+          type: [string, 'null']
+          pattern: '^[0-9]{16}$'
+          x-go-type: nullable.Nullable[string]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        bpjs_tk_number:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 30
+          pattern: '^[0-9A-Za-z.\-]+$'
+          x-go-type: nullable.Nullable[string]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        bpjs_kes_number:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 30
+          pattern: '^[0-9A-Za-z.\-]+$'
+          x-go-type: nullable.Nullable[string]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        address:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 500
+          x-go-type: nullable.Nullable[string]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        jkk_risk_rate:
+          $ref: '#/components/schemas/JkkRiskRate'
+    EntityReveal:
+      type: object
+      required: [npwp]
+      properties:
+        npwp:
+          description: NPWP asli; `null` bila belum diisi.
+          type: [string, 'null']
+    Branch:
+      type: object
+      required: [id, entity_id, entity_name, name, address, time_zone, latitude, longitude, geofence_radius_m, min_wage_region_code]
+      properties:
+        id:
+          type: string
+          format: uuid
+        entity_id:
+          type: string
+          format: uuid
+        entity_name:
+          description: Nama badan hukum entitas, juga bila entitas di luar scope entitas pemanggil.
+          type: string
+        name:
+          type: string
+          examples: [Bandung]
+        address:
+          type: [string, 'null']
+        time_zone:
+          $ref: '#/components/schemas/TimeZone'
+        latitude:
+          description: Lintang titik pusat geofence (derajat desimal); `null` bila belum diatur.
+          type: [number, 'null']
+          format: double
+        longitude:
+          description: Bujur titik pusat geofence (derajat desimal); `null` bila belum diatur.
+          type: [number, 'null']
+          format: double
+        geofence_radius_m:
+          description: Radius geofence clock-in dalam meter.
+          type: integer
+          format: int32
+        min_wage_region_code:
+          description: Kode wilayah upah minimum (`GET /min-wage-regions`); `null` bila belum diatur.
+          type: [string, 'null']
+    BranchList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Branch'
+    BranchCreate:
+      type: object
+      additionalProperties: false
+      required: [entity_id, name, time_zone]
+      properties:
+        entity_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        address:
+          type: string
+          minLength: 1
+          maxLength: 500
+        time_zone:
+          $ref: '#/components/schemas/TimeZone'
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+        geofence_radius_m:
+          type: integer
+          format: int32
+          minimum: 10
+          maximum: 10000
+          default: 100
+        min_wage_region_code:
+          type: string
+          minLength: 1
+          maxLength: 32
+    BranchUpdate:
+      description: Kirim minimal satu field. Field opsional yang dikirim `null` dikosongkan; `latitude` dan `longitude` diubah atau dikosongkan berdua.
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        address:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 500
+          x-go-type: nullable.Nullable[string]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        time_zone:
+          $ref: '#/components/schemas/TimeZone'
+        latitude:
+          type: [number, 'null']
+          format: double
+          minimum: -90
+          maximum: 90
+          x-go-type: nullable.Nullable[float64]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        longitude:
+          type: [number, 'null']
+          format: double
+          minimum: -180
+          maximum: 180
+          x-go-type: nullable.Nullable[float64]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        geofence_radius_m:
+          type: integer
+          format: int32
+          minimum: 10
+          maximum: 10000
+        min_wage_region_code:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 32
+          x-go-type: nullable.Nullable[string]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+    Department:
+      type: object
+      required: [id, name, parent_id, cost_center]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        parent_id:
+          description: Departemen induk; `null` untuk departemen puncak.
+          type: [string, 'null']
+          format: uuid
+        cost_center:
+          description: Kode pusat biaya untuk laporan dan jurnal gaji.
+          type: [string, 'null']
+    DepartmentList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Department'
+    DepartmentCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        parent_id:
+          type: string
+          format: uuid
+        cost_center:
+          type: string
+          minLength: 1
+          maxLength: 50
+    DepartmentUpdate:
+      description: Kirim minimal satu field. `parent_id` atau `cost_center` yang dikirim `null` dikosongkan.
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        parent_id:
+          type: [string, 'null']
+          format: uuid
+          x-go-type: nullable.Nullable[openapi_types.UUID]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        cost_center:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 50
+          x-go-type: nullable.Nullable[string]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+    Position:
+      type: object
+      required: [id, name, department_id]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          examples: [Staf Keuangan]
+        department_id:
+          description: Departemen jabatan ini; `null` untuk jabatan lintas departemen.
+          type: [string, 'null']
+          format: uuid
+    PositionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Position'
+    PositionCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        department_id:
+          type: string
+          format: uuid
+    PositionUpdate:
+      description: 'Kirim minimal satu field. `department_id: null` melepas jabatan dari departemen.'
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        department_id:
+          type: [string, 'null']
+          format: uuid
+          x-go-type: nullable.Nullable[openapi_types.UUID]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+    Grade:
+      type: object
+      required: [id, name, salary_min, salary_max, salary_range_hidden]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          examples: [G5]
+        salary_min:
+          description: Batas bawah gaji pokok (rupiah penuh); `null` bila belum diisi atau disembunyikan.
+          type: [integer, 'null']
+          format: int64
+        salary_max:
+          description: Batas atas gaji pokok (rupiah penuh); `null` bila belum diisi atau disembunyikan.
+          type: [integer, 'null']
+          format: int64
+        salary_range_hidden:
+          description: Benar bila pemanggil tidak berhak melihat nominal gaji, sehingga `salary_min` dan `salary_max` dikirim `null`.
+          type: boolean
+    GradeList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Grade'
+    GradeCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        salary_min:
+          type: integer
+          format: int64
+          minimum: 0
+        salary_max:
+          type: integer
+          format: int64
+          minimum: 0
+    GradeUpdate:
+      description: Kirim minimal satu field. `salary_min` atau `salary_max` yang dikirim `null` dikosongkan.
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        salary_min:
+          type: [integer, 'null']
+          format: int64
+          minimum: 0
+          x-go-type: nullable.Nullable[int64]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+        salary_max:
+          type: [integer, 'null']
+          format: int64
+          minimum: 0
+          x-go-type: nullable.Nullable[int64]
+          x-go-type-skip-optional-pointer: true
+          x-go-type-import:
+            path: github.com/oapi-codegen/nullable
+    MinWageRegion:
+      type: object
+      required: [code, name, province, amount, effective_from]
+      properties:
+        code:
+          description: Kode wilayah, dipakai di `branches.min_wage_region_code`.
+          type: string
+          examples: [ID-JK]
+        name:
+          description: Nama wilayah (provinsi untuk UMP, kabupaten/kota untuk UMK).
+          type: string
+          examples: [Kota Bandung]
+        province:
+          type: string
+          examples: [Jawa Barat]
+        amount:
+          description: Upah minimum bulanan yang berlaku hari ini (rupiah penuh); `null` bila belum ada nilai berlaku.
+          type: [integer, 'null']
+          format: int64
+        effective_from:
+          description: Tanggal mulai berlaku nilai `amount`.
+          type: [string, 'null']
+          format: date
+    MinWageRegionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MinWageRegion'
+    OrgChartNode:
+      type: object
+      required: [id, full_name, position_name, department_name, branch_name, manager_id]
+      properties:
+        id:
+          description: Id karyawan.
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        position_name:
+          type: [string, 'null']
+        department_name:
+          type: [string, 'null']
+        branch_name:
+          type: [string, 'null']
+        manager_id:
+          description: Id karyawan atasan dari jabatan aktif; `null` bila tanpa atasan.
+          type: [string, 'null']
+          format: uuid
+    OrgChart:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrgChartNode'
   responses:
     Problem:
       description: Error dalam format problem+json.

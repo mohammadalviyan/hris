@@ -90,6 +90,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
   - [ ] Perubahan jabatan/gaji membuat baris effective-dated baru; riwayat bisa dibaca.
   - [ ] Field sensitif ter-mask di response; reveal NIK/NPWP/rekening dan dokumen pribadi hanya Super Admin dan HR Admin (Payroll Admin dan Atasan 403, test); reveal tercatat di audit.
   - [ ] Implementasi `auth.ManagerResolver.Reporting` (`IsManager`, `ReportsTo`) dari `employee_jobs` aktif, dipasang di cmd/api.
+  - [ ] Implementasi `org.ActiveEmployeeCounter` (cabang, departemen, jabatan, grade) dan `org.ChartSource` (bagan, `ChartQuery.Filter.SQL` atas jabatan aktif + filter entitas/cabang) dari `employee_jobs` aktif, dipasang di cmd/api lewat `org.WithActiveEmployeeCounter`/`org.WithChartSource`; FK komposit `employee_jobs` → `branches`/`departments`/`positions`/`grades`.
   - [ ] Gaji hanya dibaca dan ditulis Super Admin dan Payroll Admin (HR Admin 403, test); `POST /employees` tidak menerima gaji; `GET /employees?salary_status=missing` untuk peran payroll.
   - [ ] Peringatan: kontrak PKWT berakhir ≤ 30 hari, total PKWT > 5 tahun, gaji di bawah upah minimum cabang (di `POST /employees/{id}/salary`, simpan dengan alasan).
 

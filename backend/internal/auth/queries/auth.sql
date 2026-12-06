@@ -143,3 +143,8 @@ UPDATE user_tokens SET used_at = $2 WHERE id = $1;
 
 -- name: DeleteUserPendingSessions :execrows
 DELETE FROM sessions WHERE user_id = $1 AND mfa_pending IS NOT NULL;
+
+-- name: GetCompanyDisplayName :one
+-- The tenant's own display name (company_profiles, S01); no row until the
+-- profile is first saved.
+SELECT display_name FROM company_profiles WHERE tenant_id = $1;

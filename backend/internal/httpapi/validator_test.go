@@ -51,6 +51,21 @@ paths:
                       name: {type: string, minLength: 1}
       responses:
         '204': {description: ok}
+  /api/v1/profile:
+    patch:
+      operationId: updateProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                name: {type: string}
+      responses:
+        '204': {description: ok}
 `
 
 func newFixtureValidator(t *testing.T) http.Handler {
@@ -255,5 +270,25 @@ func TestRequestValidatorMessages(t *testing.T) {
 		if w, ok := want[fe.Field]; ok && fe.Message != w {
 			t.Errorf("field %q message = %q, want %q", fe.Field, fe.Message, w)
 		}
+	}
+}
+
+func TestRequestValidatorEmptyPatch(t *testing.T) {
+	h := newFixtureValidator(t)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPatch, "/api/v1/profile", strings.NewReader(`{}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422; body %s", rec.Code, rec.Body)
+	}
+	p := decodeProblem(t, rec)
+	if p.Errors == nil || len(*p.Errors) != 1 {
+		t.Fatalf("field errors = %+v", p.Errors)
+	}
+	fe := (*p.Errors)[0]
+	if fe.Code != httpapi.FieldCodeTooShort || fe.Message != "Kirim minimal satu perubahan." {
+		t.Errorf("field error = %+v", fe)
 	}
 }

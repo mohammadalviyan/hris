@@ -5,7 +5,8 @@ Konvensi: semua tabel bisnis punya `id uuid`, `tenant_id uuid`, `created_at`, `u
 ## Diagram ringkas
 
 ```
-tenants ─┬─ entities ─┬─ branches
+tenants ─┬─ company_profiles (nama tampilan, zona waktu bawaan)
+         ├─ entities ─┬─ branches
          │            └─ (npwp, bpjs numbers)
          ├─ departments, positions, grades
          ├─ users ── user_roles ── user_scopes
@@ -19,7 +20,7 @@ tenants ─┬─ entities ─┬─ branches
                        ├─ leave_balances ── leave_ledger
                        ├─ leave_requests / overtime_requests ── approval_requests ── approval_steps
                        └─ payroll_run_items ── payroll_item_lines   (payroll_runs per entity + period)
-platform (tanpa tenant_id): tenants, rule_ter_rates, rule_ptkp, rule_pph21_brackets, rule_bpjs, rule_overtime_multipliers, rule_min_wages, rule_rounding, holidays
+platform (tanpa tenant_id): tenants, rule_ter_rates, rule_ptkp, rule_pph21_brackets, rule_bpjs, rule_overtime_multipliers, min_wage_regions, rule_min_wages, rule_rounding, holidays
 audit_logs, notifications
 ```
 
@@ -29,7 +30,8 @@ audit_logs, notifications
 
 | Tabel | Kolom kunci |
 | --- | --- |
-| tenants | name, slug (unik global, dipakai sebagai subdomain; huruf kecil, angka, tanda hubung), status, plan, timezone_default. Tabel platform |
+| tenants | name, slug (unik global, dipakai sebagai subdomain; huruf kecil, angka, tanda hubung), status, plan, timezone_default. Tabel platform, hanya-baca bagi aplikasi: `name` dan `timezone_default` adalah nilai pendaftaran |
+| company_profiles | tenant_id (unik: satu baris per tenant), display_name, timezone_default. Profil perusahaan S01 yang diubah tenant (`PATCH /tenant`); tanpa baris, nilai `tenants` dipakai. `GET /auth/tenant` membaca `display_name` |
 | entities | tenant_id, legal_name, npwp 🔒, npwp_bidx (blind index, unik per tenant), bpjs_tk_number, bpjs_kes_number, address, logo_object_key, jkk_risk_rate (pecahan, mis. 0.0024 untuk 0,24%) |
 | users | tenant_id, employee_id (nullable: hanya Super Admin pertama dari `hrisctl` sebelum ditautkan ke data karyawannya), email (unik per tenant), password_hash (argon2id), totp_secret 🔒 (juga menyimpan rahasia yang belum diaktifkan selama setup), totp_enabled_at, totp_last_step (langkah waktu TOTP terakhir yang diterima, mencegah kode dipakai ulang), status (`invited`/`active`/`inactive`), failed_login_count, locked_until |
 | user_recovery_codes | user_id, code_hash (SHA-256 terikat user_id dari kode 80 bit `xxxx-xxxx-xxxx-xxxx`), used_at — 10 kode per pengguna, diganti semua saat 2FA diaktifkan atau kode dibuat ulang |
@@ -46,10 +48,12 @@ Tabel turunan pengguna (`user_recovery_codes`, `user_roles`, `user_scopes`, `ses
 
 | Tabel | Kolom kunci |
 | --- | --- |
-| branches | entity_id, name, address, timezone (`Asia/Jakarta`/`Asia/Makassar`/`Asia/Jayapura`), lat, lng, geofence_radius_m, min_wage_region_code |
-| departments | name, parent_id, cost_center |
-| positions | name, department_id |
-| grades | name, salary_min, salary_max |
+| branches | entity_id (FK komposit ke entitas), name (unik per entitas tanpa beda huruf besar), address, timezone (`Asia/Jakarta`/`Asia/Makassar`/`Asia/Jayapura`), lat, lng (diisi berdua atau kosong berdua), geofence_radius_m (10–10.000, bawaan 100), min_wage_region_code (FK ke `min_wage_regions`) |
+| departments | name (unik per induk), parent_id (bertingkat, paling dalam 10 tingkat, tanpa siklus), cost_center |
+| positions | name (unik per departemen), department_id (opsional) |
+| grades | name (unik per tenant), salary_min 🔒, salary_max 🔒 (rupiah penuh sebagai teks desimal terenkripsi; hanya `organization.grade_salary.*`, audit hanya mencatat `salary_range_set`) |
+
+Menghapus cabang, departemen, jabatan, atau grade ditolak 409 selama masih ada karyawan aktif (`org.ActiveEmployeeCounter`, diisi HRIS-008 dari `employee_jobs`); departemen juga ditolak selama punya subdepartemen atau jabatan. Menghapus cabang atau departemen ikut menghapus baris `user_scopes` yang menunjuknya (dicatat di audit). Entitas belum bisa dihapus.
 
 ### Karyawan
 
@@ -146,7 +150,8 @@ Dikelola lewat migrasi/seed. Override per tenant belum ada di MVP; bila nanti di
 | rule_pph21_brackets | bracket_min, bracket_max, rate, effective_from |
 | rule_bpjs | program (`jht`/`jkk`/`jkm`/`jp`/`kes`), employer_rate, employee_rate, wage_cap, wage_floor_rule, effective_from |
 | rule_overtime_multipliers | work_pattern, day_type, hour_from, hour_to, multiplier, effective_from |
-| rule_min_wages | region_code, amount, effective_from |
+| min_wage_regions | code (PK, ISO 3166-2:ID: `ID-JB` provinsi, `ID-JB-3273` kabupaten/kota), name, province, kind (`province`/`regency_city`). Seed: 38 provinsi; kabupaten/kota menyusul |
+| rule_min_wages | region_code (FK `min_wage_regions`), amount (bigint rupiah penuh), effective_from; unik per wilayah + tanggal. Belum ada nominal (⚠ menunggu sumber resmi, 08) |
 | rule_rounding | component (`prorata`, `overtime`, `bpjs`, `pph21_monthly`, `pph21_annual`, `thr`, `net`, `pkp`), mode (`half_up`/`floor`), unit (1 atau 1000 rupiah), effective_from |
 
 ### Lain-lain

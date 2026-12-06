@@ -59,3 +59,10 @@ sql:
         <<: *go
         package: authdb
         out: internal/auth/authdb
+  - <<: *module
+    queries: internal/org/queries
+    gen:
+      go:
+        <<: *go
+        package: orgdb
+        out: internal/org/orgdb

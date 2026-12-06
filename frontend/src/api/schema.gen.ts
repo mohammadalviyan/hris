@@ -35,7 +35,9 @@ export interface paths {
          * Perusahaan dari subdomain
          * @description Nama perusahaan untuk halaman Masuk (A01), tanpa login. Tenant diambil
          *     dari subdomain; subdomain tidak dikenal atau tenant nonaktif → 404
-         *     ("Perusahaan tidak ditemukan").
+         *     ("Perusahaan tidak ditemukan"). `name` adalah nama tampilan dari profil
+         *     perusahaan (`PATCH /tenant`), atau nama tenant terdaftar bila profil
+         *     belum diisi.
          */
         get: operations["getAuthTenant"];
         put?: never;
@@ -280,6 +282,428 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Profil tenant (perusahaan grup)
+         * @description Profil perusahaan tenant dari subdomain (S01, sebagian): nama tampilan
+         *     dan zona waktu bawaan. Profil disimpan per tenant, terpisah dari data
+         *     tenant platform; selama belum pernah diubah, nilainya sama dengan nama
+         *     dan zona waktu tenant terdaftar. Untuk pemegang `settings.company`
+         *     (Super Admin) dan `organization.view` (admin, judul akar O01).
+         */
+        get: operations["getTenant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Ubah profil tenant
+         * @description Hanya Super Admin (`settings.company`). Mengubah profil perusahaan
+         *     (nama tampilan, zona waktu bawaan); data tenant platform (slug atau
+         *     subdomain, status, paket, nama terdaftar) tidak bisa diubah dari
+         *     aplikasi. Field yang tidak dikirim tetap. Tercatat di log audit
+         *     (`company_profile.update`).
+         */
+        patch: operations["updateTenant"];
+        trace?: never;
+    };
+    "/api/v1/entities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar entitas (PT)
+         * @description Entitas dalam scope pemanggil (`organization.view`): Super Admin
+         *     semua, admin lain hanya entitas di scope entitasnya. Scope cabang atau
+         *     departemen tidak memberi entitas (cabangnya tetap tampil di
+         *     `GET /branches` beserta `entity_name`). Daftar kecil tanpa paginasi,
+         *     urut nama; juga dipakai pemilih entitas/cabang di header. NPWP selalu
+         *     ter-mask.
+         */
+        get: operations["listEntities"];
+        put?: never;
+        /**
+         * Tambah entitas
+         * @description Sementara hanya Super Admin (`settings.company`); apakah HR Admin
+         *     dengan scope entitas boleh menambah entitas masih menunggu keputusan
+         *     (`docs/08-open-questions.md`). NPWP 16 digit, unik per tenant (sudah
+         *     dipakai → 422 kode `duplicate` di field `npwp`). Tercatat di log audit
+         *     (`entity.create`, NPWP ter-mask).
+         */
+        post: operations["createEntity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entities/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Detail entitas
+         * @description Entitas di luar scope pemanggil → 404.
+         */
+        get: operations["getEntity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Ubah entitas
+         * @description Untuk pemegang `organization.manage` yang scope entitasnya mencakup
+         *     entitas ini (atau Super Admin); di luar scope → 404. Field yang tidak
+         *     dikirim tetap; field opsional yang dikirim `null` dikosongkan.
+         *     Tercatat di log audit (`entity.update`, NPWP ter-mask).
+         */
+        patch: operations["updateEntity"];
+        trace?: never;
+    };
+    "/api/v1/entities/{id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tampilkan NPWP entitas
+         * @description Nilai NPWP asli untuk tombol "Tampilkan". Syarat sama dengan
+         *     `PATCH /entities/{id}`. Setiap panggilan tercatat di log audit
+         *     (`entity.reveal`). Respons `Cache-Control: no-store`.
+         */
+        post: operations["revealEntity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar cabang
+         * @description Cabang dalam scope pemanggil (`organization.view`): Super Admin semua;
+         *     admin lain cabang di scope cabangnya ditambah semua cabang milik
+         *     entitas di scope entitasnya. Cabang yang entitasnya di luar scope
+         *     entitas tetap tampil; `entity_name` dipakai sebagai judul grup di
+         *     pemilih. Daftar kecil tanpa paginasi, urut nama entitas lalu nama
+         *     cabang.
+         */
+        get: operations["listBranches"];
+        put?: never;
+        /**
+         * Tambah cabang
+         * @description Untuk pemegang `organization.manage` yang scope entitasnya mencakup
+         *     `entity_id` (atau Super Admin). Entitas tidak ada atau di luar scope →
+         *     422 di field `entity_id`. Nama unik per entitas (422 `duplicate`).
+         *     `latitude` dan `longitude` diisi berdua atau dikosongkan berdua.
+         *     `min_wage_region_code` harus ada di `GET /min-wage-regions`. Tercatat
+         *     di log audit (`branch.create`).
+         */
+        post: operations["createBranch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Detail cabang
+         * @description Cabang di luar scope pemanggil → 404.
+         */
+        get: operations["getBranch"];
+        put?: never;
+        post?: never;
+        /**
+         * Hapus cabang
+         * @description Syarat jangkauan sama dengan `PATCH`. Cabang yang masih punya
+         *     karyawan aktif → 409 dengan `detail` berisi jumlahnya, mis. "Cabang
+         *     Bandung masih punya 12 karyawan aktif. Pindahkan mereka ke cabang lain
+         *     sebelum menghapus." Tercatat di log audit (`branch.delete`).
+         */
+        delete: operations["deleteBranch"];
+        options?: never;
+        head?: never;
+        /**
+         * Ubah cabang
+         * @description Untuk pemegang `organization.manage` yang menjangkau cabang ini (scope
+         *     cabang, scope entitasnya, atau Super Admin); di luar scope → 404.
+         *     Entitas cabang tidak bisa dipindah. Field yang tidak dikirim tetap;
+         *     field opsional yang dikirim `null` dikosongkan. Tercatat di log audit
+         *     (`branch.update`).
+         */
+        patch: operations["updateBranch"];
+        trace?: never;
+    };
+    "/api/v1/departments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar departemen
+         * @description Daftar referensi seluruh tenant untuk pemegang `organization.view`,
+         *     datar dengan `parent_id` (susun pohonnya di klien). Tanpa paginasi,
+         *     urut nama.
+         */
+        get: operations["listDepartments"];
+        put?: never;
+        /**
+         * Tambah departemen
+         * @description `parent_id` kosong = departemen puncak. Induk tidak ada → 422 di field
+         *     `parent_id`. Nama unik di antara departemen dengan induk yang sama
+         *     (422 `duplicate`). Kedalaman maksimal 10 tingkat. Tercatat di log
+         *     audit (`department.create`).
+         */
+        post: operations["createDepartment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/departments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Hapus departemen
+         * @description Ditolak 409 dengan `detail` yang menjelaskan sebabnya bila departemen
+         *     masih punya karyawan aktif, subdepartemen, atau jabatan. Tercatat di
+         *     log audit (`department.delete`).
+         */
+        delete: operations["deleteDepartment"];
+        options?: never;
+        head?: never;
+        /**
+         * Ubah departemen
+         * @description Field yang tidak dikirim tetap; `parent_id: null` menjadikannya
+         *     departemen puncak. Induk yang berupa departemen ini sendiri atau
+         *     turunannya → 422 di field `parent_id`. Tercatat di log audit
+         *     (`department.update`).
+         */
+        patch: operations["updateDepartment"];
+        trace?: never;
+    };
+    "/api/v1/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar jabatan
+         * @description Daftar referensi seluruh tenant untuk pemegang `organization.view`. Tanpa paginasi, urut nama.
+         */
+        get: operations["listPositions"];
+        put?: never;
+        /**
+         * Tambah jabatan
+         * @description `department_id` opsional (jabatan lintas departemen). Departemen tidak
+         *     ada → 422 di field `department_id`. Nama unik di dalam departemen yang
+         *     sama (422 `duplicate`). Tercatat di log audit (`position.create`).
+         */
+        post: operations["createPosition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/positions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Hapus jabatan
+         * @description Jabatan yang masih dipegang karyawan aktif → 409. Tercatat di log audit (`position.delete`).
+         */
+        delete: operations["deletePosition"];
+        options?: never;
+        head?: never;
+        /**
+         * Ubah jabatan
+         * @description Field yang tidak dikirim tetap; `department_id: null` melepas jabatan dari departemen. Tercatat di log audit (`position.update`).
+         */
+        patch: operations["updatePosition"];
+        trace?: never;
+    };
+    "/api/v1/grades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar grade
+         * @description Daftar referensi seluruh tenant untuk pemegang `organization.view`.
+         *     Rentang gaji (`salary_min`, `salary_max`) hanya terisi bagi pemegang
+         *     `organization.grade_salary.view` (Super Admin, Payroll Admin); bagi
+         *     yang lain `null` dengan `salary_range_hidden: true`. Tanpa paginasi,
+         *     urut nama.
+         */
+        get: operations["listGrades"];
+        put?: never;
+        /**
+         * Tambah grade
+         * @description Butuh `organization.manage` (Super Admin, HR Admin). Nama unik per
+         *     tenant (422 `duplicate`). Mengirim `salary_min` atau `salary_max` butuh
+         *     `organization.grade_salary.manage` (Super Admin, Payroll Admin): tanpa
+         *     izin itu → 403, juga bila nilainya kosong. `salary_min` ≤ `salary_max`
+         *     (422 di field `salary_max`). Tercatat di log audit (`grade.create`,
+         *     tanpa nominal).
+         */
+        post: operations["createGrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/grades/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Hapus grade
+         * @description Butuh `organization.manage`. Grade yang masih dipakai karyawan aktif → 409. Tercatat di log audit (`grade.delete`).
+         */
+        delete: operations["deleteGrade"];
+        options?: never;
+        head?: never;
+        /**
+         * Ubah grade
+         * @description Butuh `organization.manage` atau `organization.grade_salary.manage`,
+         *     dan setiap field diperiksa: `name` butuh `organization.manage` (HR
+         *     Admin, Super Admin); `salary_min` dan `salary_max` butuh
+         *     `organization.grade_salary.manage` (Payroll Admin, Super Admin). Field
+         *     tanpa izin → 403. Field yang tidak dikirim tetap; `null` mengosongkan
+         *     batas itu; `salary_min` ≤ `salary_max` setelah perubahan (422 di field
+         *     `salary_max`). Tercatat di log audit (`grade.update`, tanpa nominal).
+         */
+        patch: operations["updateGrade"];
+        trace?: never;
+    };
+    "/api/v1/min-wage-regions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wilayah upah minimum
+         * @description Daftar hanya-baca dari tabel platform untuk pilihan wilayah upah
+         *     minimum di form cabang (`organization.view`). Nominal adalah nilai
+         *     yang berlaku hari ini (zona `Asia/Jakarta`); `null` bila belum ada
+         *     nilai berlaku. Tanpa paginasi, urut provinsi lalu nama.
+         */
+        get: operations["listMinWageRegions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/org-chart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bagan organisasi
+         * @description Karyawan aktif dalam jangkauan `organization.chart` (keputusan #18):
+         *     Super Admin semua; HR Admin dan Payroll Admin scope-nya ditambah tim
+         *     langsung; Atasan tim langsung; Karyawan atasannya, rekan dengan atasan
+         *     yang sama, bawahan langsung, dan dirinya. Daftar datar dengan
+         *     `manager_id`; node yang atasannya tidak ada di daftar adalah akar.
+         *     `entity_id`/`branch_id` hanya mempersempit; server tetap menegakkan
+         *     jangkauan. Relasi atasan berasal dari jabatan aktif karyawan
+         *     (HRIS-008); sebelum itu daftar kosong.
+         */
+        get: operations["getOrgChart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -458,6 +882,286 @@ export interface components {
             /** @description Pesan untuk pengguna dalam Bahasa Indonesia. */
             message: string;
         };
+        /**
+         * @description Zona waktu IANA yang dipakai di Indonesia (WIB, WITA, WIT).
+         * @enum {string}
+         */
+        TimeZone: "Asia/Jakarta" | "Asia/Makassar" | "Asia/Jayapura";
+        Tenant: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Subdomain tenant; tidak bisa diubah dari aplikasi.
+             * @example nusantara
+             */
+            slug: string;
+            /** @description Nama tampilan perusahaan (grup) di halaman Masuk dan app shell. */
+            name: string;
+            timezone_default: components["schemas"]["TimeZone"];
+        };
+        /** @description Kirim minimal satu field. */
+        TenantUpdate: {
+            name?: string;
+            timezone_default?: components["schemas"]["TimeZone"];
+        };
+        /**
+         * @description NPWP 16 digit tanpa titik dan tanda hubung (format sejak 2024; NPWP lama 15 digit diawali `0`).
+         * @example 0012345678901000
+         */
+        Npwp: string;
+        /** @description Nomor pendaftaran perusahaan di BPJS (huruf, angka, titik, tanda hubung). */
+        BpjsNumber: string;
+        /**
+         * @description Tarif iuran JKK sesuai tingkat risiko entitas, pecahan desimal sebagai
+         *     string (bukan float), mis. `"0.0024"` = 0,24%. Tingkat yang umum:
+         *     `0.0024`, `0.0054`, `0.0089`, `0.0127`, `0.0174`. Harus lebih dari 0
+         *     dan kurang dari 0,1, paling banyak 5 angka desimal.
+         * @example 0.0024
+         */
+        JkkRiskRate: string;
+        Entity: {
+            /** Format: uuid */
+            id: string;
+            /** @description Nama badan hukum, mis. "PT Nusantara Digital". */
+            legal_name: string;
+            /**
+             * @description NPWP ter-mask, mis. `0012********1000`; nilai asli lewat `POST /entities/{id}/reveal`. `null` bila belum diisi.
+             * @example 0012********1000
+             */
+            npwp_masked: string | null;
+            /** @description Nomor pendaftaran perusahaan (NPP) BPJS Ketenagakerjaan. */
+            bpjs_tk_number: string | null;
+            /** @description Kode badan usaha BPJS Kesehatan. */
+            bpjs_kes_number: string | null;
+            address: string | null;
+            /**
+             * @description Tarif JKK sebagai string desimal (lihat `JkkRiskRate`), mis. `"0.0024"`; `null` hanya untuk entitas lama yang belum diisi.
+             * @example 0.0024
+             */
+            jkk_risk_rate: string | null;
+        };
+        EntityList: {
+            items: components["schemas"]["Entity"][];
+        };
+        EntityCreate: {
+            legal_name: string;
+            npwp?: components["schemas"]["Npwp"];
+            bpjs_tk_number?: components["schemas"]["BpjsNumber"];
+            bpjs_kes_number?: components["schemas"]["BpjsNumber"];
+            address?: string;
+            jkk_risk_rate: components["schemas"]["JkkRiskRate"];
+        };
+        /** @description Kirim minimal satu field. Field opsional yang dikirim `null` dikosongkan. */
+        EntityUpdate: {
+            legal_name?: string;
+            /** @description NPWP 16 digit; `null` mengosongkan. */
+            npwp?: string | null;
+            bpjs_tk_number?: string | null;
+            bpjs_kes_number?: string | null;
+            address?: string | null;
+            jkk_risk_rate?: components["schemas"]["JkkRiskRate"];
+        };
+        EntityReveal: {
+            /** @description NPWP asli; `null` bila belum diisi. */
+            npwp: string | null;
+        };
+        Branch: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            entity_id: string;
+            /** @description Nama badan hukum entitas, juga bila entitas di luar scope entitas pemanggil. */
+            entity_name: string;
+            /** @example Bandung */
+            name: string;
+            address: string | null;
+            time_zone: components["schemas"]["TimeZone"];
+            /**
+             * Format: double
+             * @description Lintang titik pusat geofence (derajat desimal); `null` bila belum diatur.
+             */
+            latitude: number | null;
+            /**
+             * Format: double
+             * @description Bujur titik pusat geofence (derajat desimal); `null` bila belum diatur.
+             */
+            longitude: number | null;
+            /**
+             * Format: int32
+             * @description Radius geofence clock-in dalam meter.
+             */
+            geofence_radius_m: number;
+            /** @description Kode wilayah upah minimum (`GET /min-wage-regions`); `null` bila belum diatur. */
+            min_wage_region_code: string | null;
+        };
+        BranchList: {
+            items: components["schemas"]["Branch"][];
+        };
+        BranchCreate: {
+            /** Format: uuid */
+            entity_id: string;
+            name: string;
+            address?: string;
+            time_zone: components["schemas"]["TimeZone"];
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+            /**
+             * Format: int32
+             * @default 100
+             */
+            geofence_radius_m: number;
+            min_wage_region_code?: string;
+        };
+        /** @description Kirim minimal satu field. Field opsional yang dikirim `null` dikosongkan; `latitude` dan `longitude` diubah atau dikosongkan berdua. */
+        BranchUpdate: {
+            name?: string;
+            address?: string | null;
+            time_zone?: components["schemas"]["TimeZone"];
+            /** Format: double */
+            latitude?: number | null;
+            /** Format: double */
+            longitude?: number | null;
+            /** Format: int32 */
+            geofence_radius_m?: number;
+            min_wage_region_code?: string | null;
+        };
+        Department: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * Format: uuid
+             * @description Departemen induk; `null` untuk departemen puncak.
+             */
+            parent_id: string | null;
+            /** @description Kode pusat biaya untuk laporan dan jurnal gaji. */
+            cost_center: string | null;
+        };
+        DepartmentList: {
+            items: components["schemas"]["Department"][];
+        };
+        DepartmentCreate: {
+            name: string;
+            /** Format: uuid */
+            parent_id?: string;
+            cost_center?: string;
+        };
+        /** @description Kirim minimal satu field. `parent_id` atau `cost_center` yang dikirim `null` dikosongkan. */
+        DepartmentUpdate: {
+            name?: string;
+            /** Format: uuid */
+            parent_id?: string | null;
+            cost_center?: string | null;
+        };
+        Position: {
+            /** Format: uuid */
+            id: string;
+            /** @example Staf Keuangan */
+            name: string;
+            /**
+             * Format: uuid
+             * @description Departemen jabatan ini; `null` untuk jabatan lintas departemen.
+             */
+            department_id: string | null;
+        };
+        PositionList: {
+            items: components["schemas"]["Position"][];
+        };
+        PositionCreate: {
+            name: string;
+            /** Format: uuid */
+            department_id?: string;
+        };
+        /** @description Kirim minimal satu field. `department_id: null` melepas jabatan dari departemen. */
+        PositionUpdate: {
+            name?: string;
+            /** Format: uuid */
+            department_id?: string | null;
+        };
+        Grade: {
+            /** Format: uuid */
+            id: string;
+            /** @example G5 */
+            name: string;
+            /**
+             * Format: int64
+             * @description Batas bawah gaji pokok (rupiah penuh); `null` bila belum diisi atau disembunyikan.
+             */
+            salary_min: number | null;
+            /**
+             * Format: int64
+             * @description Batas atas gaji pokok (rupiah penuh); `null` bila belum diisi atau disembunyikan.
+             */
+            salary_max: number | null;
+            /** @description Benar bila pemanggil tidak berhak melihat nominal gaji, sehingga `salary_min` dan `salary_max` dikirim `null`. */
+            salary_range_hidden: boolean;
+        };
+        GradeList: {
+            items: components["schemas"]["Grade"][];
+        };
+        GradeCreate: {
+            name: string;
+            /** Format: int64 */
+            salary_min?: number;
+            /** Format: int64 */
+            salary_max?: number;
+        };
+        /** @description Kirim minimal satu field. `salary_min` atau `salary_max` yang dikirim `null` dikosongkan. */
+        GradeUpdate: {
+            name?: string;
+            /** Format: int64 */
+            salary_min?: number | null;
+            /** Format: int64 */
+            salary_max?: number | null;
+        };
+        MinWageRegion: {
+            /**
+             * @description Kode wilayah, dipakai di `branches.min_wage_region_code`.
+             * @example ID-JK
+             */
+            code: string;
+            /**
+             * @description Nama wilayah (provinsi untuk UMP, kabupaten/kota untuk UMK).
+             * @example Kota Bandung
+             */
+            name: string;
+            /** @example Jawa Barat */
+            province: string;
+            /**
+             * Format: int64
+             * @description Upah minimum bulanan yang berlaku hari ini (rupiah penuh); `null` bila belum ada nilai berlaku.
+             */
+            amount: number | null;
+            /**
+             * Format: date
+             * @description Tanggal mulai berlaku nilai `amount`.
+             */
+            effective_from: string | null;
+        };
+        MinWageRegionList: {
+            items: components["schemas"]["MinWageRegion"][];
+        };
+        OrgChartNode: {
+            /**
+             * Format: uuid
+             * @description Id karyawan.
+             */
+            id: string;
+            full_name: string;
+            position_name: string | null;
+            department_name: string | null;
+            branch_name: string | null;
+            /**
+             * Format: uuid
+             * @description Id karyawan atasan dari jabatan aktif; `null` bila tanpa atasan.
+             */
+            manager_id: string | null;
+        };
+        OrgChart: {
+            items: components["schemas"]["OrgChartNode"][];
+        };
     };
     responses: {
         /** @description Error dalam format problem+json. */
@@ -550,6 +1254,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description Id data. */
+        ID: string;
         /** @description Jumlah item per halaman. */
         Limit: number;
         /** @description Cursor buram dari `next_cursor` halaman sebelumnya. Kosongkan untuk halaman pertama. */
@@ -840,6 +1546,727 @@ export interface operations {
                 content?: never;
             };
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tenant dari subdomain. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tenant"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantUpdate"];
+            };
+        };
+        responses: {
+            /** @description Tenant setelah diubah. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tenant"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEntities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entitas dalam scope. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createEntity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntityCreate"];
+            };
+        };
+        responses: {
+            /** @description Entitas dibuat. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Entity"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEntity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entitas. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Entity"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateEntity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntityUpdate"];
+            };
+        };
+        responses: {
+            /** @description Entitas setelah diubah. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Entity"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    revealEntity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nilai asli. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityReveal"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listBranches: {
+        parameters: {
+            query?: {
+                /** @description Hanya cabang milik entitas ini. */
+                entity_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cabang dalam scope. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createBranch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchCreate"];
+            };
+        };
+        responses: {
+            /** @description Cabang dibuat. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Branch"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBranch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cabang. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Branch"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteBranch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cabang dihapus. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateBranch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchUpdate"];
+            };
+        };
+        responses: {
+            /** @description Cabang setelah diubah. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Branch"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDepartments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Semua departemen tenant. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepartmentCreate"];
+            };
+        };
+        responses: {
+            /** @description Departemen dibuat. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Department"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Departemen dihapus. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateDepartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepartmentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Departemen setelah diubah. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Department"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPositions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Semua jabatan tenant. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createPosition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PositionCreate"];
+            };
+        };
+        responses: {
+            /** @description Jabatan dibuat. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Position"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deletePosition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Jabatan dihapus. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updatePosition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PositionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Jabatan setelah diubah. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Position"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listGrades: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Semua grade tenant. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GradeList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createGrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GradeCreate"];
+            };
+        };
+        responses: {
+            /** @description Grade dibuat. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Grade"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteGrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Grade dihapus. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateGrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GradeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Grade setelah diubah. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Grade"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMinWageRegions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Semua wilayah. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MinWageRegionList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getOrgChart: {
+        parameters: {
+            query?: {
+                /** @description Hanya karyawan yang jabatan aktifnya di entitas ini. */
+                entity_id?: string;
+                /** @description Hanya karyawan yang jabatan aktifnya di cabang ini. */
+                branch_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Node dalam jangkauan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgChart"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationFailed"];
             default: components["responses"]["Problem"];

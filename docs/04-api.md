@@ -40,7 +40,7 @@ Body mengikuti RFC 9457, ditambah `request_id` (sama dengan header `X-Request-Id
 | `urn:hris:problem:payload-too-large` | 413 | Body lebih dari 1 MiB |
 | `urn:hris:problem:internal` | 500 | Bug atau gangguan |
 
-`errors[].field` memakai path bertitik untuk body (`children.1.name`, cocok dengan nama field React Hook Form) dan nama parameter untuk query/header (`limit`). `errors[].code`: `required`, `invalid_type`, `too_short`, `too_long`, `too_small`, `too_large`, `invalid_enum`, `invalid_format`, `unknown_field`, `invalid`, `same_as_email` (password sama dengan email), `invalid_token` (tautan reset atau undangan tidak dikenal, kedaluwarsa, atau sudah dipakai). Validasi bisnis di service memakai kode yang sama atau kode baru yang ditambahkan ke daftar ini.
+`errors[].field` memakai path bertitik untuk body (`children.1.name`, cocok dengan nama field React Hook Form) dan nama parameter untuk query/header (`limit`). `errors[].code`: `required`, `invalid_type`, `too_short`, `too_long`, `too_small`, `too_large`, `invalid_enum`, `invalid_format`, `unknown_field`, `invalid`, `same_as_email` (password sama dengan email), `invalid_token` (tautan reset atau undangan tidak dikenal, kedaluwarsa, atau sudah dipakai), `duplicate` (nilai yang harus unik sudah dipakai, mis. NPWP entitas atau nama cabang dalam satu entitas). Validasi bisnis di service memakai kode yang sama atau kode baru yang ditambahkan ke daftar ini.
 
 Problem boleh membawa anggota tambahan (RFC 9457 bagian 3.2) lewat `httpapi.Error.Extensions`, mis. `locked_until` pada `account-locked`; skema kontraknya ditulis di `openapi.yaml` (`AccountLockedProblem`).
 
@@ -67,14 +67,16 @@ Problem boleh membawa anggota tambahan (RFC 9457 bagian 3.2) lewat `httpapi.Erro
 - Sesi yang menunggu 2FA (setelah password benar, `next` ≠ `done`) berakhir 15 menit setelah login dan tidak bisa dilanjutkan setelah halaman dimuat ulang: SPA kembali ke A01
 
 ### Tenant, pengguna, audit
-- `GET/PATCH /tenant` · `GET/POST /entities` · `GET/PATCH /entities/{id}`
+- `GET/PATCH /tenant` (profil perusahaan S01: nama tampilan, zona waktu bawaan; disimpan di `company_profiles`, tabel platform `tenants` tetap hanya-baca) · `GET/POST /entities` · `GET/PATCH /entities/{id}` · `POST /entities/{id}/reveal` (NPWP entitas, diaudit). Membuat entitas sementara hanya Super Admin
 - `GET/POST /users` (undang) · `PATCH /users/{id}` (peran, scope, status)
 - `GET /audit-logs`
 
 ### Organisasi
 - `GET/POST /branches` · `GET/PATCH/DELETE /branches/{id}`
 - `GET/POST /departments` · `PATCH/DELETE /departments/{id}`
-- `GET/POST /positions` · `GET/POST /grades`
+- `GET/POST /positions` · `PATCH/DELETE /positions/{id}` · `GET/POST /grades` · `PATCH/DELETE /grades/{id}` (rentang gaji grade hanya untuk `organization.grade_salary.*`)
+- `GET /min-wage-regions` (daftar hanya-baca wilayah upah minimum dari tabel platform, nominal yang berlaku hari ini)
+- Daftar organisasi kecil sehingga tanpa paginasi: `{ items }` tanpa `next_cursor`. `PATCH`: field yang tidak dikirim tetap, `null` mengosongkan field opsional, body `{}` → 422. Hapus yang masih dipakai karyawan aktif atau data lain → 409 dengan `detail` yang menjelaskan sebabnya
 - `GET /org-chart` (orang sesuai jangkauan `organization.chart`: Super Admin semua, admin scope + tim sendiri, Atasan tim langsung, Karyawan atasan + rekan seatasan + bawahan langsung; keputusan #18). Entitas dan cabang hanya untuk pemegang `organization.view`, dibatasi scope
 
 ### Karyawan

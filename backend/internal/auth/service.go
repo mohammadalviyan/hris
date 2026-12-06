@@ -701,6 +701,25 @@ func (s *Service) Logout(ctx context.Context, t tenant.Tenant, token string, met
 	})
 }
 
+// CompanyName is the name the login page shows: the display name of the
+// company profile (company_profiles, S01) or, while there is none, the
+// registered tenant name. tenants itself stays read-only.
+func (s *Service) CompanyName(ctx context.Context, t tenant.Tenant) (string, error) {
+	name := t.Name
+	err := s.inTx(ctx, t, uuid.Nil, func(_ pgx.Tx, q *authdb.Queries) error {
+		n, err := q.GetCompanyDisplayName(ctx, t.ID)
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			return nil
+		case err != nil:
+			return fmt.Errorf("auth: load company display name: %w", err)
+		}
+		name = n
+		return nil
+	})
+	return name, err
+}
+
 // Subject loads what authorization needs about the signed-in user: roles,
 // user_scopes, the linked employee and its reporting line
 // (ManagerResolver).
