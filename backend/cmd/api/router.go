@@ -10,6 +10,7 @@ import (
 
 	"github.com/mohammadalviyan/hris/backend/internal/auth"
 	"github.com/mohammadalviyan/hris/backend/internal/httpapi"
+	"github.com/mohammadalviyan/hris/backend/internal/org"
 	"github.com/mohammadalviyan/hris/backend/internal/rbac"
 	"github.com/mohammadalviyan/hris/backend/internal/tenant"
 )
@@ -88,7 +89,12 @@ func newRouter(log *slog.Logger, tenants tenant.Lookup, baseDomain string, authH
 type server struct {
 	httpapi.Server
 	*auth.Handler
+	orgHandler
 }
+
+// orgHandler gives org.Handler its own embedded field name next to
+// auth.Handler.
+type orgHandler = org.Handler
 
 // errTenantLookup is the cause logged when the tenant lookup fails; the
 // tenant middleware logs the underlying database error itself.
