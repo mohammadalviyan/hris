@@ -89,6 +89,38 @@ var operations = map[string]Rule{
 	"EnableTwoFactor":         PendingSession,
 	"RegenerateRecoveryCodes": SignedIn,
 	"GetMe":                   SignedIn,
+
+	// organization (HRIS-007). Entities and branches are narrowed to the
+	// caller's scope in internal/org; departments, positions and grades are
+	// tenant-wide reference lists (decision #18).
+	"GetTenant":    Require(SettingsCompany, OrganizationView),
+	"UpdateTenant": Require(SettingsCompany),
+	"ListEntities": Require(OrganizationView),
+	"GetEntity":    Require(OrganizationView),
+	// Creating an entity stays with Super Admin until the user decides
+	// whether a scoped HR Admin may (docs/08-open-questions.md).
+	"CreateEntity":       Require(SettingsCompany),
+	"UpdateEntity":       Require(OrganizationManage),
+	"RevealEntity":       Require(OrganizationManage),
+	"ListBranches":       Require(OrganizationView),
+	"GetBranch":          Require(OrganizationView),
+	"CreateBranch":       Require(OrganizationManage),
+	"UpdateBranch":       Require(OrganizationManage),
+	"DeleteBranch":       Require(OrganizationManage),
+	"ListDepartments":    Require(OrganizationView),
+	"CreateDepartment":   Require(OrganizationManage),
+	"UpdateDepartment":   Require(OrganizationManage),
+	"DeleteDepartment":   Require(OrganizationManage),
+	"ListPositions":      Require(OrganizationView),
+	"CreatePosition":     Require(OrganizationManage),
+	"UpdatePosition":     Require(OrganizationManage),
+	"DeletePosition":     Require(OrganizationManage),
+	"ListGrades":         Require(OrganizationView),
+	"CreateGrade":        Require(OrganizationManage),
+	"UpdateGrade":        Require(OrganizationManage),
+	"DeleteGrade":        Require(OrganizationManage),
+	"ListMinWageRegions": Require(OrganizationView),
+	"GetOrgChart":        Require(OrganizationChart),
 }
 
 // denyAll is the rule of an operation missing from operations: a complete
