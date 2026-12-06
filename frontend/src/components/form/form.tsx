@@ -1,7 +1,8 @@
 /**
  * Form helpers (docs/07-ui-screens.md#komponen-bersama, Form): label di atas, contoh format di
  * bawah field, error di bawah field + ringkasan di atas saat simpan, tombol simpan tidak pernah
- * dinonaktifkan. Dipakai bersama `useAppForm` (React Hook Form + Zod).
+ * dinonaktifkan. Dipakai bersama `useAppForm` (React Hook Form + Zod). Form dari `useForm`
+ * langsung wajib memakai `shouldFocusError: false` agar fokus tidak direbut dari ringkasan.
  *
  * ```tsx
  * const form = useAppForm(schema, { email: '' })
@@ -18,6 +19,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -68,6 +70,13 @@ export function Form<TValues extends FieldValues, TOutput extends FieldValues>({
   const meta = useMemo(() => ({ idPrefix, labels: new Map<string, string>() }), [idPrefix])
   const summaryRef = useRef<HTMLDivElement>(null)
   const [showSummary, setShowSummary] = useState(false)
+  // Setiap simpan gagal menaikkan angka ini; fokus dipindah setelah React memasang ringkasan.
+  // Jangan pakai requestAnimationFrame: frame bisa datang sebelum commit sehingga ref masih null
+  // dan fokus hilang diam-diam.
+  const [summaryFocusRequest, setSummaryFocusRequest] = useState(0)
+  useLayoutEffect(() => {
+    if (summaryFocusRequest > 0) summaryRef.current?.focus()
+  }, [summaryFocusRequest])
 
   return (
     <FormProvider {...form}>
@@ -84,7 +93,7 @@ export function Form<TValues extends FieldValues, TOutput extends FieldValues>({
             }
             const focusSummary = () => {
               setShowSummary(true)
-              requestAnimationFrame(() => summaryRef.current?.focus())
+              setSummaryFocusRequest((count) => count + 1)
             }
             const submit = form.handleSubmit(
               async (values) => {
