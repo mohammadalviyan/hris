@@ -26,6 +26,10 @@
   --hr-status-merah-bg: #fde4e2;
   --hr-status-merah-fg: #a3231b;
   --hr-status-merah-solid: #b42318;
+  --hr-status-kuning-bg: #fef3c7;
+  --hr-status-kuning-fg: #8a4b08;
+  --hr-status-kuning-line: #f5c76b;
+  --hr-shadow-card: 0 1px 2px rgba(26, 29, 31, 0.06);
 
   /* Variabel shadcn/ui, diarahkan ke token HRIS. */
   --radius: 0.5rem;
@@ -54,6 +58,12 @@
 
   --text-title-1: 22px;
   --text-title-1--line-height: 1.3;
+  --text-title-2: 16px;
+  --text-title-2--line-height: 1.5;
+  --text-caption: 12px;
+  --text-caption--line-height: 1.4;
+
+  --shadow-card: var(--hr-shadow-card);
 
   --color-brand-50: var(--hr-brand-50);
   --color-brand-600: var(--hr-brand-600);
@@ -69,6 +79,9 @@
   --color-status-hijau-fg: var(--hr-status-hijau-fg);
   --color-status-merah-bg: var(--hr-status-merah-bg);
   --color-status-merah-fg: var(--hr-status-merah-fg);
+  --color-status-kuning-bg: var(--hr-status-kuning-bg);
+  --color-status-kuning-fg: var(--hr-status-kuning-fg);
+  --color-status-kuning-line: var(--hr-status-kuning-line);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: var(--radius);
