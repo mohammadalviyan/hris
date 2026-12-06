@@ -78,7 +78,8 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - AC:
   - [ ] CRUD entitas (NPWP, BPJS, risiko JKK), cabang (zona waktu, koordinat, radius, wilayah upah minimum), departemen bertingkat, jabatan, grade.
   - [ ] Menghapus cabang/departemen yang masih punya karyawan aktif ditolak dengan pesan jelas.
-  - [ ] Bagan organisasi dari relasi atasan.
+  - [ ] Bagan organisasi dari relasi atasan, dibatasi `Filter(organization.chart)`: Super Admin semua, admin scope + tim sendiri, Atasan tim langsung, Karyawan atasan + rekan seatasan + bawahan langsung (keputusan #18).
+  - [ ] Entitas dan cabang hanya untuk pemegang `organization.view`, dibatasi scope; departemen, jabatan, grade daftar referensi tenant.
 
 ### HRIS-008 API data karyawan
 - Bergantung pada: HRIS-007
@@ -87,7 +88,8 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - AC:
   - [ ] Validasi NIK/NPWP 16 digit, email unik, nomor karyawan unik per tenant.
   - [ ] Perubahan jabatan/gaji membuat baris effective-dated baru; riwayat bisa dibaca.
-  - [ ] Field sensitif ter-mask di response; reveal tercatat di audit.
+  - [ ] Field sensitif ter-mask di response; reveal NIK/NPWP/rekening dan dokumen pribadi hanya Super Admin dan HR Admin (Payroll Admin dan Atasan 403, test); reveal tercatat di audit.
+  - [ ] Implementasi `auth.ManagerResolver.Reporting` (`IsManager`, `ReportsTo`) dari `employee_jobs` aktif, dipasang di cmd/api.
   - [ ] Gaji hanya dibaca dan ditulis Super Admin dan Payroll Admin (HR Admin 403, test); `POST /employees` tidak menerima gaji; `GET /employees?salary_status=missing` untuk peran payroll.
   - [ ] Peringatan: kontrak PKWT berakhir ≤ 30 hari, total PKWT > 5 tahun, gaji di bawah upah minimum cabang (di `POST /employees/{id}/salary`, simpan dengan alasan).
 
@@ -103,7 +105,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - Bergantung pada: HRIS-008
 - Area: frontend/src/features/employee
 - AC:
-  - [ ] Header + tab sesuai spesifikasi UI; tab Gaji hanya untuk Super Admin dan Payroll Admin, keduanya bisa menambah gaji baru (effective-dated) dengan peringatan UMK.
+  - [ ] Header + tab sesuai spesifikasi UI; tab Gaji hanya untuk Super Admin dan Payroll Admin, keduanya bisa menambah gaji baru (effective-dated) dengan peringatan UMK; tab Dokumen dan tombol Tampilkan NIK/NPWP/rekening hanya untuk Super Admin dan HR Admin.
   - [ ] Peringatan di header (kontrak, wajah belum terdaftar, data wajib belum lengkap, gaji belum diatur untuk peran payroll).
   - [ ] Tab riwayat menampilkan perubahan dari audit log.
 
@@ -176,6 +178,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
   - [ ] Job harian (River) setelah akhir hari kerja per zona waktu cabang membuat baris `absent` dan menandai `missing_clock_out`; idempoten (invariant: dijalankan dua kali tidak membuat baris ganda); status dihitung ulang saat pengajuan cuti/sakit/dinas luar disetujui atau dibatalkan dan saat koreksi disetujui.
   - [ ] Klik sel membuka panel detail (jam, foto verifikasi, peta, catatan).
   - [ ] Karyawan melihat riwayat bulanan dan mengajukan koreksi (approval atasan).
+  - [ ] Payroll Admin (`leave.approved.view`) melihat T03 hanya baca dalam scope, dengan cuti disetujui (termasuk tidak dibayar) dan lembur disetujui untuk rentang cut-off; pengajuan menunggu/ditolak tidak tampil (keputusan #20).
 
 ## M3 — Cuti & lembur
 
@@ -242,6 +245,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - AC:
   - [ ] CRUD komponen dengan sifat: earning/deduction, tetap/tidak tetap, kena pajak, dasar THR/lembur/BPJS.
   - [ ] Komponen yang sudah dipakai di run terkunci tidak bisa dihapus (hanya dinonaktifkan).
+  - [ ] Tulis komponen hanya bila entitasnya tercakup (`Filter.CoversEntity`, keputusan #21).
 
 ### HRIS-026 Siklus payroll run
 - Bergantung pada: HRIS-024, HRIS-025, HRIS-018, HRIS-021
@@ -254,6 +258,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
   - [ ] Transisi status hanya sesuai alur; hitung ulang hanya di draft/review.
   - [ ] Lock butuh konfirmasi periode; setelah locked tidak ada perubahan (invariant: tidak ada tulis ke item run locked, termasuk dari job hitung yang terlambat).
   - [ ] Run `supplementary` untuk koreksi; run `thr`.
+  - [ ] Scope (keputusan #21): aksi run dan total run hanya bila `Filter.CoversEntity(run.entity_id)`; daftar run memakai `Filter.EntitySQL` atau item karyawan dalam scope; scope cabang/departemen melihat item karyawannya saja, aksi 403 (test per peran).
 
 ### HRIS-027 Layar payroll (P01, P02, P03)
 - Bergantung pada: HRIS-026

@@ -75,16 +75,16 @@ Problem boleh membawa anggota tambahan (RFC 9457 bagian 3.2) lewat `httpapi.Erro
 - `GET/POST /branches` · `GET/PATCH/DELETE /branches/{id}`
 - `GET/POST /departments` · `PATCH/DELETE /departments/{id}`
 - `GET/POST /positions` · `GET/POST /grades`
-- `GET /org-chart`
+- `GET /org-chart` (orang sesuai jangkauan `organization.chart`: Super Admin semua, admin scope + tim sendiri, Atasan tim langsung, Karyawan atasan + rekan seatasan + bawahan langsung; keputusan #18). Entitas dan cabang hanya untuk pemegang `organization.view`, dibatasi scope
 
 ### Karyawan
 - `GET /employees` (filter: q, entity, branch, department, contract_type, status; `salary_status=missing` hanya untuk Super Admin dan Payroll Admin) · `POST /employees` (tanpa gaji; gaji lewat `/employees/{id}/salary`)
 - `GET/PATCH /employees/{id}`
 - `GET/POST /employees/{id}/jobs` · `GET/POST /employees/{id}/contracts`
 - `GET/PUT /employees/{id}/family` · `GET/PUT /employees/{id}/tax-profile` · `GET/PUT /employees/{id}/bpjs`
-- `GET/POST /employees/{id}/bank-accounts` · `GET/POST /employees/{id}/documents` (upload via presigned URL)
+- `GET/POST /employees/{id}/bank-accounts` · `GET/POST /employees/{id}/documents` (upload via presigned URL; hanya Super Admin dan HR Admin)
 - `GET/POST /employees/{id}/salary` (hanya Super Admin dan Payroll Admin, baca dan tulis; HR Admin 403). Response menyertakan peringatan bila gaji pokok di bawah upah minimum cabang; simpan tetap boleh dengan `below_min_wage_reason`
-- `POST /employees/{id}/reveal` (body: field) — tercatat audit
+- `POST /employees/{id}/reveal` (body: field `nik`/`npwp`/`bank_account`) — hanya Super Admin dan HR Admin (`employees.identity.reveal`, keputusan #19), tercatat audit; peran lain 403
 - `POST /employees/imports` (CSV) · `GET /employees/imports/{id}` (hasil validasi per baris) · `POST /employees/imports/{id}/commit`
 - `GET /me/profile` · `POST /me/profile/change-requests`
 
@@ -93,7 +93,7 @@ Problem boleh membawa anggota tambahan (RFC 9457 bagian 3.2) lewat `httpapi.Erro
 - `POST /me/consents` · `POST /me/face-enrollments` (multipart 3 foto) · `GET /me/face-enrollments/status`
 - `POST /me/attendance/clock-in` · `POST /me/attendance/clock-out` (body: foto, lat, lng, accuracy, reason opsional) → hasil verifikasi wajah, jarak ke cabang, status
 - `GET /me/attendance?month=2026-12` · `POST /me/attendance/corrections`
-- `GET /attendance/summary` (rekap per karyawan per hari; `status` per sel: `present`/`late`/`leave`/`sick`/`business_trip`/`absent`/`holiday`/`day_off`, plus flag `outside_geofence_approved`, `missing_clock_out`, `is_manual`; filter `anomaly=late|missing_clock_out|outside_geofence|absent`) · `GET /attendance/records/{id}`
+- `GET /attendance/summary` (rekap per karyawan per hari; `status` per sel: `present`/`late`/`leave`/`sick`/`business_trip`/`absent`/`holiday`/`day_off`, plus flag `outside_geofence_approved`, `missing_clock_out`, `is_manual`; filter `anomaly=late|missing_clock_out|outside_geofence|absent`) · `GET /attendance/records/{id}`. Pemegang `leave.approved.view` saja (Payroll Admin) membaca rekap yang sama plus cuti disetujui (termasuk tidak dibayar) dan lembur disetujui per karyawan dalam scope untuk rentang cut-off; pengajuan yang belum atau tidak disetujui tidak dikirim (keputusan #20). Bentuk respons ditetapkan HRIS-018
 
 ### Cuti, lembur, approval
 - `GET/POST /leave-types` (`category`: `leave`/`sick`/`business_trip`) · `GET /me/leave-balances` · `GET /employees/{id}/leave-balances` · `POST /leave-balances/adjustments`
@@ -104,6 +104,7 @@ Problem boleh membawa anggota tambahan (RFC 9457 bagian 3.2) lewat `httpapi.Erro
 - `GET /team-calendar?from=&to=`
 
 ### Payroll
+- Scope (keputusan #21): operasi tulis run dan komponen gaji, serta total per run, hanya bila entitasnya tercakup (`Filter.CoversEntity`: Super Admin atau scope entitas). Scope cabang/departemen saja: `GET /payroll-runs` memuat run yang punya item karyawan dalam scope, tanpa total; item hanya karyawan dalam scope; aksi run 403
 - `GET/POST /salary-components` · `PATCH /salary-components/{id}`
 - `GET /payroll-runs` (termasuk total per run dari kolom plaintext) · `POST /payroll-runs` (entity, period, kind, cutoff; `thr_holiday` wajib untuk `thr`, `corrects_run_id` wajib untuk `supplementary`; duplikat `regular` atau `thr` → 409)
 - `GET /payroll-runs/{id}` (ringkasan, peringatan) · `GET /payroll-runs/{id}/items` · `GET /payroll-runs/{id}/items/{itemId}` (calc_trace)

@@ -33,11 +33,11 @@ Ada 5 peran. Setiap orang selalu juga **Karyawan** (punya menu "Saya"); peran la
 | Menu | Super Admin | HR Admin | Payroll Admin | Atasan | Karyawan |
 | --- | --- | --- | --- | --- | --- |
 | Beranda | Dashboard HR | Dashboard HR | Dashboard HR | Beranda karyawan + ringkasan tim | Beranda karyawan |
-| Karyawan | Penuh | Penuh | Lihat (tanpa dokumen pribadi) | Lihat tim langsung | — |
-| Organisasi | Penuh | Penuh | Lihat | Lihat | Lihat bagan |
+| Karyawan | Penuh | Penuh | Lihat + gaji (tanpa dokumen pribadi, NIK/NPWP/rekening ter-mask) | Lihat tim langsung (tanpa dokumen, data sensitif ter-mask, tanpa gaji) | — |
+| Organisasi | Penuh | Penuh | Lihat | Lihat bagan tim | Lihat bagan tim |
 | Absensi | Penuh | Penuh | Lihat rekap | Rekap tim | Clock-in + riwayat sendiri |
-| Cuti & lembur | Penuh | Penuh | Lihat | Setujui tim | Ajukan + riwayat sendiri |
-| Payroll | Penuh | — | Penuh | — | Slip sendiri |
+| Cuti & lembur | Penuh | Penuh | Lihat cuti & lembur disetujui (di Rekap kehadiran) | Setujui tim | Ajukan + riwayat sendiri |
+| Payroll | Penuh | — | Penuh (aksi run butuh scope entitas) | — | Slip sendiri |
 | Laporan | Semua | HR (tanpa gaji) | Payroll & pajak | Tim | — |
 | Pengaturan | Penuh, termasuk pengguna & peran | Kebijakan kehadiran & cuti | Komponen gaji | — | — |
 | Log audit | Lihat | — | — | — | — |
@@ -45,8 +45,9 @@ Ada 5 peran. Setiap orang selalu juga **Karyawan** (punya menu "Saya"); peran la
 Aturan tampilan data sensitif:
 
 - Nominal gaji hanya tampil untuk Super Admin dan Payroll Admin; peran lain melihat •••••• tanpa tombol untuk membuka. Hanya dua peran itu yang mengisi gaji.
-- NIK, NPWP, dan nomor rekening tampil ter-masking (3174••••••••0012) dengan tombol "Tampilkan" yang tercatat di log audit.
-- Semua data dibatasi lingkup entitas/cabang yang ditetapkan pada pengguna.
+- NIK, NPWP, dan nomor rekening tampil ter-masking (3174••••••••0012). Tombol "Tampilkan" (tercatat di log audit) dan tab Dokumen hanya untuk Super Admin dan HR Admin; Payroll Admin dan Atasan melihat nilai ter-mask tanpa tombol.
+- Semua data area kerja dibatasi lingkup entitas/cabang/departemen pengguna; Atasan melihat tim langsung. Bagan organisasi menampilkan tim sendiri bagi Karyawan (atasan, rekan seatasan, bawahan langsung).
+- Payroll run dikerjakan per entitas: tombol aksi run dan total run hanya tampil bila entitas run ada di lingkup entitas pengguna (atau Super Admin).
 
 ## Arsitektur informasi
 
@@ -70,10 +71,10 @@ MVP terdiri dari 30 layar. Kerjakan **P0 (14 layar)** dulu: itu sudah mencakup a
 | K02 | Detail karyawan | HR, Atasan | Semua data satu karyawan dalam tab | P0 |
 | K03 | Tambah / ubah karyawan | HR | Form bertahap data pribadi, pekerjaan, kontrak, gaji | P0 |
 | K04 | Impor karyawan | HR | Unggah CSV, petakan kolom, perbaiki error baris | P1 |
-| O01 | Struktur organisasi | HR | Kelola entitas, cabang, departemen, jabatan & grade; bagan organisasi | P1 |
+| O01 | Struktur organisasi | HR (kelola), semua (bagan sesuai jangkauan) | Kelola entitas, cabang, departemen, jabatan & grade; bagan organisasi | P1 |
 | T01 | Clock-in / clock-out | Karyawan | Verifikasi wajah + lokasi lalu catat kehadiran | P0 |
 | T02 | Kehadiran saya | Karyawan | Riwayat per bulan, ajukan koreksi absen | P1 |
-| T03 | Rekap kehadiran | HR, Atasan | Tabel kehadiran per orang per hari, anomali | P0 |
+| T03 | Rekap kehadiran | HR, Atasan, Payroll (baca) | Tabel kehadiran per orang per hari, anomali; cuti & lembur disetujui sebagai input payroll | P0 |
 | T04 | Daftarkan wajah | Karyawan | Consent data biometrik + rekam wajah pertama | P0 |
 | C01 | Cuti & lembur saya | Karyawan | Saldo cuti, daftar pengajuan dan statusnya | P1 |
 | C02 | Ajukan cuti | Karyawan | Panel samping: jenis, tanggal, alasan, lampiran | P0 |
@@ -139,7 +140,7 @@ Setiap layar P0 dirinci di bawah. Layar P1 cukup mengikuti pola yang sama (tabel
 ### K02 Detail karyawan
 
 - **Header:** foto, nama, jabatan, departemen, cabang, status, tombol Ubah dan menu Lainnya (Nonaktifkan, Cetak).
-- **Tab:** Ringkasan · Data pribadi (NIK, TTL, agama, status nikah, alamat) · Pekerjaan (jabatan, grade, atasan, tanggal masuk, riwayat mutasi) · Kontrak (jenis, mulai–berakhir, sisa hari, riwayat) · Keluarga & pajak (tanggungan, status PTKP, NPWP) · BPJS & rekening · Gaji (gaji pokok, tunjangan tetap, riwayat; hanya Super Admin dan Payroll Admin, keduanya bisa menambah gaji baru dengan tanggal berlaku; peringatan kuning bila di bawah UMK cabang, tetap bisa disimpan dengan alasan) · Dokumen · Riwayat perubahan.
+- **Tab:** Ringkasan · Data pribadi (NIK, TTL, agama, status nikah, alamat) · Pekerjaan (jabatan, grade, atasan, tanggal masuk, riwayat mutasi) · Kontrak (jenis, mulai–berakhir, sisa hari, riwayat) · Keluarga & pajak (tanggungan, status PTKP, NPWP) · BPJS & rekening · Gaji (gaji pokok, tunjangan tetap, riwayat; hanya Super Admin dan Payroll Admin, keduanya bisa menambah gaji baru dengan tanggal berlaku; peringatan kuning bila di bawah UMK cabang, tetap bisa disimpan dengan alasan) · Dokumen (hanya Super Admin dan HR Admin) · Riwayat perubahan.
 - **Peringatan di header:** kontrak habis dalam 30 hari · wajah belum didaftarkan · data wajib belum lengkap · gaji belum diatur (hanya Super Admin dan Payroll Admin, dengan tombol Atur gaji ke tab Gaji).
 
 ### K03 Tambah / ubah karyawan
@@ -161,6 +162,7 @@ Setiap layar P0 dirinci di bawah. Layar P1 cukup mengikuti pola yang sama (tabel
 - **Toolbar:** rentang tanggal (default minggu ini), entitas/cabang/departemen, filter anomali (terlambat, tidak clock-out, di luar lokasi, alpa) · Ekspor.
 - **Tabel:** baris per karyawan, kolom per hari berisi kode berwarna + teks (H hadir, T terlambat, C cuti, S sakit, D dinas luar, A alpa, L libur atau hari istirahat), kolom total per kode di kanan. Flag tampil sebagai penanda kecil di sel dengan teks di tooltip dan panel: di luar lokasi, tidak clock-out, absen manual. Legenda kode dan penanda di bawah toolbar.
 - **Klik sel:** panel samping detail hari itu: jam masuk/keluar, foto verifikasi, lokasi pada peta, catatan koreksi.
+- **Payroll Admin (hanya baca):** tabel yang sama untuk karyawan dalam lingkupnya, ditambah kolom total lembur disetujui (jam) dan cuti tidak dibayar (hari) untuk rentang cut-off; hanya pengajuan yang sudah disetujui yang dihitung. Tanpa aksi koreksi; ekspor tetap ada.
 
 ### T04 Daftarkan wajah
 
@@ -184,11 +186,12 @@ Setiap layar P0 dirinci di bawah. Layar P1 cukup mengikuti pola yang sama (tabel
 ### P01 Daftar payroll
 
 - **Tabel periode:** Periode (Des 2026), Entitas, Jenis (Reguler / Susulan #n / THR + hari raya), Jumlah karyawan, Total bruto, Total neto, Status (Draf / Ditinjau / Disetujui / Dikunci / Slip terbit), Terakhir diubah.
+- **Lingkup:** daftar entitas di form Buat payroll run hanya entitas dalam lingkup entitas pengguna. Payroll Admin yang lingkupnya hanya cabang/departemen melihat run yang memuat karyawannya dengan total "—" dan tanpa tombol Buat; info: "Run dikelola per entitas. Minta lingkup entitas ke Super Admin untuk menjalankan payroll."
 - **Aksi:** Buat payroll run (pilih entitas, periode, jenis, tanggal cut-off absensi & lembur; THR wajib memilih hari raya; Susulan wajib memilih run terkunci yang dikoreksi). Reguler kedua atau THR kedua untuk hari raya yang sama di periode itu ditolak dengan pesan yang menunjuk run yang sudah ada.
 
 ### P02 Detail payroll run
 
-- **Header:** periode, entitas, status sebagai stepper (Draf → Ditinjau → Disetujui → Dikunci → Slip terbit), tombol aksi sesuai status.
+- **Header:** periode, entitas, status sebagai stepper (Draf → Ditinjau → Disetujui → Dikunci → Slip terbit), tombol aksi sesuai status (hanya bila entitas run dalam lingkup entitas pengguna; selain itu ringkasan total disembunyikan dan tabel hanya memuat karyawan dalam lingkup).
 - **Ringkasan:** total bruto, total potongan, BPJS perusahaan, PPh 21, total neto, selisih vs bulan lalu (%).
 - **Peringatan:** karyawan tanpa rekening/NPWP, karyawan aktif tanpa gaji (tidak dihitung), gaji naik/turun > 20% vs bulan lalu, karyawan baru/keluar (prorata) — masing-masing bisa diklik ke barisnya.
 - **Tabel:** baris per karyawan, kolom gaji pokok, tunjangan, lembur, potongan, BPJS karyawan, PPh 21, neto; klik baris → P03.
