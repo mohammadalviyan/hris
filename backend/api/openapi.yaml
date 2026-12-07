@@ -2399,6 +2399,259 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+  /api/v1/employees/imports/template:
+    get:
+      operationId: getEmployeeImportTemplate
+      tags: [employees]
+      summary: Kolom template impor karyawan CSV (K04)
+      description: |
+        Daftar kolom yang dikenali impor karyawan, berurutan seperti template.
+        Klien membuat file template dari daftar ini: baris pertama berisi
+        `header` setiap kolom, dipisah `;` (pemisah daftar Excel berbahasa
+        Indonesia), disimpan UTF-8 dengan BOM. Saat unggah, server memetakan
+        kolom otomatis bila judul kolom sama dengan `header` atau `field`
+        (tanpa beda huruf besar dan spasi).
+
+        Hanya pemegang `employees.manage` (Super Admin, HR Admin). Kolom
+        gaji (`base_salary`, `below_min_wage_reason`) hanya ada bila
+        pemanggil juga memegang `employees.salary.manage` (Super Admin).
+      responses:
+        '200':
+          description: Kolom template.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeImportTemplate'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/imports:
+    post:
+      operationId: createEmployeeImport
+      tags: [employees]
+      summary: Unggah CSV impor karyawan (K04)
+      description: |
+        Hanya pemegang `employees.manage` (Super Admin, HR Admin). Body
+        `multipart/form-data` dengan satu part `file` (CSV). Server membaca
+        file, menyimpan baris-barisnya terenkripsi selama 24 jam (file asli
+        tidak disimpan), menebak pemetaan kolom dari judul kolom, lalu
+        memvalidasi semua baris bila semua kolom wajib terpetakan.
+
+        Format yang diterima: UTF-8 dengan atau tanpa BOM; pemisah `,` atau
+        `;` (dideteksi dari baris judul); baris pertama judul kolom; baris
+        kosong dilewati. Paling besar 2 MiB, 2.000 baris data, 60 kolom.
+
+        Error di field `file` (422): `too_large` (lebih dari 2 MiB atau 2.000
+        baris), `required` (file kosong atau tanpa baris data),
+        `invalid_format` (bukan teks UTF-8, judul kolom kosong atau ganda,
+        tanda kutip tidak tertutup, jumlah kolom tidak sama dengan judul).
+        Body lebih dari 2 MiB + 64 KiB → 413. Paling banyak 5 impor aktif
+        (belum selesai dan belum kedaluwarsa) per pengguna; lebih → 409.
+
+        Impor bersifat pribadi: hanya pengunggahnya yang bisa membuka,
+        mengubah pemetaan, menghapus, atau meng-commit, juga bukan Super
+        Admin lain.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmployeeImportUpload'
+      responses:
+        '201':
+          description: File terbaca; status `needs_mapping` atau `validated`.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeImport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/imports/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      operationId: getEmployeeImport
+      tags: [employees]
+      summary: Hasil validasi atau commit impor karyawan
+      description: |
+        Impor beserta semua barisnya (paling banyak 2.000, tanpa paginasi):
+        status per baris, error per sel, dan nilai sel untuk ditampilkan.
+        NIK, NPWP, dan nomor rekening selalu ter-mask; gaji pokok tidak
+        pernah dikirim balik (`null`). Klien membuat laporan hasil yang bisa
+        diunduh dari respons ini.
+
+        Saat status `committing`, klien memanggil ulang endpoint ini (mis.
+        tiap 2 detik) sampai `committed`. Impor milik pengguna lain atau yang
+        sudah kedaluwarsa → 404. Respons `Cache-Control: no-store`.
+      responses:
+        '200':
+          description: Impor.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeImport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteEmployeeImport
+      tags: [employees]
+      summary: Batalkan dan hapus impor
+      description: |
+        Menghapus impor dan baris-barisnya. Karyawan yang sudah dibuat oleh
+        commit tidak ikut terhapus. Saat status `committing` → 409. Impor
+        milik pengguna lain atau yang sudah kedaluwarsa → 404.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '204':
+          description: Impor dihapus.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/imports/{id}/mapping:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    put:
+      operationId: setEmployeeImportMapping
+      tags: [employees]
+      summary: Ubah pemetaan kolom dan validasi ulang
+      description: |
+        Mengganti seluruh pemetaan kolom (kolom yang tidak dikirim atau
+        `field` `null` diabaikan), lalu memvalidasi ulang semua baris bila
+        semua kolom wajib terpetakan. Hanya untuk status `needs_mapping` atau
+        `validated`; status lain → 409.
+
+        Error 422: `columns.N.index` di luar jumlah kolom atau dikirim dua
+        kali (`invalid`); `columns.N.field` dipakai dua kali (`duplicate`);
+        `base_salary` atau `below_min_wage_reason` dari pemanggil tanpa
+        `employees.salary.manage` (HR Admin) → `unknown_field`.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeImportMapping'
+      responses:
+        '200':
+          description: Impor setelah pemetaan baru.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeImport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employees/imports/{id}/commit:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    post:
+      operationId: commitEmployeeImport
+      tags: [employees]
+      summary: Simpan baris valid sebagai karyawan
+      description: |
+        Membuat karyawan dari setiap baris `valid` lewat jalur yang sama
+        dengan `POST /employees` (plus profil pajak, rekening, dan gaji bila
+        kolomnya terisi). Setiap baris divalidasi ulang dan disimpan dalam
+        transaksinya sendiri: baris yang gagal (mis. NIK sudah dipakai sejak
+        validasi) menjadi `failed` dengan error per sel tanpa membatalkan
+        baris lain. Baris `invalid` tidak disimpan.
+
+        Commit berjalan di latar belakang: respons 202 dengan status
+        `committing`, lalu klien memanggil `GET /employees/imports/{id}`
+        sampai `committed`. Memanggil lagi saat `committing` → 202 tanpa
+        memulai ulang; saat `committed` → 200 dengan hasil yang sama
+        (idempoten). Status `needs_mapping`, atau tidak ada baris `valid` →
+        409.
+
+        Tercatat di log audit: `employee.create` per karyawan dan satu
+        `employee_import.commit` (jumlah baris, tanpa isi file).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '200':
+          description: Impor sudah selesai di-commit sebelumnya; hasilnya sama.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeImport'
+        '202':
+          description: Commit berjalan (status `committing`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeImport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
 components:
   securitySchemes:
     sessionCookie:
@@ -4568,6 +4821,260 @@ components:
           $ref: '#/components/schemas/EmployeeDraftTitle'
         payload:
           $ref: '#/components/schemas/EmployeeDraftPayload'
+    EmployeeImportField:
+      description: |
+        Field tujuan satu kolom CSV. Wajib (kolom harus dipetakan dan sel
+        terisi): `full_name`, `nik`, `email`, `join_date`, `entity`, `branch`,
+        `work_pattern`, `contract_type`. Lainnya opsional dengan aturan:
+        `contract_start_date` kosong = `join_date`; `contract_end_date` wajib
+        untuk `pkwt` dan `probation`, tidak boleh untuk `pkwtt`;
+        `ptkp_status` wajib bila `npwp` terisi (profil pajak berlaku sejak
+        `join_date`); `bank_code`, `bank_account_number`, `bank_account_name`
+        diisi ketiganya atau tidak sama sekali; `base_salary` (gaji pokok,
+        berlaku sejak `join_date`) dan `below_min_wage_reason` hanya untuk
+        pemegang `employees.salary.manage`.
+
+        Referensi dicari dari nama (tanpa beda huruf besar dan spasi di
+        tepi): `entity` = nama legal entitas, `branch` = nama cabang di
+        entitas itu, `department`, `position`, `grade` = nama.
+        `manager_employee_number` = nomor karyawan atasan yang sudah ada atau
+        baris lain di file yang sama.
+      type: string
+      enum:
+        - employee_number
+        - full_name
+        - nik
+        - birth_place
+        - birth_date
+        - gender
+        - religion
+        - marital_status
+        - email
+        - phone
+        - address
+        - join_date
+        - entity
+        - branch
+        - department
+        - position
+        - grade
+        - manager_employee_number
+        - work_pattern
+        - contract_type
+        - contract_start_date
+        - contract_end_date
+        - npwp
+        - ptkp_status
+        - bank_code
+        - bank_account_number
+        - bank_account_name
+        - base_salary
+        - below_min_wage_reason
+    EmployeeImportTemplateColumn:
+      type: object
+      required: [field, header, required, format, example]
+      properties:
+        field:
+          $ref: '#/components/schemas/EmployeeImportField'
+        header:
+          description: Judul kolom di template (Bahasa Indonesia), mis. `Nama lengkap`.
+          type: string
+        required:
+          description: Kolom wajib dipetakan dan setiap selnya wajib terisi.
+          type: boolean
+        format:
+          description: Nilai yang diterima, untuk panduan di layar (Bahasa Indonesia).
+          type: string
+        example:
+          description: Contoh nilai (fiktif).
+          type: string
+    EmployeeImportTemplate:
+      type: object
+      required: [columns, max_rows, max_bytes]
+      properties:
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeImportTemplateColumn'
+        max_rows:
+          description: Jumlah baris data paling banyak per file.
+          type: integer
+          format: int32
+          examples: [2000]
+        max_bytes:
+          description: Ukuran file paling besar dalam byte.
+          type: integer
+          format: int32
+          examples: [2097152]
+    EmployeeImportUpload:
+      type: object
+      required: [file]
+      properties:
+        file:
+          description: File CSV (UTF-8, pemisah `,` atau `;`, paling besar 2 MiB).
+          type: string
+          format: binary
+    EmployeeImportStatus:
+      description: |
+        `needs_mapping`: ada kolom wajib yang belum dipetakan, baris belum
+        divalidasi. `validated`: semua baris sudah divalidasi dan siap
+        di-commit. `committing`: commit sedang berjalan. `committed`: selesai;
+        impor tidak bisa diubah lagi.
+      type: string
+      enum: [needs_mapping, validated, committing, committed]
+    EmployeeImportRowStatus:
+      description: |
+        `pending`: belum divalidasi (status impor `needs_mapping`). `valid`:
+        lolos validasi, akan disimpan saat commit. `invalid`: ada error, tidak
+        disimpan. `created`: karyawan dibuat oleh commit. `failed`: gagal saat
+        commit (validasi ulang atau penyimpanan), lihat `errors`.
+      type: string
+      enum: [pending, valid, invalid, created, failed]
+    EmployeeImportColumn:
+      type: object
+      required: [index, header, field]
+      properties:
+        index:
+          description: Posisi kolom di file, mulai 0.
+          type: integer
+          format: int32
+          minimum: 0
+        header:
+          description: Judul kolom di baris pertama file.
+          type: string
+        field:
+          description: Field tujuan; `null` = kolom diabaikan.
+          oneOf:
+            - $ref: '#/components/schemas/EmployeeImportField'
+            - type: 'null'
+    EmployeeImportMappingColumn:
+      type: object
+      additionalProperties: false
+      required: [index, field]
+      properties:
+        index:
+          type: integer
+          format: int32
+          minimum: 0
+        field:
+          oneOf:
+            - $ref: '#/components/schemas/EmployeeImportField'
+            - type: 'null'
+    EmployeeImportMapping:
+      type: object
+      additionalProperties: false
+      required: [columns]
+      properties:
+        columns:
+          description: Pemetaan lengkap; kolom yang tidak ada di daftar diabaikan.
+          type: array
+          maxItems: 60
+          items:
+            $ref: '#/components/schemas/EmployeeImportMappingColumn'
+    EmployeeImportRow:
+      type: object
+      required: [line, status, values, errors, employee_id]
+      properties:
+        line:
+          description: Nomor baris di file (baris judul = 1).
+          type: integer
+          format: int32
+          minimum: 2
+        status:
+          $ref: '#/components/schemas/EmployeeImportRowStatus'
+        values:
+          description: |
+            Isi sel per field yang dipetakan, apa adanya setelah spasi di tepi
+            dibuang; sel kosong = `null`. `nik`, `npwp`, `bank_account_number`
+            ter-mask (mis. `3174********0012`); `base_salary` selalu `null`.
+          type: object
+          additionalProperties:
+            type: [string, 'null']
+        errors:
+          description: |
+            Error per sel; `field` adalah `EmployeeImportField` sel itu.
+            Kode: `required`, `too_long`, `invalid_format`, `invalid_enum`,
+            `invalid`, `duplicate` (sudah dipakai karyawan lain di tenant),
+            `duplicate_in_file` (sama dengan baris lain di file),
+            `not_found` (referensi tidak ditemukan), `ambiguous` (nama cocok
+            dengan lebih dari satu data), `out_of_scope` (entitas, cabang,
+            atau departemen di luar scope pemanggil), `nik_mangled` (NIK rusak
+            oleh Excel: notasi ilmiah atau digit hilang), `manager_invalid`
+            (baris atasan di file ini tidak valid), `below_min_wage` (gaji
+            pokok di bawah upah minimum tanpa `below_min_wage_reason`),
+            `save_failed` (gagal disimpan saat commit, field `row`).
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+        employee_id:
+          description: Karyawan yang dibuat (status `created`); selain itu `null`.
+          type: [string, 'null']
+          format: uuid
+    EmployeeImportCounts:
+      type: object
+      required: [total, pending, valid, invalid, created, failed]
+      properties:
+        total:
+          type: integer
+          format: int32
+        pending:
+          type: integer
+          format: int32
+        valid:
+          type: integer
+          format: int32
+        invalid:
+          type: integer
+          format: int32
+        created:
+          type: integer
+          format: int32
+        failed:
+          type: integer
+          format: int32
+    EmployeeImport:
+      type: object
+      required: [id, file_name, status, delimiter, columns, missing_fields, counts, rows, created_at, expires_at, committed_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        file_name:
+          type: string
+        status:
+          $ref: '#/components/schemas/EmployeeImportStatus'
+        delimiter:
+          description: Pemisah kolom yang terdeteksi.
+          type: string
+          enum: [',', ';']
+        columns:
+          description: Semua kolom file berurutan, dengan pemetaan saat ini.
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeImportColumn'
+        missing_fields:
+          description: Field wajib yang belum dipetakan ke kolom mana pun.
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeImportField'
+        counts:
+          $ref: '#/components/schemas/EmployeeImportCounts'
+        rows:
+          description: Semua baris data berurutan sesuai file.
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeImportRow'
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          description: Impor dan isinya dihapus setelah waktu ini (24 jam sejak diunggah).
+          type: string
+          format: date-time
+        committed_at:
+          description: Waktu commit selesai; `null` sebelum itu.
+          type: [string, 'null']
+          format: date-time
   responses:
     Problem:
       description: Error dalam format problem+json.
@@ -4624,6 +5131,12 @@ components:
             $ref: '#/components/schemas/Problem'
     Conflict:
       description: Bertentangan dengan keadaan data saat ini.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PayloadTooLarge:
+      description: Body melebihi batas ukuran (`urn:hris:problem:payload-too-large`).
       content:
         application/problem+json:
           schema:
