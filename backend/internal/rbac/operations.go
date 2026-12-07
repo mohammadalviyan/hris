@@ -169,6 +169,16 @@ var operations = map[string]Rule{
 	"GetEmployeeDraft":    Require(EmployeesManage),
 	"UpdateEmployeeDraft": Require(EmployeesManage),
 	"DeleteEmployeeDraft": Require(EmployeesManage),
+	// K04 CSV import (HRIS-012): same audience as POST /employees. Each
+	// import is private to its uploader (others get 404, Super Admin too).
+	// Rows outside the caller's scope are invalid rows, not 403; salary
+	// columns need EmployeeSalaryManage (service).
+	"GetEmployeeImportTemplate": Require(EmployeesManage),
+	"CreateEmployeeImport":      Require(EmployeesManage),
+	"GetEmployeeImport":         Require(EmployeesManage),
+	"DeleteEmployeeImport":      Require(EmployeesManage),
+	"SetEmployeeImportMapping":  Require(EmployeesManage),
+	"CommitEmployeeImport":      Require(EmployeesManage),
 }
 
 // denyAll is the rule of an operation missing from operations: a complete
