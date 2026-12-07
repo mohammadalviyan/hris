@@ -11,11 +11,16 @@ import {
 } from '@tanstack/react-router'
 
 import { ApiError } from '@/api/client'
-import { requireMenu } from '@/features/access/forbidden'
+import { AccessDeniedError, requireMenu } from '@/features/access/forbidden'
 import { MENU_ROUTES, type MenuCode } from '@/features/access/menu'
 import { LOGIN_NOTICES, type LoginNotice, validateNextSearch } from '@/features/auth/redirect'
 import { meQueryOptions, tenantQueryOptions } from '@/features/auth/session'
 import { validateEmployeeDetailSearch } from '@/features/employee/detail/employee-tabs'
+import {
+  validateEmployeeCreateSearch,
+  validateEmployeeEditSearch,
+} from '@/features/employee/form/employee-form-search'
+import { canCreateEmployee } from '@/features/employee/form/employee-form-values'
 import { validateEmployeeListSearch } from '@/features/employee/list/employee-list-search'
 import { validateOrgSearch } from '@/features/org/org-tabs'
 
@@ -202,6 +207,38 @@ const employeeDetailRoute = createRoute({
   ),
 })
 
+/**
+ * K03 Tambah karyawan (`/karyawan/baru?draf=<id>`): hanya `employees.manage` (Super Admin, HR
+ * Admin); peran lain melihat "Tidak punya akses". Path statis `baru` menang atas `$employeeId`.
+ */
+const employeeCreateRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/karyawan/baru',
+  validateSearch: validateEmployeeCreateSearch,
+  beforeLoad: ({ context }) => {
+    requireMenu(context.user, 'employees')
+    if (!canCreateEmployee(context.user)) throw new AccessDeniedError('employees')
+  },
+  component: lazyRouteComponent(
+    () => import('@/features/employee/form/employee-form-page'),
+    'EmployeeCreatePage',
+  ),
+})
+
+/** K03 Ubah karyawan (`/karyawan/{id}/ubah?langkah=3`); tombol dan isi mengikuti `access.edit`. */
+const employeeEditRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/karyawan/$employeeId/ubah',
+  validateSearch: validateEmployeeEditSearch,
+  beforeLoad: ({ context }) => {
+    requireMenu(context.user, 'employees')
+  },
+  component: lazyRouteComponent(
+    () => import('@/features/employee/form/employee-form-page'),
+    'EmployeeEditPage',
+  ),
+})
+
 /** Ganti `placeholder(...)` dengan halaman modul saat modulnya dibangun. */
 export const menuRoutes = {
   clock_in: createMenuRoute('clock_in', placeholder('clock_in')),
@@ -268,6 +305,8 @@ const routeTree = rootRoute.addChildren([
     menuRoutes.hr_dashboard,
     menuRoutes.employees,
     employeeDetailRoute,
+    employeeCreateRoute,
+    employeeEditRoute,
     menuRoutes.organization,
     menuRoutes.attendance_recap,
     menuRoutes.approvals,

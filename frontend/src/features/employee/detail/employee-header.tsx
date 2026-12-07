@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { formatDate } from '@/lib/format'
 
+import { EditEmployeeButton } from '../form/employee-follow-up'
 import { employeeClient, type EmployeeDetail, type EmployeeWarning } from './employee-api'
 import {
   CONTRACT_TYPE_LABELS,
@@ -29,8 +30,8 @@ import { invalidateEmployee } from './employee-queries'
 import { FormPanel } from './form-panel'
 
 /**
- * Header K02: foto, nama, jabatan, departemen, cabang, status, dan menu Lainnya (Nonaktifkan,
- * Cetak). Tombol Ubah menyusul bersama form K03 (HRIS-011).
+ * Header K02: foto, nama, jabatan, departemen, cabang, status, tombol Ubah (form K03, HRIS-011),
+ * dan menu Lainnya (Nonaktifkan, Cetak).
  */
 export function EmployeeHeader({ employee }: { readonly employee: EmployeeDetail }) {
   const job = employee.current_job
@@ -66,7 +67,10 @@ export function EmployeeHeader({ employee }: { readonly employee: EmployeeDetail
           </div>
         </div>
       </div>
-      <MoreMenu employee={employee} />
+      <div className="flex flex-wrap items-center gap-2">
+        <EditEmployeeButton employee={employee} />
+        <MoreMenu employee={employee} />
+      </div>
     </div>
   )
 }
