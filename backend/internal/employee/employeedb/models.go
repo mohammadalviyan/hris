@@ -172,6 +172,19 @@ type EmployeeDocument struct {
 	CreatedBy   *uuid.UUID
 }
 
+type EmployeeDraft struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	OwnerUserID uuid.UUID
+	EmployeeID  *uuid.UUID
+	Step        int16
+	Title       string
+	Payload     []byte
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	ExpiresAt   time.Time
+}
+
 type EmployeeFamily struct {
 	ID              uuid.UUID
 	TenantID        uuid.UUID

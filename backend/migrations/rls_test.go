@@ -62,7 +62,7 @@ func randomDay() time.Time {
 // employeeChildren are the tables that point at employees.
 var employeeChildren = []string{
 	"employee_jobs", "employment_contracts", "employee_family", "employee_tax_profiles", "employee_bpjs",
-	"employee_bank_accounts", "employee_uploads", "employee_documents", "salary_assignments",
+	"employee_bank_accounts", "employee_uploads", "employee_documents", "salary_assignments", "employee_drafts",
 }
 
 // businessTables must list every table with a tenant_id column, in an order
@@ -183,6 +183,12 @@ var businessTables = []table{
 	{name: "salary_assignments", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
 		return insertReturningID(ctx, tx, `INSERT INTO salary_assignments (tenant_id, employee_id, effective_from, base_salary)
 			VALUES ($1, $2, $3, $4) RETURNING id`, tid, f["employees"], randomDay(), randomBytes())
+	}},
+	{name: "employee_drafts", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		// An edit draft needs one row per owner and employee; an add draft
+		// (employee_id NULL) may repeat.
+		return insertReturningID(ctx, tx, `INSERT INTO employee_drafts (id, tenant_id, owner_user_id, step, payload, expires_at)
+			VALUES (gen_random_uuid(), $1, $2, 1, $3, now() + interval '30 days') RETURNING id`, tid, f["users"], randomBytes())
 	}},
 	{name: "audit_logs", readOnly: true, appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
 		return insertReturningID(ctx, tx, `INSERT INTO audit_logs (tenant_id, action, entity_type, after)

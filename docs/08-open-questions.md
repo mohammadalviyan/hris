@@ -68,6 +68,12 @@
 | HRIS-010 riwayat karyawan | `GET /employees/{id}/history` membaca log audit lewat kolom baru `audit_logs.employee_id` (diisi setiap tulis modul `employee`), karena entri jabatan, kontrak, rekening, dokumen, gaji, pajak, BPJS memakai id baris anak sebagai `entity_id`. Entri sebelum migrasi 00010 tidak tampil (trigger melarang UPDATE; belum ada data produksi). Audit `employee.job.create` dan `employee.tax_profile.set` kini menyimpan `before` (jabatan/profil yang berlaku sebelumnya). Entri `reveal` tampil untuk semua yang menjangkau karyawan (tanpa nilai); gaji hanya Super Admin dan Payroll Admin; dokumen hanya Super Admin dan HR Admin. Usulan hub, pengguna masih bisa mengubah | 03, 04 |
 | HRIS-008 tindak lanjut | FK `users.employee_id` → `employees` ditunda (test auth memakai id karyawan acak); pembersihan objek storage yatim | — |
 
+## Keputusan 7 Des 2026
+
+| Topik | Keputusan | Dicatat di |
+| --- | --- | --- |
+| HRIS-011 draf K03 | Draf form tambah/ubah karyawan disimpan di server (`employee_drafts`, isi form satu blob JSON terenkripsi fieldcrypt), bukan di browser, karena memuat NIK, NPWP, rekening, dan gaji. Pribadi bagi pembuatnya (pengguna lain 404, juga Super Admin); hanya `employees.manage`. `payload.salary` dari HR Admin ditolak 422 `unknown_field` (bukan dibuang), dibuang saat dibaca bila izin gaji hilang. Batas 64 KiB, 20 draf aktif per pengguna, satu draf ubah per karyawan (409). Berlaku 30 hari sejak terakhir disimpan, dibersihkan malas (worker belum menjalankan River). `POST /employees` tanpa `draft_id`: klien menghapus draf setelah simpan. Audit buat dan hapus tanpa isi form. Usulan hub, pengguna masih bisa mengubah | 02, 03, 04, tasks HRIS-011 |
+
 ### Dasar keputusan #21
 
 Riset 6 Des 2026 (sumber sekunder ditandai; verifikasi teks peraturan bersama konsultan #3/#4):
