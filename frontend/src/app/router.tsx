@@ -15,6 +15,7 @@ import { requireMenu } from '@/features/access/forbidden'
 import { MENU_ROUTES, type MenuCode } from '@/features/access/menu'
 import { LOGIN_NOTICES, type LoginNotice, validateNextSearch } from '@/features/auth/redirect'
 import { meQueryOptions, tenantQueryOptions } from '@/features/auth/session'
+import { validateEmployeeDetailSearch } from '@/features/employee/detail/employee-tabs'
 import { validateEmployeeListSearch } from '@/features/employee/list/employee-list-search'
 import { validateOrgSearch } from '@/features/org/org-tabs'
 
@@ -183,6 +184,24 @@ const organizationRoute = createRoute({
   ),
 })
 
+/**
+ * K02 Detail karyawan (`/karyawan/{id}?tab=gaji`): dijaga menu `employees` seperti K01. Didaftarkan
+ * langsung di bawah `appRoute` (bukan anak route daftar) agar halaman daftar tidak perlu
+ * `<Outlet>`; guard menunya sama.
+ */
+const employeeDetailRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/karyawan/$employeeId',
+  validateSearch: validateEmployeeDetailSearch,
+  beforeLoad: ({ context }) => {
+    requireMenu(context.user, 'employees')
+  },
+  component: lazyRouteComponent(
+    () => import('@/features/employee/detail/employee-detail-page'),
+    'EmployeeDetailPage',
+  ),
+})
+
 /** Ganti `placeholder(...)` dengan halaman modul saat modulnya dibangun. */
 export const menuRoutes = {
   clock_in: createMenuRoute('clock_in', placeholder('clock_in')),
@@ -248,6 +267,7 @@ const routeTree = rootRoute.addChildren([
     menuRoutes.my_profile,
     menuRoutes.hr_dashboard,
     menuRoutes.employees,
+    employeeDetailRoute,
     menuRoutes.organization,
     menuRoutes.attendance_recap,
     menuRoutes.approvals,
