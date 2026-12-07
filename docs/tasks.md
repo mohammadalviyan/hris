@@ -112,7 +112,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 
 ### HRIS-011 Form tambah/ubah karyawan (K03)
 - Bergantung pada: HRIS-008
-- Area: frontend/src/features/employee
+- Area: frontend/src/features/employee, backend/internal/employee (draf di server, `/employee-drafts`)
 - AC:
   - [ ] Super Admin 4 langkah, HR Admin 3 langkah (langkah Gaji tidak dirender); bisa simpan draf, keluar tanpa simpan menawarkan simpan draf.
   - [ ] Karyawan yang disimpan HR Admin berstatus "Gaji belum diatur" dan pesan setelah simpan menyebut gaji diisi Payroll Admin.

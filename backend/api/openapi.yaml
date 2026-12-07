@@ -60,6 +60,9 @@ tags:
       Dokumen pribadi hanya Super Admin dan HR Admin. Gaji hanya Super Admin
       dan Payroll Admin. File diunggah langsung ke object storage lewat URL
       presigned (`POST /employees/{id}/uploads`).
+
+      Draf form K03 (`/employee-drafts`) disimpan di server, terenkripsi,
+      pribadi bagi pembuatnya, dan berlaku 30 hari sejak terakhir disimpan.
 paths:
   /healthz:
     get:
@@ -2219,6 +2222,183 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         default:
           $ref: '#/components/responses/Problem'
+  /api/v1/employee-drafts:
+    get:
+      operationId: listEmployeeDrafts
+      tags: [employees]
+      summary: Draf form karyawan milik saya (K03)
+      description: |
+        Draf form tambah/ubah karyawan milik pemanggil yang belum kedaluwarsa,
+        terbaru diubah dulu, tanpa `payload`. Hanya pemegang
+        `employees.manage` (Super Admin, HR Admin); peran lain → 403. Draf
+        selalu pribadi: draf pengguna lain tidak pernah tampil, juga bagi
+        Super Admin. Satu pengguna paling banyak 20 draf aktif, jadi daftar
+        tanpa paginasi (`{ items }`). `employee_id` menyaring draf ubah untuk
+        satu karyawan (paling banyak satu).
+      parameters:
+        - name: employee_id
+          in: query
+          description: Hanya draf ubah untuk karyawan ini.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Draf milik pemanggil.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeDraftList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createEmployeeDraft
+      tags: [employees]
+      summary: Simpan draf baru form karyawan (K03)
+      description: |
+        Hanya pemegang `employees.manage` (Super Admin, HR Admin). Draf milik
+        pemanggil dan berlaku 30 hari sejak terakhir disimpan. `payload`
+        adalah isi form apa adanya (objek JSON, maksimal 64 KiB setelah
+        diserialisasi; lebih → 422 `too_large` di `payload`); server tidak
+        memvalidasi field form dan menyimpannya terenkripsi utuh.
+
+        Langkah Gaji ditaruh di kunci teratas `payload.salary`. Kunci itu
+        hanya diterima dari pemegang `employees.salary.manage` (Super Admin);
+        dari HR Admin → 422 `unknown_field` di `payload.salary`.
+
+        `employee_id` diisi untuk draf ubah: karyawan harus ada dan dalam
+        jangkauan `employees.manage` pemanggil (selain itu 422 `invalid` di
+        `employee_id`). Satu draf ubah per karyawan per pengguna: draf kedua
+        → 409. Lebih dari 20 draf aktif → 409. Tercatat di log audit
+        (`employee_draft.create`, tanpa isi form).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeDraftCreate'
+      responses:
+        '201':
+          description: Draf disimpan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeDraftSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/employee-drafts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      operationId: getEmployeeDraft
+      tags: [employees]
+      summary: Buka draf form karyawan
+      description: |
+        Draf beserta `payload` (nilai asli NIK, NPWP, rekening, dan gaji yang
+        diketik pemiliknya). Hanya pemilik draf; draf pengguna lain atau yang
+        sudah kedaluwarsa → 404. `payload.salary` dibuang bila pemanggil
+        tidak lagi memegang `employees.salary.manage` (peran berubah sejak
+        draf disimpan). Respons `Cache-Control: no-store`.
+      responses:
+        '200':
+          description: Draf.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeDraft'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updateEmployeeDraft
+      tags: [employees]
+      summary: Simpan langkah ke draf
+      description: |
+        Mengganti `step`, `title`, dan `payload` draf milik pemanggil dan
+        memperpanjang masa berlaku 30 hari sejak sekarang. `employee_id` tidak
+        bisa diubah. Aturan `payload` sama dengan pembuatan draf (64 KiB,
+        `payload.salary` hanya Super Admin). Draf pengguna lain atau yang
+        sudah kedaluwarsa → 404. Tidak dicatat di log audit.
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeDraftUpdate'
+      responses:
+        '200':
+          description: Draf setelah disimpan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeDraftSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteEmployeeDraft
+      tags: [employees]
+      summary: Hapus draf
+      description: |
+        Menghapus draf milik pemanggil. Klien memanggilnya setelah
+        `POST /employees` (atau simpan ubah) berhasil, dan saat pengguna
+        membuang draf. Draf pengguna lain atau yang sudah kedaluwarsa → 404.
+        Tercatat di log audit (`employee_draft.delete`, tanpa isi form).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '204':
+          description: Draf dihapus.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
 components:
   securitySchemes:
     sessionCookie:
@@ -4301,6 +4481,93 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EmployeeHistoryChange'
+    EmployeeDraftStep:
+      description: |
+        Langkah form terakhir yang dibuka: 1 Data pribadi, 2 Pekerjaan &
+        kontrak, 3 Pajak, BPJS & rekening, 4 Gaji (hanya Super Admin).
+      type: integer
+      format: int32
+      minimum: 1
+      maximum: 4
+    EmployeeDraftTitle:
+      description: Judul draf di daftar, biasanya nama lengkap yang sudah diketik; boleh kosong.
+      type: string
+      maxLength: 200
+      examples: [Rina Wijaya]
+    EmployeeDraftPayload:
+      description: |
+        Isi form K03 apa adanya, buram bagi server (objek JSON, maksimal
+        64 KiB setelah diserialisasi). Langkah Gaji di kunci teratas `salary`,
+        hanya untuk Super Admin. Disimpan terenkripsi.
+      type: object
+      additionalProperties: true
+    EmployeeDraftSummary:
+      type: object
+      required: [id, employee_id, step, title, created_at, updated_at, expires_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        employee_id:
+          description: Karyawan yang diubah (draf ubah); `null` untuk draf tambah karyawan.
+          type: [string, 'null']
+          format: uuid
+        step:
+          $ref: '#/components/schemas/EmployeeDraftStep'
+        title:
+          $ref: '#/components/schemas/EmployeeDraftTitle'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        expires_at:
+          description: Draf hilang setelah waktu ini (30 hari sejak terakhir disimpan).
+          type: string
+          format: date-time
+    EmployeeDraft:
+      allOf:
+        - $ref: '#/components/schemas/EmployeeDraftSummary'
+        - type: object
+          required: [payload]
+          properties:
+            payload:
+              $ref: '#/components/schemas/EmployeeDraftPayload'
+    EmployeeDraftList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeDraftSummary'
+    EmployeeDraftCreate:
+      type: object
+      additionalProperties: false
+      required: [step, title, payload]
+      properties:
+        employee_id:
+          description: Isi untuk draf ubah karyawan yang sudah ada; kosongkan untuk draf tambah karyawan.
+          type: string
+          format: uuid
+        step:
+          $ref: '#/components/schemas/EmployeeDraftStep'
+        title:
+          $ref: '#/components/schemas/EmployeeDraftTitle'
+        payload:
+          $ref: '#/components/schemas/EmployeeDraftPayload'
+    EmployeeDraftUpdate:
+      type: object
+      additionalProperties: false
+      required: [step, title, payload]
+      properties:
+        step:
+          $ref: '#/components/schemas/EmployeeDraftStep'
+        title:
+          $ref: '#/components/schemas/EmployeeDraftTitle'
+        payload:
+          $ref: '#/components/schemas/EmployeeDraftPayload'
   responses:
     Problem:
       description: Error dalam format problem+json.

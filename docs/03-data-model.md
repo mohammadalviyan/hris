@@ -69,6 +69,7 @@ Menghapus cabang, departemen, jabatan, atau grade ditolak 409 selama masih ada k
 | employee_uploads | employee_id, purpose (`document`/`contract`/`photo`), object_key, file_name, content_type, size_bytes, expires_at, used_at |
 | employee_documents | employee_id, type, object_key, file_name, content_type, size_bytes, expires_at |
 | profile_change_requests | employee_id, field_changes jsonb, status → approval |
+| employee_drafts | owner_user_id, employee_id (nullable: draf ubah), step (1–4), title, payload 🔒 (isi form K03 sebagai JSON), expires_at |
 
 Aturan tabel karyawan (HRIS-008, migrasi `00009_create_employees.sql`):
 
@@ -78,6 +79,12 @@ Aturan tabel karyawan (HRIS-008, migrasi `00009_create_employees.sql`):
 - `employee_uploads`: unggahan presigned langkah 1 (lihat [04-api.md](04-api.md#karyawan)); langkah 2 wajib menyebut `object_key` yang diterbitkan untuk karyawan dan tujuan yang sama, dalam 24 jam, sekali pakai.
 - `employment_contracts`: PKWTT tanpa `end_date`, PKWT dan probation wajib `end_date` (CHECK). `extension_of_id` menunjuk kontrak karyawan yang sama.
 - `salary_assignments.below_min_wage_reason`: diisi bila gaji pokok disimpan di bawah upah minimum cabang. `base_salary` 🔒 berisi rupiah penuh sebagai teks desimal sebelum dienkripsi.
+
+Draf form K03 (HRIS-011, migrasi `00011_create_employee_drafts.sql`):
+
+- `employee_drafts` menyimpan isi form tambah/ubah karyawan apa adanya sebagai satu objek JSON 🔒 (`payload`, maksimal 64 KiB sebelum dienkripsi; additional data fieldcrypt mengikat tenant dan id draf, jadi ciphertext yang disalin ke draf lain gagal dibuka). `step` dan `title` (nama yang sudah diketik, boleh kosong) plaintext untuk daftar draf. Draf di browser saja tidak dipakai karena form memuat NIK, NPWP, rekening, dan gaji.
+- Pribadi bagi pemiliknya: selain policy `tenant_isolation`, setiap query modul `employee` memfilter `owner_user_id = app_user_id()` (pengguna sesi transaksi). FK `(tenant_id, owner_user_id)` ke `users` `CASCADE`; FK `(tenant_id, employee_id)` ke `employees` `RESTRICT`. Satu draf ubah per pemilik per karyawan (unique index parsial), paling banyak 20 draf aktif per pemilik (dicek service di bawah advisory lock per pemilik).
+- Berlaku 30 hari sejak terakhir disimpan (`expires_at` = `updated_at` + 30 hari). Draf kedaluwarsa tidak pernah dibaca dan dihapus malas oleh daftar dan pembuatan draf di tenant yang sama (semua pemilik). Job pembersihan menyusul bila worker sudah menjalankan River.
 
 ### Gaji
 
