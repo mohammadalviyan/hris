@@ -30,6 +30,7 @@ function listApi(me: Me, respond: Respond, overrides: Record<string, Handler | H
     'GET /api/v1/branches': items(branches),
     'GET /api/v1/departments': items(departments),
     [EMPLOYEES]: handler,
+    'GET /api/v1/employee-drafts': json({ items: [] }),
     ...overrides,
   })
   return {

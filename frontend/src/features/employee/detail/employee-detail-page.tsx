@@ -11,6 +11,7 @@ import { LoadingRegion, Skeleton, SkeletonText } from '@/components/skeleton'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
+import { EmployeeFollowUpBanners } from '../form/employee-follow-up'
 import { DocumentsTab } from './documents-tab'
 import type { EmployeeDetail } from './employee-api'
 import { EmployeeHeader, HeaderWarnings } from './employee-header'
@@ -88,6 +89,7 @@ function EmployeeDetailView({ employee }: { readonly employee: EmployeeDetail })
     <div className="flex min-w-0 flex-col gap-4">
       <BackLink />
       <EmployeeHeader employee={employee} />
+      <EmployeeFollowUpBanners employeeId={employee.id} />
       <HeaderWarnings
         employee={employee}
         onOpenSalary={() => {
