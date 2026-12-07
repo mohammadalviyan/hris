@@ -11,10 +11,10 @@ import { json, problem, renderApp } from '@/test/fake-api'
 import { hrAdmin, payrollAdmin, superAdmin } from '@/test/roles'
 
 import { ACCESS, bankAccount, detail, EMPLOYEE_ID } from '../detail/detail-fixtures'
-import { setDraftAdapter } from './draft-adapter'
 import { clearAllFollowUps } from './follow-up-store'
 import {
   BASE,
+  DRAFT_ID,
   field,
   fillJob,
   fillPersonal,
@@ -43,7 +43,6 @@ const save = (user: ReturnType<typeof userEvent.setup>, name = 'Simpan karyawan'
 beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
-  setDraftAdapter()
   clearAllFollowUps()
 })
 
@@ -369,7 +368,7 @@ describe('K03 mode ubah', () => {
 
 describe('K03 draf', () => {
   it('simpan draf, lanjutkan dari URL di langkahnya', async () => {
-    formApi(hrAdmin)
+    const api = formApi(hrAdmin)
     const user = userEvent.setup()
     const first = renderApp(CREATE)
     await fillPersonal(user)
@@ -378,6 +377,16 @@ describe('K03 draf', () => {
     await user.click(screen.getByRole('button', { name: 'Simpan draf' }))
 
     expect(await screen.findByText('Draf disimpan')).toBeInTheDocument()
+    // HR Admin: tanpa langkah Gaji di payload (server menolak `payload.salary`).
+    const body = api.lastBody('POST /api/v1/employee-drafts') as {
+      step: number
+      title: string
+      payload: Record<string, unknown>
+    }
+    expect(body.step).toBe(2)
+    expect(body.title).toBe('Andi Saputra')
+    expect(body.payload).toMatchObject({ full_name: 'Andi Saputra', nik: '3174010101900012' })
+    expect(body.payload).not.toHaveProperty('salary')
     await waitFor(() => {
       expect(first.router.state.location.search).toHaveProperty('draf')
     })
@@ -418,6 +427,98 @@ describe('K03 draf', () => {
     await router.navigate({ to: '/karyawan/baru' })
     await user.click(await screen.findByRole('button', { name: 'Draf tersimpan (1)' }))
     expect(await screen.findByText('Siti Nurhaliza')).toBeInTheDocument()
+  })
+
+  it('Super Admin: draf memuat langkah Gaji; simpan kedua memakai PUT', async () => {
+    const api = formApi(superAdmin)
+    const user = userEvent.setup()
+    renderApp(CREATE)
+    await fillPersonal(user)
+    await user.click(screen.getByRole('button', { name: 'Simpan draf' }))
+    expect(await screen.findByText('Draf disimpan')).toBeInTheDocument()
+    expect(api.lastBody('POST /api/v1/employee-drafts')).toMatchObject({
+      step: 1,
+      payload: { salary: { base_salary: '' } },
+    })
+
+    await next(user)
+    await screen.findByLabelText(/^Entitas/)
+    await user.click(screen.getByRole('button', { name: 'Simpan draf' }))
+    await waitFor(() => {
+      expect(api.calls(`PUT /api/v1/employee-drafts/${DRAFT_ID}`)).toBe(1)
+    })
+    expect(api.calls('POST /api/v1/employee-drafts')).toBe(1)
+    expect(api.lastBody(`PUT /api/v1/employee-drafts/${DRAFT_ID}`)).toMatchObject({ step: 2 })
+  })
+
+  it('draf dihapus setelah karyawan berhasil disimpan', async () => {
+    const api = formApi(hrAdmin)
+    const user = userEvent.setup()
+    const { router } = renderApp(CREATE)
+    await fillPersonal(user)
+    await user.click(screen.getByRole('button', { name: 'Simpan draf' }))
+    expect(await screen.findByText('Draf disimpan')).toBeInTheDocument()
+    await next(user)
+    await fillJob(user)
+    await next(user)
+    await screen.findByLabelText(/^Status PTKP/)
+    await save(user)
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/karyawan/${EMPLOYEE_ID}`)
+    })
+    expect(api.calls(`DELETE /api/v1/employee-drafts/${DRAFT_ID}`)).toBe(1)
+  })
+
+  it('draf ditolak server (batas draf): alasan dari server tampil', async () => {
+    formApi(hrAdmin, {
+      'POST /api/v1/employee-drafts': () =>
+        problem(409, 'conflict', { detail: 'Anda sudah punya 20 draf aktif.' }),
+    })
+    const user = userEvent.setup()
+    renderApp(CREATE)
+    await user.type(await screen.findByLabelText(/^Nama lengkap/), 'Siti')
+    await user.click(screen.getByRole('button', { name: 'Simpan draf' }))
+    expect(
+      await screen.findByText('Draf belum tersimpan. Anda sudah punya 20 draf aktif.'),
+    ).toBeInTheDocument()
+  })
+
+  it('K01 menampilkan "Draf tersimpan" hanya bila ada draf', async () => {
+    const draft = {
+      id: DRAFT_ID,
+      employee_id: null,
+      step: 2,
+      title: '',
+      created_at: '2026-12-07T09:00:00+07:00',
+      updated_at: '2026-12-07T10:00:00+07:00',
+      expires_at: '2027-01-06T10:00:00+07:00',
+    }
+    formApi(hrAdmin, {
+      'GET /api/v1/employee-drafts': json({
+        // Draf ubah karyawan (employee_id terisi) tidak ikut daftar draf tambah.
+        items: [draft, { ...draft, id: 'lain', employee_id: EMPLOYEE_ID }],
+      }),
+    })
+    const user = userEvent.setup()
+    renderApp('/karyawan')
+    await user.click(await screen.findByRole('button', { name: 'Draf tersimpan (1)' }))
+    const panel = await screen.findByRole('dialog', { name: 'Draf tersimpan' })
+    expect(within(panel).getByText('Tanpa nama')).toBeInTheDocument()
+    expect(within(panel).getByRole('link', { name: 'Lanjutkan' })).toHaveAttribute(
+      'href',
+      `/karyawan/baru?draf=${DRAFT_ID}`,
+    )
+  })
+
+  it('K01 tanpa draf tidak menampilkan tombol draf', async () => {
+    const api = formApi(hrAdmin)
+    renderApp('/karyawan')
+    await screen.findByRole('link', { name: /Tambah karyawan/ })
+    await waitFor(() => {
+      expect(api.calls('GET /api/v1/employee-drafts')).toBe(1)
+    })
+    expect(screen.queryByRole('button', { name: /Draf tersimpan/ })).not.toBeInTheDocument()
   })
 
   it('menutup tab dengan isian belum disimpan memicu peringatan browser', async () => {

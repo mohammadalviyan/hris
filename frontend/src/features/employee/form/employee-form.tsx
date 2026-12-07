@@ -25,6 +25,7 @@ import {
   useWatch,
 } from 'react-hook-form'
 
+import { ApiError } from '@/api/client'
 import { Banner } from '@/components/banner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Form, FormSubmit } from '@/components/form/form'
@@ -45,7 +46,7 @@ import {
 } from '../detail/employee-api'
 import { joinIndonesian } from '../detail/employee-labels'
 import { invalidateEmployee } from '../detail/employee-queries'
-import { draftAdapter, draftKeys } from './draft-adapter'
+import { draftClient, draftKeys } from './draft-api'
 import {
   afterPartialSave,
   changedSections,
@@ -235,7 +236,11 @@ export function EmployeeForm({
 
   const saveDraft = async (): Promise<void> => {
     const values = form.getValues()
-    const summary = await draftAdapter().save(draftIdRef.current, { step: step.id, values })
+    const summary = await draftClient.save(draftIdRef.current, {
+      step: step.id,
+      values,
+      includeSalary,
+    })
     draftIdRef.current = summary.id
     form.reset(values, { keepErrors: true, keepTouched: true, keepSubmitCount: true })
     await queryClient.invalidateQueries({ queryKey: draftKeys.list })
@@ -253,9 +258,7 @@ export function EmployeeForm({
     if (draftIdRef.current) {
       const draft = draftIdRef.current
       // Draf tidak diperlukan lagi; gagal hapus tidak membatalkan karyawan yang sudah tersimpan.
-      await draftAdapter()
-        .remove(draft)
-        .catch(() => undefined)
+      await draftClient.remove(draft).catch(() => undefined)
       queryClient.removeQueries({ queryKey: draftKeys.detail(draft) })
       await queryClient.invalidateQueries({ queryKey: draftKeys.list })
     }
@@ -489,6 +492,15 @@ function StepBody({
   }
 }
 
+/** 409 (batas draf) dan 422 (draf terlalu besar) membawa alasan dari server; selain itu coba lagi. */
+function draftSaveError(error: unknown): string {
+  if (error instanceof ApiError && (error.status === 409 || error.status === 422)) {
+    const reason = error.fieldErrors[0]?.message ?? error.problem?.detail
+    if (reason) return `Draf belum tersimpan. ${reason}`
+  }
+  return 'Draf belum tersimpan. Coba lagi.'
+}
+
 /** "Simpan draf": tidak memvalidasi (draf boleh setengah jadi), hasilnya diumumkan di tombol. */
 function SaveDraftButton({ onSave }: { readonly onSave: () => Promise<void> }) {
   const toast = useToast()
@@ -505,8 +517,8 @@ function SaveDraftButton({ onSave }: { readonly onSave: () => Promise<void> }) {
           .then(() => {
             toast.show({ tone: 'success', message: 'Draf disimpan' })
           })
-          .catch(() => {
-            toast.show({ tone: 'error', message: 'Draf belum tersimpan. Coba lagi.' })
+          .catch((error: unknown) => {
+            toast.show({ tone: 'error', message: draftSaveError(error) })
           })
           .finally(() => {
             setPending(false)

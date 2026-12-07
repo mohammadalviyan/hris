@@ -33,7 +33,7 @@ import {
   salaryQuery,
   taxProfileQuery,
 } from '../detail/employee-queries'
-import { draftQuery } from './draft-adapter'
+import { draftQuery } from './draft-api'
 import { DraftsButton } from './drafts-panel'
 import { EmployeeForm } from './employee-form'
 import { editValues, withUnsavedSections } from './employee-form-prefill'

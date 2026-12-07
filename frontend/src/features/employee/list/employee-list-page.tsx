@@ -21,6 +21,7 @@ import {
 } from '@/features/work-context/work-context'
 import { formatNumber } from '@/lib/format'
 
+import { DraftsButton } from '../form/drafts-panel'
 import { employeeColumns } from './employee-columns'
 import {
   CONTRACT_TYPE_LABELS,
@@ -87,6 +88,7 @@ export function EmployeeListPage() {
 function CreateActions() {
   return (
     <>
+      <DraftsButton hideWhenEmpty />
       <Button asChild variant="outline">
         <PathLink href={IMPORT_PATH}>
           <FileUp aria-hidden="true" />

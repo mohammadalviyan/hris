@@ -3,7 +3,8 @@ import { fireEvent, screen } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 
 import type { Me } from '@/features/access/menu'
-import { fakeApi, type Handler, json } from '@/test/fake-api'
+import type { components } from '@/api/schema.gen'
+import { fakeApi, type Handler, json, problem } from '@/test/fake-api'
 import {
   branches,
   departments,
@@ -19,6 +20,48 @@ import {
 import { ACCESS, detail, EMPLOYEE_ID } from '../detail/detail-fixtures'
 
 export const BASE = `/api/v1/employees/${EMPLOYEE_ID}`
+
+export const DRAFT_ID = '0193b5d2-7c1e-7b1a-9a4e-00000000d1af'
+const DRAFTS = '/api/v1/employee-drafts'
+
+type ServerDraft = components['schemas']['EmployeeDraft']
+
+/**
+ * `/employee-drafts` tiruan dengan satu slot draf (id tetap): POST/PUT menyimpan body, GET
+ * membacanya, DELETE mengosongkan. Cukup untuk alur simpan, lanjutkan, dan hapus satu draf.
+ */
+export function draftServer(): Record<string, Handler> {
+  let draft: ServerDraft | null = null
+  const summary = () => {
+    if (draft === null) throw new Error('draf kosong')
+    const rest: Partial<ServerDraft> = { ...draft }
+    delete rest.payload
+    return rest
+  }
+  const write = (status: number) => async (request: Request) => {
+    const body = (await request.json()) as Pick<ServerDraft, 'step' | 'title' | 'payload'>
+    draft = {
+      id: DRAFT_ID,
+      employee_id: null,
+      created_at: draft?.created_at ?? '2026-12-07T09:00:00+07:00',
+      updated_at: '2026-12-07T10:00:00+07:00',
+      expires_at: '2027-01-06T10:00:00+07:00',
+      ...body,
+    }
+    return Response.json(summary(), { status })
+  }
+  const missing = () => problem(404, 'not-found', { detail: 'Draf tidak ditemukan.' })
+  return {
+    [`GET ${DRAFTS}`]: () => Response.json({ items: draft ? [summary()] : [] }),
+    [`POST ${DRAFTS}`]: write(201),
+    [`GET ${DRAFTS}/${DRAFT_ID}`]: () => (draft ? Response.json(draft) : missing()),
+    [`PUT ${DRAFTS}/${DRAFT_ID}`]: (request) => (draft ? write(200)(request) : missing()),
+    [`DELETE ${DRAFTS}/${DRAFT_ID}`]: () => {
+      draft = null
+      return new Response(null, { status: 204 })
+    },
+  }
+}
 
 export const entityB = {
   ...entities[0],
@@ -68,6 +111,7 @@ export function formApi(me: Me, overrides: Record<string, Handler | Handler[]> =
       },
       201,
     ),
+    ...draftServer(),
     ...overrides,
   })
 }

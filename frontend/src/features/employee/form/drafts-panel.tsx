@@ -6,19 +6,27 @@ import { useState } from 'react'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { SidePanel } from '@/components/side-panel'
 import { Button } from '@/components/ui/button'
-import { formatDateTime } from '@/lib/format'
+import { formatDate, formatDateTime } from '@/lib/format'
 
-import { type DraftSummary, draftAdapter, draftKeys, draftListQuery } from './draft-adapter'
+import { type DraftSummary, draftClient, draftKeys, draftListQuery } from './draft-api'
 import { ALL_STEPS } from './employee-form-values'
 
 /**
  * "Draf tersimpan": draf tambah karyawan milik pengguna, terbaru dulu, dengan Lanjutkan
  * (`/karyawan/baru?draf=<id>`) dan Hapus. Jumlah draf tampil di tombol bila sudah dimuat.
+ * `hideWhenEmpty` (K01): tombol hanya tampil bila ada draf, atau panelnya sedang terbuka.
  */
-export function DraftsButton({ currentDraftId }: { readonly currentDraftId?: string | undefined }) {
+export function DraftsButton({
+  currentDraftId,
+  hideWhenEmpty = false,
+}: {
+  readonly currentDraftId?: string | undefined
+  readonly hideWhenEmpty?: boolean
+}) {
   const [open, setOpen] = useState(false)
   const drafts = useQuery({ ...draftListQuery, throwOnError: false })
   const count = drafts.data?.length ?? 0
+  if (hideWhenEmpty && count === 0 && !open) return null
 
   return (
     <>
@@ -35,7 +43,7 @@ export function DraftsButton({ currentDraftId }: { readonly currentDraftId?: str
         open={open}
         onOpenChange={setOpen}
         title="Draf tersimpan"
-        description="Draf tambah karyawan yang Anda simpan. Draf terhapus otomatis setelah karyawannya disimpan."
+        description="Draf tambah karyawan yang Anda simpan. Draf terhapus setelah karyawannya disimpan, atau 30 hari setelah terakhir disimpan."
         loading={drafts.isPending}
         error={drafts.error ?? undefined}
         onRetry={() => void drafts.refetch()}
@@ -88,6 +96,9 @@ function DraftItem({
           {step ? `Langkah ${step.label}` : 'Langkah pertama'} · diubah{' '}
           {formatDateTime(draft.updated_at)}
         </span>
+        <span className="text-table text-ink-muted">
+          Terhapus otomatis {formatDate(draft.expires_at)}
+        </span>
       </div>
       <div className="flex items-center gap-2">
         {current ? null : (
@@ -107,7 +118,7 @@ function DraftItem({
           description="Isian draf ini hilang permanen. Karyawan yang sudah disimpan tidak terpengaruh."
           confirmLabel="Hapus draf"
           onConfirm={async () => {
-            await draftAdapter().remove(draft.id)
+            await draftClient.remove(draft.id)
             queryClient.removeQueries({ queryKey: draftKeys.detail(draft.id) })
             await queryClient.invalidateQueries({ queryKey: draftKeys.list })
           }}
