@@ -85,7 +85,7 @@ lint-frontend: fe-install ## eslint, tsc and prettier check
 
 test: test-backend test-frontend ## Run all tests
 
-test-backend: up ## go test -race (integration tests use TEST_DATABASE_URL)
+test-backend: test-db ## go test -race (integration tests use TEST_DATABASE_URL: hris_test)
 	cd backend && go test -race ./...
 
 test-frontend: fe-install ## vitest
@@ -101,7 +101,20 @@ build-frontend: fe-install ## Vite production build
 
 # --- Database -----------------------------------------------------------------
 
-.PHONY: migrate migrate-down migrate-status migration seed
+.PHONY: migrate migrate-down migrate-status migration seed test-db
+# The integration tests get their own database so they never write into the
+# dev data. The guard compares the database names (URL path) of the URLs.
+test-db: up ## Create the test database of TEST_DATABASE_URL (hris_test) if missing; safe to rerun
+	@dbname() { u="$${1%%\?*}"; echo "$${u##*/}"; }; \
+	dev="$$(dbname "$$DATABASE_URL")"; test="$$(dbname "$${TEST_DATABASE_URL:-}")"; \
+	owner="$$(dbname "$${TEST_DATABASE_OWNER_URL:-}")"; \
+	if [ -z "$$test" ] || [ "$$test" = "$$dev" ] || [ "$$owner" != "$$test" ]; then \
+	  echo "test-db: TEST_DATABASE_URL and TEST_DATABASE_OWNER_URL must name the same database,"; \
+	  echo "  other than the dev database '$$dev' (DATABASE_URL); see .env.example (hris_test)"; \
+	  exit 1; \
+	fi; \
+	$(COMPOSE) exec -T -e POSTGRES_TEST_DB="$$test" postgres sh -s < backend/dev/postgres-init.sh
+
 seed: migrate ## Create the dev tenant nusantara (http://nusantara.localhost:5173); safe to rerun
 	sh backend/dev/seed.sh
 

@@ -4,7 +4,8 @@
 // like api and worker, so Row Level Security applies to them. Fixtures that
 // the application role may not write (tenants) go through the owner role
 // (TEST_DATABASE_OWNER_URL), which also applies the migrations once per test
-// binary. Tests are skipped when TEST_DATABASE_URL is empty.
+// binary. Tests are skipped when TEST_DATABASE_URL is empty, and fail when
+// it names the dev database of DATABASE_URL.
 package dbtest
 
 import (
@@ -18,6 +19,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" database/sql driver for goose
 	"github.com/pressly/goose/v3"
@@ -44,6 +46,9 @@ func Open(t testing.TB) (app, owner *pgxpool.Pool) {
 	if ownerURL == "" {
 		t.Fatal("TEST_DATABASE_OWNER_URL is required when TEST_DATABASE_URL is set (see .env.example)")
 	}
+	if err := checkNotDevDB(os.Getenv("DATABASE_URL"), appURL, ownerURL); err != nil {
+		t.Fatal(err)
+	}
 
 	migrateOnce.Do(func() { errMigrate = migrate(context.WithoutCancel(t.Context()), ownerURL) })
 	if errMigrate != nil {
@@ -51,6 +56,30 @@ func Open(t testing.TB) (app, owner *pgxpool.Pool) {
 	}
 
 	return pool(t, appURL), pool(t, ownerURL)
+}
+
+// checkNotDevDB refuses test URLs that name the dev database (devURL, the
+// DATABASE_URL of api and worker): tests leave tenants behind and apply
+// migrations, so they get their own database (hris_test, see .env.example).
+// It compares host, port and database name; an empty devURL passes.
+func checkNotDevDB(devURL string, testURLs ...string) error {
+	if devURL == "" {
+		return nil
+	}
+	dev, err := pgconn.ParseConfig(devURL)
+	if err != nil {
+		return fmt.Errorf("parse DATABASE_URL: %w", err)
+	}
+	for _, u := range testURLs {
+		cfg, err := pgconn.ParseConfig(u)
+		if err != nil {
+			return fmt.Errorf("parse test database URL: %w", err)
+		}
+		if cfg.Host == dev.Host && cfg.Port == dev.Port && cfg.Database == dev.Database {
+			return fmt.Errorf("test database URL points at the dev database %q (DATABASE_URL); use the test database from .env.example", dev.Database)
+		}
+	}
+	return nil
 }
 
 func pool(t testing.TB, url string) *pgxpool.Pool {
