@@ -1260,6 +1260,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employee-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Draf form karyawan milik saya (K03)
+         * @description Draf form tambah/ubah karyawan milik pemanggil yang belum kedaluwarsa,
+         *     terbaru diubah dulu, tanpa `payload`. Hanya pemegang
+         *     `employees.manage` (Super Admin, HR Admin); peran lain → 403. Draf
+         *     selalu pribadi: draf pengguna lain tidak pernah tampil, juga bagi
+         *     Super Admin. Satu pengguna paling banyak 20 draf aktif, jadi daftar
+         *     tanpa paginasi (`{ items }`). `employee_id` menyaring draf ubah untuk
+         *     satu karyawan (paling banyak satu).
+         */
+        get: operations["listEmployeeDrafts"];
+        put?: never;
+        /**
+         * Simpan draf baru form karyawan (K03)
+         * @description Hanya pemegang `employees.manage` (Super Admin, HR Admin). Draf milik
+         *     pemanggil dan berlaku 30 hari sejak terakhir disimpan. `payload`
+         *     adalah isi form apa adanya (objek JSON, maksimal 64 KiB setelah
+         *     diserialisasi; lebih → 422 `too_large` di `payload`); server tidak
+         *     memvalidasi field form dan menyimpannya terenkripsi utuh.
+         *
+         *     Langkah Gaji ditaruh di kunci teratas `payload.salary`. Kunci itu
+         *     hanya diterima dari pemegang `employees.salary.manage` (Super Admin);
+         *     dari HR Admin → 422 `unknown_field` di `payload.salary`.
+         *
+         *     `employee_id` diisi untuk draf ubah: karyawan harus ada dan dalam
+         *     jangkauan `employees.manage` pemanggil (selain itu 422 `invalid` di
+         *     `employee_id`). Satu draf ubah per karyawan per pengguna: draf kedua
+         *     → 409. Lebih dari 20 draf aktif → 409. Tercatat di log audit
+         *     (`employee_draft.create`, tanpa isi form).
+         */
+        post: operations["createEmployeeDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employee-drafts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Buka draf form karyawan
+         * @description Draf beserta `payload` (nilai asli NIK, NPWP, rekening, dan gaji yang
+         *     diketik pemiliknya). Hanya pemilik draf; draf pengguna lain atau yang
+         *     sudah kedaluwarsa → 404. `payload.salary` dibuang bila pemanggil
+         *     tidak lagi memegang `employees.salary.manage` (peran berubah sejak
+         *     draf disimpan). Respons `Cache-Control: no-store`.
+         */
+        get: operations["getEmployeeDraft"];
+        /**
+         * Simpan langkah ke draf
+         * @description Mengganti `step`, `title`, dan `payload` draf milik pemanggil dan
+         *     memperpanjang masa berlaku 30 hari sejak sekarang. `employee_id` tidak
+         *     bisa diubah. Aturan `payload` sama dengan pembuatan draf (64 KiB,
+         *     `payload.salary` hanya Super Admin). Draf pengguna lain atau yang
+         *     sudah kedaluwarsa → 404. Tidak dicatat di log audit.
+         */
+        put: operations["updateEmployeeDraft"];
+        post?: never;
+        /**
+         * Hapus draf
+         * @description Menghapus draf milik pemanggil. Klien memanggilnya setelah
+         *     `POST /employees` (atau simpan ubah) berhasil, dan saat pengguna
+         *     membuang draf. Draf pengguna lain atau yang sudah kedaluwarsa → 404.
+         *     Tercatat di log audit (`employee_draft.delete`, tanpa isi form).
+         */
+        delete: operations["deleteEmployeeDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2413,6 +2499,66 @@ export interface components {
             detail: string | null;
             /** @description Field yang berubah, urut seperti form. Kosong untuk aksi tanpa perubahan data (tampilkan, unduh). */
             changes: components["schemas"]["EmployeeHistoryChange"][];
+        };
+        /**
+         * Format: int32
+         * @description Langkah form terakhir yang dibuka: 1 Data pribadi, 2 Pekerjaan &
+         *     kontrak, 3 Pajak, BPJS & rekening, 4 Gaji (hanya Super Admin).
+         */
+        EmployeeDraftStep: number;
+        /**
+         * @description Judul draf di daftar, biasanya nama lengkap yang sudah diketik; boleh kosong.
+         * @example Rina Wijaya
+         */
+        EmployeeDraftTitle: string;
+        /**
+         * @description Isi form K03 apa adanya, buram bagi server (objek JSON, maksimal
+         *     64 KiB setelah diserialisasi). Langkah Gaji di kunci teratas `salary`,
+         *     hanya untuk Super Admin. Disimpan terenkripsi.
+         */
+        EmployeeDraftPayload: {
+            [key: string]: unknown;
+        };
+        EmployeeDraftSummary: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Karyawan yang diubah (draf ubah); `null` untuk draf tambah karyawan.
+             */
+            employee_id: string | null;
+            step: components["schemas"]["EmployeeDraftStep"];
+            title: components["schemas"]["EmployeeDraftTitle"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /**
+             * Format: date-time
+             * @description Draf hilang setelah waktu ini (30 hari sejak terakhir disimpan).
+             */
+            expires_at: string;
+        };
+        EmployeeDraft: components["schemas"]["EmployeeDraftSummary"] & {
+            payload: components["schemas"]["EmployeeDraftPayload"];
+        };
+        EmployeeDraftList: {
+            items: components["schemas"]["EmployeeDraftSummary"][];
+        };
+        EmployeeDraftCreate: {
+            /**
+             * Format: uuid
+             * @description Isi untuk draf ubah karyawan yang sudah ada; kosongkan untuk draf tambah karyawan.
+             */
+            employee_id?: string;
+            step: components["schemas"]["EmployeeDraftStep"];
+            title: components["schemas"]["EmployeeDraftTitle"];
+            payload: components["schemas"]["EmployeeDraftPayload"];
+        };
+        EmployeeDraftUpdate: {
+            step: components["schemas"]["EmployeeDraftStep"];
+            title: components["schemas"]["EmployeeDraftTitle"];
+            payload: components["schemas"]["EmployeeDraftPayload"];
         };
     };
     responses: {
@@ -4407,6 +4553,149 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listEmployeeDrafts: {
+        parameters: {
+            query?: {
+                /** @description Hanya draf ubah untuk karyawan ini. */
+                employee_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Draf milik pemanggil. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeDraftList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createEmployeeDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeDraftCreate"];
+            };
+        };
+        responses: {
+            /** @description Draf disimpan. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeDraftSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmployeeDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Draf. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeDraft"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateEmployeeDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeDraftUpdate"];
+            };
+        };
+        responses: {
+            /** @description Draf setelah disimpan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeDraftSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteEmployeeDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Draf dihapus. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Problem"];
         };
     };

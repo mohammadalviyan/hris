@@ -161,6 +161,14 @@ var operations = map[string]Rule{
 	// History follows the employee detail; the service drops salary and
 	// document entries for callers without those permissions.
 	"ListEmployeeHistory": Require(EmployeesView),
+	// K03 drafts (HRIS-011): for those who fill the add/edit form. Each
+	// draft is private to its owner (others get 404, Super Admin too); the
+	// salary step inside a draft needs EmployeeSalaryManage (service).
+	"ListEmployeeDrafts":  Require(EmployeesManage),
+	"CreateEmployeeDraft": Require(EmployeesManage),
+	"GetEmployeeDraft":    Require(EmployeesManage),
+	"UpdateEmployeeDraft": Require(EmployeesManage),
+	"DeleteEmployeeDraft": Require(EmployeesManage),
 }
 
 // denyAll is the rule of an operation missing from operations: a complete
