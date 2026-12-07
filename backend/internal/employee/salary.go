@@ -208,7 +208,7 @@ func (s *Service) CreateSalary(ctx context.Context, c Caller, id uuid.UUID, in h
 			}
 			return fmt.Errorf("employee: insert salary: %w", err)
 		}
-		if err := writeAudit(ctx, t, c, audit.Entry{
+		if err := writeAudit(ctx, t, c, id, audit.Entry{
 			Action: ActionSalaryCreate, EntityType: auditEntitySalary, EntityID: row.ID,
 			After: salarySnapshot{
 				EffectiveFrom: from.Format(time.DateOnly), BelowMinWage: check.Status == httpapi.MinWageCheckStatusBelow,

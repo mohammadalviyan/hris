@@ -368,3 +368,15 @@ func (h *Handler) CreateEmployeeSalary(ctx context.Context, req httpapi.CreateEm
 	}
 	return httpapi.CreateEmployeeSalary201JSONResponse(out), nil
 }
+
+func (h *Handler) ListEmployeeHistory(ctx context.Context, req httpapi.ListEmployeeHistoryRequestObject) (httpapi.ListEmployeeHistoryResponseObject, error) {
+	c, err := callerFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out, err := h.svc.ListHistory(ctx, c, req.ID, req.Params)
+	if err != nil {
+		return nil, err
+	}
+	return httpapi.ListEmployeeHistory200JSONResponse(out), nil
+}

@@ -327,3 +327,31 @@ WHERE j.position_id = $1 AND e.status = 'active';
 -- name: CountActiveWithGrade :one
 SELECT count(*)::int AS n FROM employee_current_jobs j JOIN employees e ON e.id = j.employee_id
 WHERE j.grade_id = $1 AND e.status = 'active';
+
+-- name: ListHistory :many
+-- One page of the employee's audit entries, newest first, on
+-- audit_logs_employee_idx. Only the given actions; the cursor is the
+-- (at, id) of the last entry of the previous page. The actor name is the
+-- linked employee's name, else the user's email.
+SELECT a.id, a.at, a.actor_user_id, a.action, a.before, a.after,
+       coalesce(ae.full_name, u.email, '')::text AS actor_name
+FROM audit_logs a
+LEFT JOIN users u ON u.id = a.actor_user_id
+LEFT JOIN employees ae ON ae.id = u.employee_id
+WHERE a.tenant_id = sqlc.arg(tenant_id)
+  AND a.employee_id = sqlc.arg(employee_id)
+  AND a.action = ANY(sqlc.arg(actions)::text[])
+  AND (sqlc.narg(cursor_at)::timestamptz IS NULL
+       OR (a.at, a.id) < (sqlc.narg(cursor_at)::timestamptz, sqlc.narg(cursor_id)::uuid))
+ORDER BY a.at DESC, a.id DESC
+LIMIT sqlc.arg(page_size);
+
+-- name: HistoryRefNames :many
+-- Names of the entities, branches, departments, positions, grades and
+-- employees (managers) that history snapshots refer to by id.
+SELECT id, legal_name AS name FROM entities WHERE id = ANY(sqlc.arg(ids)::uuid[])
+UNION ALL SELECT id, name FROM branches WHERE id = ANY(sqlc.arg(ids)::uuid[])
+UNION ALL SELECT id, name FROM departments WHERE id = ANY(sqlc.arg(ids)::uuid[])
+UNION ALL SELECT id, name FROM positions WHERE id = ANY(sqlc.arg(ids)::uuid[])
+UNION ALL SELECT id, name FROM grades WHERE id = ANY(sqlc.arg(ids)::uuid[])
+UNION ALL SELECT id, full_name FROM employees WHERE id = ANY(sqlc.arg(ids)::uuid[]);

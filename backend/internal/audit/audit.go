@@ -39,6 +39,10 @@ type Entry struct {
 	EntityType string
 	// EntityID is the changed row, or uuid.Nil when there is none.
 	EntityID uuid.UUID
+	// EmployeeID is the employee the entry is about (its own row or the
+	// owner of the changed row), or uuid.Nil. The employee history reads
+	// entries by it.
+	EmployeeID uuid.UUID
 	// Before and After are masked snapshots marshaled to JSON; nil is
 	// stored as NULL.
 	Before, After any
@@ -78,6 +82,7 @@ func Write(ctx context.Context, db auditdb.DBTX, s platform.TenantSession, e Ent
 		Action:      e.Action,
 		EntityType:  e.EntityType,
 		EntityID:    optionalID(e.EntityID),
+		EmployeeID:  optionalID(e.EmployeeID),
 		Before:      before,
 		After:       after,
 		Ip:          optionalAddr(e.IP),

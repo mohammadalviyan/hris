@@ -14,8 +14,8 @@ import (
 )
 
 const insertAuditLog = `-- name: InsertAuditLog :one
-INSERT INTO audit_logs (tenant_id, actor_user_id, action, entity_type, entity_id, before, after, ip)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO audit_logs (tenant_id, actor_user_id, action, entity_type, entity_id, employee_id, before, after, ip)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING id, at
 `
 
@@ -25,6 +25,7 @@ type InsertAuditLogParams struct {
 	Action      string
 	EntityType  string
 	EntityID    *uuid.UUID
+	EmployeeID  *uuid.UUID
 	Before      []byte
 	After       []byte
 	Ip          *netip.Addr
@@ -42,6 +43,7 @@ func (q *Queries) InsertAuditLog(ctx context.Context, arg InsertAuditLogParams) 
 		arg.Action,
 		arg.EntityType,
 		arg.EntityID,
+		arg.EmployeeID,
 		arg.Before,
 		arg.After,
 		arg.Ip,

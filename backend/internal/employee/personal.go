@@ -103,7 +103,7 @@ func (s *Service) ReplaceFamily(ctx context.Context, c Caller, id uuid.UUID, ite
 			}
 			return out
 		}
-		if err := writeAudit(ctx, t, c, audit.Entry{
+		if err := writeAudit(ctx, t, c, id, audit.Entry{
 			Action: ActionFamilyReplace, EntityType: auditEntityEmployee, EntityID: id,
 			Before: snap(before), After: snap(rows),
 		}); err != nil {
@@ -196,14 +196,32 @@ func (s *Service) SetTaxProfile(ctx context.Context, c Caller, id uuid.UUID, in 
 		if len(errs) > 0 {
 			return invalid(errs...)
 		}
+		// The profile in force on from before this change (the row being
+		// replaced, or the previous one), for the history diff.
+		var before any // untyped nil is stored as NULL
+		prev, err := t.q.CurrentTaxProfile(ctx, employeedb.CurrentTaxProfileParams{EmployeeID: id, Today: from})
+		switch {
+		case err == nil:
+			b := taxSnapshot{EffectiveFrom: prev.EffectiveFrom.Format(time.DateOnly), PtkpStatus: prev.PtkpStatus}
+			if prev.Npwp != nil {
+				v, err := t.cipher.OpenString(fieldNPWP, prev.Npwp)
+				if err != nil {
+					return err
+				}
+				b.NpwpMasked = strPtr(maskID(v))
+			}
+			before = b
+		case !isNoRows(err):
+			return fmt.Errorf("employee: tax profile: %w", err)
+		}
 		if err := t.q.UpsertTaxProfile(ctx, employeedb.UpsertTaxProfileParams{
 			TenantID: c.Tenant.ID, EmployeeID: id, EffectiveFrom: from, Npwp: sealed, NpwpBidx: bidx,
 			PtkpStatus: string(in.PtkpStatus), CreatedBy: c.createdBy(),
 		}); err != nil {
 			return fmt.Errorf("employee: upsert tax profile: %w", err)
 		}
-		if err := writeAudit(ctx, t, c, audit.Entry{
-			Action: ActionTaxProfileSet, EntityType: auditEntityTaxProfile, EntityID: id, After: snap,
+		if err := writeAudit(ctx, t, c, id, audit.Entry{
+			Action: ActionTaxProfileSet, EntityType: auditEntityTaxProfile, EntityID: id, Before: before, After: snap,
 		}); err != nil {
 			return err
 		}
@@ -270,7 +288,7 @@ func (s *Service) SetBpjs(ctx context.Context, c Caller, id uuid.UUID, in httpap
 		out = bpjsOut(b)
 		after := out
 		after.UpdatedAt = nil
-		return writeAudit(ctx, t, c, audit.Entry{
+		return writeAudit(ctx, t, c, id, audit.Entry{
 			Action: ActionBpjsSet, EntityType: auditEntityBpjs, EntityID: id, Before: before, After: after,
 		})
 	})
@@ -366,7 +384,7 @@ func (s *Service) CreateBankAccount(ctx context.Context, c Caller, id uuid.UUID,
 		if out, err = s.bankOut(t, row); err != nil {
 			return err
 		}
-		return writeAudit(ctx, t, c, audit.Entry{
+		return writeAudit(ctx, t, c, id, audit.Entry{
 			Action: ActionBankAccountCreate, EntityType: auditEntityBankAccount, EntityID: row.ID, After: bankSnap(out),
 		})
 	})
@@ -413,7 +431,7 @@ func (s *Service) UpdateBankAccount(ctx context.Context, c Caller, id, accountID
 		if out, err = s.bankOut(t, row); err != nil {
 			return err
 		}
-		return writeAudit(ctx, t, c, audit.Entry{
+		return writeAudit(ctx, t, c, id, audit.Entry{
 			Action: ActionBankAccountUpdate, EntityType: auditEntityBankAccount, EntityID: accountID,
 			Before: bankSnap(before), After: bankSnap(out),
 		})
@@ -451,7 +469,7 @@ func (s *Service) DeleteBankAccount(ctx context.Context, c Caller, id, accountID
 		if err := t.q.DeleteBankAccount(ctx, accountID); err != nil {
 			return fmt.Errorf("employee: delete bank account: %w", err)
 		}
-		return writeAudit(ctx, t, c, audit.Entry{
+		return writeAudit(ctx, t, c, id, audit.Entry{
 			Action: ActionBankAccountDelete, EntityType: auditEntityBankAccount, EntityID: accountID, Before: bankSnap(before),
 		})
 	})

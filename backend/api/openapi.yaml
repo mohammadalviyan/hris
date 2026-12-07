@@ -2173,6 +2173,52 @@ paths:
                 $ref: '#/components/schemas/SalaryValidationProblem'
         default:
           $ref: '#/components/responses/Problem'
+  /api/v1/employees/{id}/history:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      operationId: listEmployeeHistory
+      tags: [employees]
+      summary: Riwayat perubahan karyawan (tab Riwayat perubahan K02)
+      description: |
+        Perubahan data karyawan dari log audit, terbaru dulu (`at` lalu `id`
+        menurun), paginasi cursor (25 per halaman bawaan). Izin dan jangkauan
+        sama dengan `GET /employees/{id}` (`employees.view`): tanpa izin →
+        403, karyawan di luar jangkauan → 404.
+
+        Setiap entri memuat pelaku (`actor.name` = "Sistem" bila tanpa
+        pengguna), kode `action` dengan `label` Bahasa Indonesia, dan
+        `changes` (field yang berbeda antara sebelum dan sesudah). Nilai
+        sensitif tidak pernah dikirim: NIK, NPWP, dan nomor rekening hanya
+        dalam bentuk ter-mask (`kind` = `sensitive`). `employee.reveal` dan
+        unduhan dokumen tidak membawa nilai (mis. label "NIK ditampilkan").
+
+        Penyaringan per pemanggil: entri gaji (`employee.salary.*`) hanya
+        untuk pemegang `employees.salary.view` (Super Admin, Payroll Admin);
+        entri dokumen (`employee.document.*`, `employee.contract.download`)
+        dan field `contract.document` hanya untuk pemegang
+        `employees.documents.view` (Super Admin, HR Admin). Entri lain
+        tampil untuk semua yang menjangkau karyawan ini.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Satu halaman riwayat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeHistoryPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
 components:
   securitySchemes:
     sessionCookie:
@@ -4132,6 +4178,129 @@ components:
           properties:
             min_wage:
               $ref: '#/components/schemas/MinWageCheck'
+    EmployeeHistoryPage:
+      allOf:
+        - $ref: '#/components/schemas/CursorPage'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/EmployeeHistoryEntry'
+    EmployeeHistoryAction:
+      description: |
+        Kode aksi log audit yang tampil di riwayat karyawan:
+        `employee.create` Karyawan ditambahkan · `employee.update` Data
+        karyawan diubah · `employee.reveal` NIK/NPWP/nomor rekening
+        ditampilkan · `employee.job.create` Jabatan baru dicatat ·
+        `employee.contract.create` Kontrak ditambahkan ·
+        `employee.contract.download` Dokumen kontrak diunduh ·
+        `employee.family.replace` Data keluarga diubah ·
+        `employee.tax_profile.set` Profil pajak diubah · `employee.bpjs.set`
+        Data BPJS diubah · `employee.bank_account.create`/`.update`/`.delete`
+        Rekening ditambahkan/diubah/dihapus · `employee.document.create`/
+        `.delete`/`.download` Dokumen diunggah/dihapus/diunduh ·
+        `employee.salary.create` Gaji baru dicatat.
+      type: string
+      enum:
+        - employee.create
+        - employee.update
+        - employee.reveal
+        - employee.job.create
+        - employee.contract.create
+        - employee.contract.download
+        - employee.family.replace
+        - employee.tax_profile.set
+        - employee.bpjs.set
+        - employee.bank_account.create
+        - employee.bank_account.update
+        - employee.bank_account.delete
+        - employee.document.create
+        - employee.document.delete
+        - employee.document.download
+        - employee.salary.create
+    EmployeeHistoryActor:
+      description: Pelaku perubahan.
+      type: object
+      required: [user_id, name]
+      properties:
+        user_id:
+          description: Pengguna pelaku; `null` untuk sistem (job, `hrisctl`).
+          type: [string, 'null']
+          format: uuid
+        name:
+          description: |
+            Nama karyawan yang tertaut ke pengguna, email pengguna bila belum
+            tertaut, atau "Sistem" bila `user_id` = `null`.
+          type: string
+          examples: [Rina Wijaya]
+    EmployeeHistoryChange:
+      description: Satu field yang berubah. Nilai sudah siap tampil kecuali tanggal.
+      type: object
+      required: [field, label, kind, before, after]
+      properties:
+        field:
+          description: |
+            Kode field yang stabil, mis. `full_name`, `nik`, `job.branch`,
+            `contract.end_date`, `tax.ptkp_status`, `bank_account.account_number`,
+            `salary.effective_from`.
+          type: string
+          examples: [job.branch]
+        label:
+          description: Nama field dalam Bahasa Indonesia, sentence case.
+          type: string
+          examples: [Cabang]
+        kind:
+          description: |
+            `text`: teks siap tampil (nilai enum sudah diterjemahkan, referensi
+            sudah berupa nama). `date`: tanggal `YYYY-MM-DD`, format di klien
+            (`4 Des 2026`). `sensitive`: NIK, NPWP, atau nomor rekening dalam
+            bentuk ter-mask, tanpa tombol Tampilkan.
+          type: string
+          enum: [text, date, sensitive]
+        before:
+          description: Nilai sebelum; `null` bila sebelumnya kosong atau data baru dibuat.
+          type: [string, 'null']
+          examples: [Kantor Pusat Jakarta]
+        after:
+          description: Nilai sesudah; `null` bila dikosongkan atau data dihapus.
+          type: [string, 'null']
+          examples: [Cabang Bandung]
+    EmployeeHistoryEntry:
+      type: object
+      required: [id, at, actor, action, label, detail, changes]
+      properties:
+        id:
+          description: Id entri log audit.
+          type: string
+          format: uuid
+        at:
+          type: string
+          format: date-time
+        actor:
+          $ref: '#/components/schemas/EmployeeHistoryActor'
+        action:
+          $ref: '#/components/schemas/EmployeeHistoryAction'
+        label:
+          description: |
+            Ringkasan aksi dalam Bahasa Indonesia, mis. "Data karyawan diubah"
+            atau "NIK ditampilkan". Klien menulisnya bersama pelaku
+            ("NIK ditampilkan oleh Rina Wijaya").
+          type: string
+          examples: [NIK ditampilkan]
+        detail:
+          description: |
+            Keterangan singkat tanpa data sensitif: tanggal berlaku untuk
+            jabatan, profil pajak, dan gaji ("Berlaku mulai 1 Mar 2025"), jenis
+            dokumen ("KTP"), atau kode bank rekening ("Kode bank 014"); `null`
+            bila tidak ada.
+          type: [string, 'null']
+        changes:
+          description: Field yang berubah, urut seperti form. Kosong untuk aksi tanpa perubahan data (tampilkan, unduh).
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeHistoryChange'
   responses:
     Problem:
       description: Error dalam format problem+json.

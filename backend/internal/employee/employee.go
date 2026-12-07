@@ -167,8 +167,11 @@ func (s *Service) inTx(ctx context.Context, c Caller, fn func(t *txn) error) err
 	})
 }
 
-func writeAudit(ctx context.Context, t *txn, c Caller, e audit.Entry) error {
+// writeAudit records e about employee employeeID, so the entry shows in
+// the employee's history (audit_logs.employee_id).
+func writeAudit(ctx context.Context, t *txn, c Caller, employeeID uuid.UUID, e audit.Entry) error {
 	e.IP = c.IP
+	e.EmployeeID = employeeID
 	_, err := audit.Write(ctx, t.tx, c.session(), e)
 	return err
 }
