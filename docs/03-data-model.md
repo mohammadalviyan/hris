@@ -109,10 +109,10 @@ Gaji hanya ditulis dan dibaca Super Admin dan Payroll Admin (keputusan #11). Kar
 
 | Tabel | Kolom kunci |
 | --- | --- |
-| work_schedules | name, days_of_week, start_time, end_time, break_minutes, late_tolerance_min |
-| attendance_policies | branch_id, schedule_id, require_face, require_geofence, allow_outside_with_reason |
-| holidays | date, name, type (`national`/`collective_leave`), source (dasar hukum, mis. SKB 3 Menteri). Tabel platform, diisi per tahun lewat seed atau `hrisctl` |
-| company_holidays | date, name, entity_id nullable (null = semua entitas tenant) |
+| work_schedules | name (unik per tenant tanpa beda huruf besar), days_of_week (`integer[]`, ISO 1 = Senin … 7 = Minggu, 1–7 hari), start_time, end_time (`time`, jam lokal zona waktu cabang, end > start: tanpa shift lintas tengah malam), break_minutes (0–240, lebih pendek dari rentang kerja), late_tolerance_min (0–120). Berlaku untuk seluruh tenant, dipilih per cabang lewat kebijakan |
+| attendance_policies | branch_id (unik: satu kebijakan per cabang, ikut terhapus bila cabang dihapus), schedule_id (jadwal yang dipakai tidak bisa dihapus), require_face, require_geofence (butuh titik lokasi cabang), allow_outside_with_reason (hanya bila require_geofence) |
+| holidays | date, name, type (`national`/`collective_leave`), source (dasar hukum, mis. SKB 3 Menteri). Tabel platform tanpa `tenant_id`, unik per (date, type), diisi per tahun lewat `hrisctl holidays import` dari `backend/seed/holidays` |
+| company_holidays | date (2000–2100), name, entity_id nullable (null = semua entitas tenant); unik per (date, entity_id) dengan `NULLS NOT DISTINCT`; entitas yang masih punya libur perusahaan tidak bisa dihapus |
 | consents | employee_id, kind (`biometric`), text_version, granted_at, revoked_at |
 | face_enrollments | employee_id, consent_id, embedding 🔒, provider, provider_ref, quality_score, status |
 | attendance_records | employee_id, work_date (unik per karyawan), clock_in_at, clock_out_at (keduanya nullable), clock_in_lat/lng/accuracy_m, clock_out_lat/lng/accuracy_m, branch_id, inside_geofence, face_score, liveness_passed, selfie_object_key, ip, user_agent, status (`present`/`late`/`absent`/`leave`/`sick`/`business_trip`/`holiday`/`day_off`), leave_request_id (nullable, sumber status `leave`/`sick`/`business_trip`), outside_geofence_approved (bool), missing_clock_out (bool), is_manual (bool) |

@@ -468,8 +468,11 @@ export interface paths {
          * @description Untuk pemegang `organization.manage` yang menjangkau cabang ini (scope
          *     cabang, scope entitasnya, atau Super Admin); di luar scope → 404.
          *     Entitas cabang tidak bisa dipindah. Field yang tidak dikirim tetap;
-         *     field opsional yang dikirim `null` dikosongkan. Tercatat di log audit
-         *     (`branch.update`).
+         *     field opsional yang dikirim `null` dikosongkan. Titik (`latitude`,
+         *     `longitude`) dan `geofence_radius_m` adalah geofence clock-in yang
+         *     diatur dari peta di S02. Mengosongkan titik selagi kebijakan
+         *     kehadiran cabang mewajibkan geofence → 422 `invalid` di `latitude`.
+         *     Tercatat di log audit (`branch.update`).
          */
         patch: operations["updateBranch"];
         trace?: never;
@@ -1518,6 +1521,222 @@ export interface paths {
          */
         post: operations["commitEmployeeImport"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar jadwal kerja
+         * @description Daftar referensi seluruh tenant untuk pemegang
+         *     `settings.attendance_leave` (Super Admin, HR Admin). Tanpa paginasi,
+         *     urut nama. `branch_count` = jumlah cabang yang kebijakan kehadirannya
+         *     memakai jadwal ini, termasuk cabang di luar scope pemanggil.
+         */
+        get: operations["listWorkSchedules"];
+        put?: never;
+        /**
+         * Tambah jadwal kerja
+         * @description Nama unik per tenant tanpa beda huruf besar (422 `duplicate` di
+         *     `name`). Jam adalah jam dinding lokal `HH:MM` yang dibaca dalam zona
+         *     waktu cabang pemakainya. `end_time` harus setelah `start_time` (tanpa
+         *     shift lewat tengah malam di v1; 422 `invalid` di `end_time`), dan
+         *     `break_minutes` harus lebih pendek dari rentang jam kerja (422
+         *     `invalid` di `break_minutes`). `days_of_week` disimpan urut. Tercatat
+         *     di log audit (`work_schedule.create`).
+         */
+        post: operations["createWorkSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-schedules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ubah jadwal kerja
+         * @description Mengganti seluruh isi jadwal (semua field wajib dikirim) dengan
+         *     aturan yang sama dengan `POST`. Perubahan berlaku untuk perhitungan
+         *     kehadiran berikutnya di semua cabang pemakainya; status kehadiran
+         *     yang sudah tercatat tidak dihitung ulang. Tercatat di log audit
+         *     (`work_schedule.update`).
+         */
+        put: operations["updateWorkSchedule"];
+        post?: never;
+        /**
+         * Hapus jadwal kerja
+         * @description Jadwal yang masih dipakai kebijakan kehadiran cabang → 409 dengan
+         *     `detail` berisi jumlah cabangnya, mis. "Jadwal Kantor pusat masih
+         *     dipakai 3 cabang. Ganti jadwal di kebijakan cabang itu sebelum
+         *     menghapus." Tercatat di log audit (`work_schedule.delete`).
+         */
+        delete: operations["deleteWorkSchedule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/attendance-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kebijakan kehadiran semua cabang
+         * @description Satu baris per cabang dalam scope pemanggil untuk
+         *     `settings.attendance_leave` (aturan scope sama dengan
+         *     `GET /branches`), beserta titik dan radius geofence cabang dan
+         *     kebijakannya (`policy` = `null` bila belum diatur). Tanpa paginasi,
+         *     urut nama entitas lalu nama cabang.
+         */
+        get: operations["listAttendancePolicies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches/{id}/attendance-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Kebijakan kehadiran satu cabang
+         * @description Cabang di luar scope pemanggil → 404. Cabang tanpa kebijakan → 200
+         *     dengan `policy` = `null`.
+         */
+        get: operations["getBranchAttendancePolicy"];
+        /**
+         * Atur kebijakan kehadiran cabang
+         * @description Membuat atau mengganti kebijakan cabang (satu per cabang). Cabang di
+         *     luar scope → 404. Jadwal tidak ada → 422 `invalid` di `schedule_id`.
+         *     `require_geofence` butuh titik lokasi cabang (`latitude`,
+         *     `longitude` di `PATCH /branches/{id}`); tanpa titik → 422 `invalid`
+         *     di `require_geofence`. `allow_outside_with_reason` hanya bermakna
+         *     bila `require_geofence` aktif; dikirim `true` tanpanya → 422
+         *     `invalid` di `allow_outside_with_reason`. Tercatat di log audit
+         *     (`attendance_policy.create` atau `attendance_policy.update`).
+         */
+        put: operations["setBranchAttendancePolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kalender libur satu tahun
+         * @description Untuk setiap pengguna yang sudah login (form cuti, kalender tim,
+         *     clock-in). Gabungan libur nasional dan cuti bersama dari data
+         *     platform (`kind` `national`/`collective_leave`, `source` = dasar
+         *     hukum) dengan libur perusahaan (`kind` `company`, `id` untuk
+         *     menghapusnya). Libur perusahaan yang tampil: yang berlaku untuk semua
+         *     entitas, ditambah yang khusus entitas yang terlihat oleh pemanggil
+         *     (Super Admin semua; pengguna lain entitas jabatan aktifnya sendiri
+         *     dan entitas dalam scope-nya, termasuk entitas pemilik cabang di
+         *     scope cabang). Urut tanggal, lalu `national`, `collective_leave`,
+         *     `company`, lalu nama. Satu tanggal bisa muncul lebih dari sekali.
+         *     Tahun yang belum diisi platform hanya berisi libur perusahaan.
+         */
+        get: operations["listHolidays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/company-holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daftar libur perusahaan
+         * @description Libur perusahaan satu tahun untuk pemegang
+         *     `settings.attendance_leave`: yang berlaku untuk semua entitas,
+         *     ditambah yang khusus entitas dalam scope pemanggil (Super Admin
+         *     semua; admin lain entitas di scope entitas dan entitas pemilik
+         *     cabang di scope cabang). Urut tanggal lalu nama.
+         */
+        get: operations["listCompanyHolidays"];
+        put?: never;
+        /**
+         * Tambah libur perusahaan
+         * @description `entity_id` kosong = berlaku untuk semua entitas, hanya untuk Super
+         *     Admin (admin lain → 422 `invalid` di `entity_id`). Dengan
+         *     `entity_id`, scope entitas pemanggil harus mencakup entitas itu;
+         *     entitas tidak ada atau di luar scope → 422 `invalid` di `entity_id`.
+         *     Tanggal antara tahun 2000 dan 2100. Satu libur per tanggal per
+         *     entitas (atau per tanggal untuk semua entitas): duplikat → 422
+         *     `duplicate` di `date`. Tercatat di log audit
+         *     (`company_holiday.create`).
+         */
+        post: operations["createCompanyHoliday"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/company-holidays/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Hapus libur perusahaan
+         * @description Libur yang tidak tampil di `GET /company-holidays` bagi pemanggil →
+         *     404. Libur untuk semua entitas hanya bisa dihapus Super Admin; admin
+         *     lain → 403. Tercatat di log audit (`company_holiday.delete`).
+         */
+        delete: operations["deleteCompanyHoliday"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2904,6 +3123,159 @@ export interface components {
              * @description Waktu commit selesai; `null` sebelum itu.
              */
             committed_at: string | null;
+        };
+        /**
+         * @description Jam dinding lokal `HH:MM` (24 jam), dibaca dalam zona waktu cabang.
+         * @example 08:00
+         */
+        LocalTime: string;
+        WorkSchedule: {
+            /** Format: uuid */
+            id: string;
+            /** @example Kantor pusat */
+            name: string;
+            /**
+             * @description Hari kerja sebagai hari ISO (1 = Senin … 7 = Minggu), urut naik.
+             * @example [
+             *       1,
+             *       2,
+             *       3,
+             *       4,
+             *       5
+             *     ]
+             */
+            days_of_week: number[];
+            start_time: components["schemas"]["LocalTime"];
+            end_time: components["schemas"]["LocalTime"];
+            /**
+             * Format: int32
+             * @description Lama istirahat dalam menit.
+             */
+            break_minutes: number;
+            /**
+             * Format: int32
+             * @description Toleransi telat dalam menit setelah `start_time`.
+             */
+            late_tolerance_min: number;
+            /**
+             * Format: int32
+             * @description Jumlah cabang (seluruh tenant) yang kebijakan kehadirannya memakai jadwal ini.
+             */
+            branch_count: number;
+        };
+        WorkScheduleList: {
+            items: components["schemas"]["WorkSchedule"][];
+        };
+        /** @description Isi lengkap jadwal kerja, untuk `POST` dan `PUT`. */
+        WorkScheduleInput: {
+            name: string;
+            days_of_week: number[];
+            start_time: components["schemas"]["LocalTime"];
+            end_time: components["schemas"]["LocalTime"];
+            /** Format: int32 */
+            break_minutes: number;
+            /** Format: int32 */
+            late_tolerance_min: number;
+        };
+        AttendancePolicy: {
+            /** Format: uuid */
+            schedule_id: string;
+            schedule_name: string;
+            /** @description Clock-in wajib verifikasi wajah. */
+            require_face: boolean;
+            /** @description Clock-in wajib di dalam radius geofence cabang. */
+            require_geofence: boolean;
+            /** @description Clock-in di luar geofence diterima dengan alasan (approval atasan). Hanya bila `require_geofence`. */
+            allow_outside_with_reason: boolean;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        AttendancePolicyInput: {
+            /** Format: uuid */
+            schedule_id: string;
+            require_face: boolean;
+            require_geofence: boolean;
+            allow_outside_with_reason: boolean;
+        };
+        /** @description Cabang dengan titik geofence dan kebijakan kehadirannya. Titik dan radius diubah lewat `PATCH /branches/{id}`. */
+        BranchAttendancePolicy: {
+            /** Format: uuid */
+            branch_id: string;
+            branch_name: string;
+            /** Format: uuid */
+            entity_id: string;
+            entity_name: string;
+            time_zone: components["schemas"]["TimeZone"];
+            /** Format: double */
+            latitude: number | null;
+            /** Format: double */
+            longitude: number | null;
+            /** Format: int32 */
+            geofence_radius_m: number;
+            /** @description `null` bila cabang belum punya kebijakan. */
+            policy: components["schemas"]["AttendancePolicy"] | null;
+        };
+        BranchAttendancePolicyList: {
+            items: components["schemas"]["BranchAttendancePolicy"][];
+        };
+        /**
+         * @description `national` libur nasional dan `collective_leave` cuti bersama (data
+         *     platform per tahun, dari keputusan pemerintah); `company` libur
+         *     perusahaan yang diatur HR.
+         * @enum {string}
+         */
+        HolidayKind: "national" | "collective_leave" | "company";
+        Holiday: {
+            /** Format: date */
+            date: string;
+            /** @example Hari Raya Idul Fitri 1447 Hijriah */
+            name: string;
+            kind: components["schemas"]["HolidayKind"];
+            /** @description Dasar hukum libur platform (mis. SKB 3 Menteri); `null` untuk libur perusahaan. */
+            source: string | null;
+            /**
+             * Format: uuid
+             * @description Id libur perusahaan (untuk `DELETE /company-holidays/{id}`); `null` untuk libur platform.
+             */
+            id: string | null;
+            /**
+             * Format: uuid
+             * @description Entitas libur perusahaan; `null` bila berlaku untuk semua entitas atau libur platform.
+             */
+            entity_id: string | null;
+            entity_name: string | null;
+        };
+        HolidayList: {
+            /** Format: int32 */
+            year: number;
+            items: components["schemas"]["Holiday"][];
+        };
+        CompanyHoliday: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            date: string;
+            /** @example Ulang tahun perusahaan */
+            name: string;
+            /**
+             * Format: uuid
+             * @description `null` = berlaku untuk semua entitas.
+             */
+            entity_id: string | null;
+            entity_name: string | null;
+        };
+        CompanyHolidayList: {
+            items: components["schemas"]["CompanyHoliday"][];
+        };
+        CompanyHolidayCreate: {
+            /** Format: date */
+            date: string;
+            name: string;
+            /**
+             * Format: uuid
+             * @description Kosongkan untuk semua entitas (hanya Super Admin).
+             */
+            entity_id?: string;
         };
     };
     responses: {
@@ -5231,6 +5603,319 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listWorkSchedules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Semua jadwal kerja tenant. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkScheduleList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createWorkSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkScheduleInput"];
+            };
+        };
+        responses: {
+            /** @description Jadwal dibuat. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkSchedule"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateWorkSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkScheduleInput"];
+            };
+        };
+        responses: {
+            /** @description Jadwal setelah diubah. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkSchedule"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteWorkSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Jadwal dihapus. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listAttendancePolicies: {
+        parameters: {
+            query?: {
+                /** @description Hanya cabang milik entitas ini. */
+                entity_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cabang dalam scope dan kebijakannya. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchAttendancePolicyList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBranchAttendancePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cabang dan kebijakannya. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchAttendancePolicy"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setBranchAttendancePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendancePolicyInput"];
+            };
+        };
+        responses: {
+            /** @description Cabang dan kebijakannya setelah disimpan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchAttendancePolicy"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listHolidays: {
+        parameters: {
+            query: {
+                /** @description Tahun kalender. */
+                year: number;
+                /**
+                 * @description Hanya libur perusahaan untuk semua entitas dan untuk entitas ini.
+                 *     Entitas yang tidak terlihat oleh pemanggil → 422 `invalid`.
+                 */
+                entity_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Libur dalam tahun itu. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listCompanyHolidays: {
+        parameters: {
+            query: {
+                /** @description Tahun kalender. */
+                year: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Libur perusahaan dalam tahun itu. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyHolidayList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createCompanyHoliday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyHolidayCreate"];
+            };
+        };
+        responses: {
+            /** @description Libur perusahaan dibuat. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyHoliday"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteCompanyHoliday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Libur dihapus. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             default: components["responses"]["Problem"];
         };
     };

@@ -37,6 +37,7 @@ func TestAuthorize(t *testing.T) {
 		{name: "no operation passes to the router", wantStatus: http.StatusOK},
 		{name: "public operation needs no subject", op: "Login", wantStatus: http.StatusOK},
 		{name: "own-account operation needs no subject", op: "GetMe", wantStatus: http.StatusOK},
+		{name: "signed-in operation that reads the subject loads it", op: "ListHolidays", sub: employee(), wantStatus: http.StatusOK, wantLoad: true},
 		{name: "hr admin lists employees", op: "TestListEmployees", sub: hrAdmin(), wantStatus: http.StatusOK, wantLoad: true},
 		{name: "manager lists the team", op: "TestListEmployees", sub: manager(), wantStatus: http.StatusOK, wantLoad: true},
 		{name: "employee may not list employees", op: "TestListEmployees", sub: employee(), wantStatus: http.StatusForbidden, wantType: httpapi.ProblemTypeForbidden, wantLoad: true},

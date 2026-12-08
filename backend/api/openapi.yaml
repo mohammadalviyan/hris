@@ -63,6 +63,16 @@ tags:
 
       Draf form K03 (`/employee-drafts`) disimpan di server, terenkripsi,
       pribadi bagi pembuatnya, dan berlaku 30 hari sejak terakhir disimpan.
+  - name: attendance
+    description: |
+      Pengaturan kehadiran (S02, S03 sebagian; HRIS-014): jadwal kerja,
+      kebijakan kehadiran per cabang, dan kalender libur. Jadwal kerja adalah
+      daftar referensi seluruh tenant; kebijakan mengikuti scope cabang
+      pemanggil. Libur nasional dan cuti bersama adalah data platform per
+      tahun (hanya-baca); libur perusahaan diatur HR per entitas atau untuk
+      semua entitas. Pengelolaan butuh `settings.attendance_leave` (Super
+      Admin, HR Admin); `GET /holidays` terbuka bagi setiap pengguna yang
+      sudah login.
 paths:
   /healthz:
     get:
@@ -736,8 +746,11 @@ paths:
         Untuk pemegang `organization.manage` yang menjangkau cabang ini (scope
         cabang, scope entitasnya, atau Super Admin); di luar scope → 404.
         Entitas cabang tidak bisa dipindah. Field yang tidak dikirim tetap;
-        field opsional yang dikirim `null` dikosongkan. Tercatat di log audit
-        (`branch.update`).
+        field opsional yang dikirim `null` dikosongkan. Titik (`latitude`,
+        `longitude`) dan `geofence_radius_m` adalah geofence clock-in yang
+        diatur dari peta di S02. Mengosongkan titik selagi kebijakan
+        kehadiran cabang mewajibkan geofence → 422 `invalid` di `latitude`.
+        Tercatat di log audit (`branch.update`).
       security:
         - sessionCookie: []
           csrfToken: []
@@ -2655,6 +2668,386 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/work-schedules:
+    get:
+      operationId: listWorkSchedules
+      tags: [attendance]
+      summary: Daftar jadwal kerja
+      description: |
+        Daftar referensi seluruh tenant untuk pemegang
+        `settings.attendance_leave` (Super Admin, HR Admin). Tanpa paginasi,
+        urut nama. `branch_count` = jumlah cabang yang kebijakan kehadirannya
+        memakai jadwal ini, termasuk cabang di luar scope pemanggil.
+      responses:
+        '200':
+          description: Semua jadwal kerja tenant.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkScheduleList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createWorkSchedule
+      tags: [attendance]
+      summary: Tambah jadwal kerja
+      description: |
+        Nama unik per tenant tanpa beda huruf besar (422 `duplicate` di
+        `name`). Jam adalah jam dinding lokal `HH:MM` yang dibaca dalam zona
+        waktu cabang pemakainya. `end_time` harus setelah `start_time` (tanpa
+        shift lewat tengah malam di v1; 422 `invalid` di `end_time`), dan
+        `break_minutes` harus lebih pendek dari rentang jam kerja (422
+        `invalid` di `break_minutes`). `days_of_week` disimpan urut. Tercatat
+        di log audit (`work_schedule.create`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkScheduleInput'
+      responses:
+        '201':
+          description: Jadwal dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkSchedule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/work-schedules/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    put:
+      operationId: updateWorkSchedule
+      tags: [attendance]
+      summary: Ubah jadwal kerja
+      description: |
+        Mengganti seluruh isi jadwal (semua field wajib dikirim) dengan
+        aturan yang sama dengan `POST`. Perubahan berlaku untuk perhitungan
+        kehadiran berikutnya di semua cabang pemakainya; status kehadiran
+        yang sudah tercatat tidak dihitung ulang. Tercatat di log audit
+        (`work_schedule.update`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkScheduleInput'
+      responses:
+        '200':
+          description: Jadwal setelah diubah.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkSchedule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteWorkSchedule
+      tags: [attendance]
+      summary: Hapus jadwal kerja
+      description: |
+        Jadwal yang masih dipakai kebijakan kehadiran cabang → 409 dengan
+        `detail` berisi jumlah cabangnya, mis. "Jadwal Kantor pusat masih
+        dipakai 3 cabang. Ganti jadwal di kebijakan cabang itu sebelum
+        menghapus." Tercatat di log audit (`work_schedule.delete`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '204':
+          description: Jadwal dihapus.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/attendance-policies:
+    get:
+      operationId: listAttendancePolicies
+      tags: [attendance]
+      summary: Kebijakan kehadiran semua cabang
+      description: |
+        Satu baris per cabang dalam scope pemanggil untuk
+        `settings.attendance_leave` (aturan scope sama dengan
+        `GET /branches`), beserta titik dan radius geofence cabang dan
+        kebijakannya (`policy` = `null` bila belum diatur). Tanpa paginasi,
+        urut nama entitas lalu nama cabang.
+      parameters:
+        - name: entity_id
+          in: query
+          description: Hanya cabang milik entitas ini.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Cabang dalam scope dan kebijakannya.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchAttendancePolicyList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/branches/{id}/attendance-policy:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    get:
+      operationId: getBranchAttendancePolicy
+      tags: [attendance]
+      summary: Kebijakan kehadiran satu cabang
+      description: |
+        Cabang di luar scope pemanggil → 404. Cabang tanpa kebijakan → 200
+        dengan `policy` = `null`.
+      responses:
+        '200':
+          description: Cabang dan kebijakannya.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchAttendancePolicy'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: setBranchAttendancePolicy
+      tags: [attendance]
+      summary: Atur kebijakan kehadiran cabang
+      description: |
+        Membuat atau mengganti kebijakan cabang (satu per cabang). Cabang di
+        luar scope → 404. Jadwal tidak ada → 422 `invalid` di `schedule_id`.
+        `require_geofence` butuh titik lokasi cabang (`latitude`,
+        `longitude` di `PATCH /branches/{id}`); tanpa titik → 422 `invalid`
+        di `require_geofence`. `allow_outside_with_reason` hanya bermakna
+        bila `require_geofence` aktif; dikirim `true` tanpanya → 422
+        `invalid` di `allow_outside_with_reason`. Tercatat di log audit
+        (`attendance_policy.create` atau `attendance_policy.update`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendancePolicyInput'
+      responses:
+        '200':
+          description: Cabang dan kebijakannya setelah disimpan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchAttendancePolicy'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/holidays:
+    get:
+      operationId: listHolidays
+      tags: [attendance]
+      summary: Kalender libur satu tahun
+      description: |
+        Untuk setiap pengguna yang sudah login (form cuti, kalender tim,
+        clock-in). Gabungan libur nasional dan cuti bersama dari data
+        platform (`kind` `national`/`collective_leave`, `source` = dasar
+        hukum) dengan libur perusahaan (`kind` `company`, `id` untuk
+        menghapusnya). Libur perusahaan yang tampil: yang berlaku untuk semua
+        entitas, ditambah yang khusus entitas yang terlihat oleh pemanggil
+        (Super Admin semua; pengguna lain entitas jabatan aktifnya sendiri
+        dan entitas dalam scope-nya, termasuk entitas pemilik cabang di
+        scope cabang). Urut tanggal, lalu `national`, `collective_leave`,
+        `company`, lalu nama. Satu tanggal bisa muncul lebih dari sekali.
+        Tahun yang belum diisi platform hanya berisi libur perusahaan.
+      parameters:
+        - name: year
+          in: query
+          required: true
+          description: Tahun kalender.
+          schema:
+            type: integer
+            format: int32
+            minimum: 2000
+            maximum: 2100
+        - name: entity_id
+          in: query
+          description: |
+            Hanya libur perusahaan untuk semua entitas dan untuk entitas ini.
+            Entitas yang tidak terlihat oleh pemanggil → 422 `invalid`.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Libur dalam tahun itu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HolidayList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/company-holidays:
+    get:
+      operationId: listCompanyHolidays
+      tags: [attendance]
+      summary: Daftar libur perusahaan
+      description: |
+        Libur perusahaan satu tahun untuk pemegang
+        `settings.attendance_leave`: yang berlaku untuk semua entitas,
+        ditambah yang khusus entitas dalam scope pemanggil (Super Admin
+        semua; admin lain entitas di scope entitas dan entitas pemilik
+        cabang di scope cabang). Urut tanggal lalu nama.
+      parameters:
+        - name: year
+          in: query
+          required: true
+          description: Tahun kalender.
+          schema:
+            type: integer
+            format: int32
+            minimum: 2000
+            maximum: 2100
+      responses:
+        '200':
+          description: Libur perusahaan dalam tahun itu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyHolidayList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createCompanyHoliday
+      tags: [attendance]
+      summary: Tambah libur perusahaan
+      description: |
+        `entity_id` kosong = berlaku untuk semua entitas, hanya untuk Super
+        Admin (admin lain → 422 `invalid` di `entity_id`). Dengan
+        `entity_id`, scope entitas pemanggil harus mencakup entitas itu;
+        entitas tidak ada atau di luar scope → 422 `invalid` di `entity_id`.
+        Tanggal antara tahun 2000 dan 2100. Satu libur per tanggal per
+        entitas (atau per tanggal untuk semua entitas): duplikat → 422
+        `duplicate` di `date`. Tercatat di log audit
+        (`company_holiday.create`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyHolidayCreate'
+      responses:
+        '201':
+          description: Libur perusahaan dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyHoliday'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/company-holidays/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ID'
+    delete:
+      operationId: deleteCompanyHoliday
+      tags: [attendance]
+      summary: Hapus libur perusahaan
+      description: |
+        Libur yang tidak tampil di `GET /company-holidays` bagi pemanggil →
+        404. Libur untuk semua entitas hanya bisa dihapus Super Admin; admin
+        lain → 403. Tercatat di log audit (`company_holiday.delete`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '204':
+          description: Libur dihapus.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
 components:
@@ -5080,6 +5473,246 @@ components:
           description: Waktu commit selesai; `null` sebelum itu.
           type: [string, 'null']
           format: date-time
+    LocalTime:
+      description: Jam dinding lokal `HH:MM` (24 jam), dibaca dalam zona waktu cabang.
+      type: string
+      pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+      examples: ['08:00']
+    WorkSchedule:
+      type: object
+      required: [id, name, days_of_week, start_time, end_time, break_minutes, late_tolerance_min, branch_count]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          examples: [Kantor pusat]
+        days_of_week:
+          description: Hari kerja sebagai hari ISO (1 = Senin … 7 = Minggu), urut naik.
+          type: array
+          items:
+            type: integer
+            format: int32
+          examples: [[1, 2, 3, 4, 5]]
+        start_time:
+          $ref: '#/components/schemas/LocalTime'
+        end_time:
+          $ref: '#/components/schemas/LocalTime'
+        break_minutes:
+          description: Lama istirahat dalam menit.
+          type: integer
+          format: int32
+        late_tolerance_min:
+          description: Toleransi telat dalam menit setelah `start_time`.
+          type: integer
+          format: int32
+        branch_count:
+          description: Jumlah cabang (seluruh tenant) yang kebijakan kehadirannya memakai jadwal ini.
+          type: integer
+          format: int32
+    WorkScheduleList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkSchedule'
+    WorkScheduleInput:
+      description: Isi lengkap jadwal kerja, untuk `POST` dan `PUT`.
+      type: object
+      additionalProperties: false
+      required: [name, days_of_week, start_time, end_time, break_minutes, late_tolerance_min]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        days_of_week:
+          type: array
+          minItems: 1
+          maxItems: 7
+          uniqueItems: true
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 7
+        start_time:
+          $ref: '#/components/schemas/LocalTime'
+        end_time:
+          $ref: '#/components/schemas/LocalTime'
+        break_minutes:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 240
+        late_tolerance_min:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 120
+    AttendancePolicy:
+      type: object
+      required: [schedule_id, schedule_name, require_face, require_geofence, allow_outside_with_reason, updated_at]
+      properties:
+        schedule_id:
+          type: string
+          format: uuid
+        schedule_name:
+          type: string
+        require_face:
+          description: Clock-in wajib verifikasi wajah.
+          type: boolean
+        require_geofence:
+          description: Clock-in wajib di dalam radius geofence cabang.
+          type: boolean
+        allow_outside_with_reason:
+          description: Clock-in di luar geofence diterima dengan alasan (approval atasan). Hanya bila `require_geofence`.
+          type: boolean
+        updated_at:
+          type: string
+          format: date-time
+    AttendancePolicyInput:
+      type: object
+      additionalProperties: false
+      required: [schedule_id, require_face, require_geofence, allow_outside_with_reason]
+      properties:
+        schedule_id:
+          type: string
+          format: uuid
+        require_face:
+          type: boolean
+        require_geofence:
+          type: boolean
+        allow_outside_with_reason:
+          type: boolean
+    BranchAttendancePolicy:
+      description: Cabang dengan titik geofence dan kebijakan kehadirannya. Titik dan radius diubah lewat `PATCH /branches/{id}`.
+      type: object
+      required: [branch_id, branch_name, entity_id, entity_name, time_zone, latitude, longitude, geofence_radius_m, policy]
+      properties:
+        branch_id:
+          type: string
+          format: uuid
+        branch_name:
+          type: string
+        entity_id:
+          type: string
+          format: uuid
+        entity_name:
+          type: string
+        time_zone:
+          $ref: '#/components/schemas/TimeZone'
+        latitude:
+          type: [number, 'null']
+          format: double
+        longitude:
+          type: [number, 'null']
+          format: double
+        geofence_radius_m:
+          type: integer
+          format: int32
+        policy:
+          description: '`null` bila cabang belum punya kebijakan.'
+          oneOf:
+            - $ref: '#/components/schemas/AttendancePolicy'
+            - type: 'null'
+    BranchAttendancePolicyList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BranchAttendancePolicy'
+    HolidayKind:
+      description: |
+        `national` libur nasional dan `collective_leave` cuti bersama (data
+        platform per tahun, dari keputusan pemerintah); `company` libur
+        perusahaan yang diatur HR.
+      type: string
+      enum: [national, collective_leave, company]
+    Holiday:
+      type: object
+      required: [date, name, kind, source, id, entity_id, entity_name]
+      properties:
+        date:
+          type: string
+          format: date
+        name:
+          type: string
+          examples: [Hari Raya Idul Fitri 1447 Hijriah]
+        kind:
+          $ref: '#/components/schemas/HolidayKind'
+        source:
+          description: Dasar hukum libur platform (mis. SKB 3 Menteri); `null` untuk libur perusahaan.
+          type: [string, 'null']
+        id:
+          description: Id libur perusahaan (untuk `DELETE /company-holidays/{id}`); `null` untuk libur platform.
+          type: [string, 'null']
+          format: uuid
+        entity_id:
+          description: Entitas libur perusahaan; `null` bila berlaku untuk semua entitas atau libur platform.
+          type: [string, 'null']
+          format: uuid
+        entity_name:
+          type: [string, 'null']
+    HolidayList:
+      type: object
+      required: [year, items]
+      properties:
+        year:
+          type: integer
+          format: int32
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Holiday'
+    CompanyHoliday:
+      type: object
+      required: [id, date, name, entity_id, entity_name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        name:
+          type: string
+          examples: [Ulang tahun perusahaan]
+        entity_id:
+          description: '`null` = berlaku untuk semua entitas.'
+          type: [string, 'null']
+          format: uuid
+        entity_name:
+          type: [string, 'null']
+    CompanyHolidayList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CompanyHoliday'
+    CompanyHolidayCreate:
+      type: object
+      additionalProperties: false
+      required: [date, name]
+      properties:
+        date:
+          type: string
+          format: date
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        entity_id:
+          description: Kosongkan untuk semua entitas (hanya Super Admin).
+          type: string
+          format: uuid
   responses:
     Problem:
       description: Error dalam format problem+json.

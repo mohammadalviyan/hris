@@ -140,6 +140,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 ### HRIS-014 Jadwal, kebijakan kehadiran, hari libur (S02, S03 sebagian)
 - Bergantung pada: HRIS-007
 - Area: backend/internal/attendance, frontend/src/features/settings
+- Backend selesai 8 Des 2026: kontrak `/work-schedules`, `/attendance-policies`, `/branches/{id}/attendance-policy`, `/holidays`, `/company-holidays`; migrasi 00013 (`work_schedules`, `attendance_policies`, `company_holidays`, platform `holidays`); `hrisctl holidays import` dengan seed 2026 dan 2027 dari SKB 3 Menteri; frontend S02/S03 menyusul di sesi FE.
 - AC:
   - [ ] Jadwal kerja (hari, jam, istirahat, toleransi telat) dan kebijakan per cabang (wajib wajah, wajib geofence, izinkan di luar dengan alasan).
   - [ ] Libur nasional & cuti bersama per tahun dari tabel platform `holidays` (seed/`hrisctl`); HR mengelola `company_holidays`; `GET /holidays` menggabungkan keduanya.

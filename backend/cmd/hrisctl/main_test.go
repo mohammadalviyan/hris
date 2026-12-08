@@ -2,9 +2,11 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -44,6 +46,14 @@ func TestRun(t *testing.T) {
 		{name: "tenant help", args: []string{"tenant", "--help"}, wantCode: 0, wantStdout: "--admin-email"},
 		{name: "tenant create help", args: []string{"tenant", "create", "--help"}, wantCode: 0, wantStdout: "-slug"},
 		{name: "tenant create missing flags", args: []string{"tenant", "create", "--slug", "nusantara"}, wantCode: 2, wantStderr: "missing required flags --name, --admin-email"},
+		{name: "holidays help", args: []string{"holidays", "--help"}, wantCode: 0, wantStdout: "holidays import --file"},
+		{name: "holidays import help", args: []string{"holidays", "import", "--help"}, wantCode: 0, wantStdout: "-replace"},
+		{name: "holidays import without file", args: []string{"holidays", "import"}, wantCode: 2, wantStderr: "missing required flag --file"},
+		{name: "holidays import unknown format", args: []string{"holidays", "import", "--file", "libur.txt"}, wantCode: 2, wantStderr: "--format csv"},
+		{
+			name: "holidays import without config", args: []string{"holidays", "import", "--file", "../../seed/holidays/2026.csv"},
+			env: map[string]string{}, wantCode: 2, wantStderr: "DATABASE_OWNER_URL is required",
+		},
 		{
 			name: "tenant create without config", args: createArgs, env: map[string]string{},
 			wantCode: 2, wantStderr: "DATABASE_OWNER_URL is required",
@@ -113,5 +123,49 @@ func TestTenantCreateTwice(t *testing.T) {
 	}
 	if want := `slug "` + slug + `" is already taken`; !strings.Contains(stderr.String(), want) || stdout.Len() != 0 {
 		t.Errorf("second run stderr = %q stdout = %q, want %q and no stdout", stderr.String(), stdout.String(), want)
+	}
+}
+
+// TestHolidaysImport runs the real command against PostgreSQL with a file
+// for a year no seed file uses: a broken file imports nothing (exit 2), a
+// good one imports once and changes nothing the second time.
+func TestHolidaysImport(t *testing.T) {
+	_, owner := dbtest.Open(t) // skips without a test database; applies migrations
+	clean := func(ctx context.Context) {
+		if _, err := owner.Exec(ctx, "DELETE FROM holidays WHERE date BETWEEN '2093-01-01' AND '2093-12-31'"); err != nil {
+			t.Error(err)
+		}
+	}
+	clean(t.Context())
+	t.Cleanup(func() { clean(context.Background()) })
+	env := envFrom(map[string]string{"DATABASE_OWNER_URL": os.Getenv("TEST_DATABASE_OWNER_URL")})
+	dir := t.TempDir()
+	write := func(name, body string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+
+	bad := write("bad.csv", "date,name,type,source\n2093-01-01,Tahun baru,libur,SKB uji\n")
+	var stdout, stderr bytes.Buffer
+	if code := run(t.Context(), []string{"holidays", "import", "--file", bad}, env, &stdout, &stderr); code != exitUsage {
+		t.Fatalf("bad file: exit %d, stderr %s", code, stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "line 2: type") || !strings.Contains(stderr.String(), "Nothing was imported") {
+		t.Errorf("bad file stderr = %s", stderr.String())
+	}
+
+	good := write("2093.json", `[{"date": "2093-01-01", "name": "Tahun baru", "type": "national", "source": "SKB uji"}]`)
+	for i, want := range []string{"1 added, 0 updated, 0 unchanged", "0 added, 0 updated, 1 unchanged"} {
+		stdout.Reset()
+		stderr.Reset()
+		if code := run(t.Context(), []string{"holidays", "import", "--file", good}, env, &stdout, &stderr); code != exitOK {
+			t.Fatalf("run %d: exit %d, stderr %s", i+1, code, stderr.String())
+		}
+		if !strings.Contains(stdout.String(), want) || !strings.Contains(stdout.String(), "for 2093") {
+			t.Errorf("run %d stdout = %q, want %q", i+1, stdout.String(), want)
+		}
 	}
 }

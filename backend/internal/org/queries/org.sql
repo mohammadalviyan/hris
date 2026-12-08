@@ -98,6 +98,11 @@ SET name = sqlc.arg(name),
     min_wage_region_code = sqlc.narg(min_wage_region_code)
 WHERE id = sqlc.arg(id);
 
+-- name: BranchRequiresGeofence :one
+-- Whether the attendance policy of the branch (HRIS-014) requires a
+-- geofence, so its coordinates must stay.
+SELECT EXISTS (SELECT 1 FROM attendance_policies WHERE branch_id = $1 AND require_geofence);
+
 -- name: DeleteBranch :execrows
 DELETE FROM branches WHERE id = $1;
 

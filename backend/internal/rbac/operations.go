@@ -22,6 +22,9 @@ type Rule struct {
 	// need no permission.
 	checked bool
 	anyOf   []Permission
+	// subject loads the caller's Subject for an unchecked rule
+	// (SignedInSubject).
+	subject bool
 }
 
 var (
@@ -32,6 +35,11 @@ var (
 	// SignedIn needs a complete session and no permission: operations on
 	// the caller's own account (GET /auth/me, recovery codes).
 	SignedIn = Rule{auth: AuthComplete}
+	// SignedInSubject needs a complete session and no permission, like
+	// SignedIn, but loads the caller's Subject so the service can narrow
+	// rows by scope and employee (GET /holidays: company holidays of the
+	// entities the caller sees).
+	SignedInSubject = Rule{auth: AuthComplete, subject: true}
 )
 
 // Require needs a complete session and at least one of perms. Pass the
@@ -50,6 +58,10 @@ func (r Rule) Authentication() Authentication { return r.auth }
 // Checked reports whether the rule needs a permission, so the caller's
 // Subject must be loaded.
 func (r Rule) Checked() bool { return r.checked }
+
+// NeedsSubject reports whether the caller's Subject must be loaded: for
+// checked rules and SignedInSubject.
+func (r Rule) NeedsSubject() bool { return r.checked || r.subject }
 
 // Permissions returns the permissions of which the caller needs one.
 func (r Rule) Permissions() []Permission { return r.anyOf }
@@ -179,6 +191,23 @@ var operations = map[string]Rule{
 	"DeleteEmployeeImport":      Require(EmployeesManage),
 	"SetEmployeeImportMapping":  Require(EmployeesManage),
 	"CommitEmployeeImport":      Require(EmployeesManage),
+
+	// attendance settings (HRIS-014): S02/S03 for Super Admin and HR Admin.
+	// Work schedules are a tenant-wide reference list; policies follow the
+	// caller's branch scope and company holidays the entity scope
+	// (internal/attendance). The holiday calendar is for every signed-in
+	// user (leave form, team calendar, clock-in).
+	"ListWorkSchedules":         Require(SettingsAttendanceLeave),
+	"CreateWorkSchedule":        Require(SettingsAttendanceLeave),
+	"UpdateWorkSchedule":        Require(SettingsAttendanceLeave),
+	"DeleteWorkSchedule":        Require(SettingsAttendanceLeave),
+	"ListAttendancePolicies":    Require(SettingsAttendanceLeave),
+	"GetBranchAttendancePolicy": Require(SettingsAttendanceLeave),
+	"SetBranchAttendancePolicy": Require(SettingsAttendanceLeave),
+	"ListHolidays":              SignedInSubject,
+	"ListCompanyHolidays":       Require(SettingsAttendanceLeave),
+	"CreateCompanyHoliday":      Require(SettingsAttendanceLeave),
+	"DeleteCompanyHoliday":      Require(SettingsAttendanceLeave),
 }
 
 // denyAll is the rule of an operation missing from operations: a complete

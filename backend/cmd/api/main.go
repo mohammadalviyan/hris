@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/mohammadalviyan/hris/backend/internal/attendance"
 	"github.com/mohammadalviyan/hris/backend/internal/auth"
 	"github.com/mohammadalviyan/hris/backend/internal/employee"
 	"github.com/mohammadalviyan/hris/backend/internal/fieldcrypt"
@@ -82,7 +83,7 @@ func run(ctx context.Context) error {
 	employeeSvc := employee.NewService(pool, keys, employeeOpts...)
 
 	handler, err := newRouter(log, tenant.NewResolver(pool), cfg.TenantBaseURL.Hostname(),
-		auth.NewHandler(authSvc), org.NewHandler(orgSvc), employee.NewHandler(employeeSvc))
+		auth.NewHandler(authSvc), org.NewHandler(orgSvc), employee.NewHandler(employeeSvc), attendance.NewHandler(attendance.NewService(pool)))
 	if err != nil {
 		return err
 	}

@@ -101,7 +101,8 @@ func requestMeta(r *http.Request) RequestMeta {
 
 // LoadSubject is the rbac.SubjectLoader of the API: it loads the Subject of
 // the request's signed-in user. Authorize calls it only for operations
-// that need a permission, which always need a complete session, so the
+// that need a permission or rbac.SignedInSubject, which always need a
+// complete session, so the
 // session middleware has already answered 401 for requests without one.
 func (h *Handler) LoadSubject(r *http.Request) (rbac.Subject, error) {
 	ctx := r.Context()

@@ -81,6 +81,7 @@ Perintah itu membuat, dalam satu transaksi, baris `tenants`, kunci data tenant p
 - Tautan undangan: `{TENANT_BASE_URL dengan subdomain}/undangan#token=...`, berlaku 7 hari, sekali pakai. Token di fragment agar tidak tercatat di log server atau proxy; database hanya menyimpan SHA-256 token di `user_tokens` (tabel yang sama dipakai tautan reset password di HRIS-004).
 - Slug yang sudah dipakai ditolak tanpa perubahan apa pun (exit code 3); slug cadangan platform (`www`, `api`, `app`, `admin`, dll.) ditolak sebagai input tidak valid.
 - Dev: `sh backend/dev/seed.sh` membuat tenant `nusantara` lewat `hrisctl` (aman dijalankan ulang).
+- Libur nasional dan cuti bersama: `hrisctl holidays import --file backend/seed/holidays/2027.csv` (CSV atau JSON, satu baris per tanggal dan jenis, wajib kolom `source`). Idempoten; `--replace` menghapus libur tahun yang sama yang tidak ada di file (untuk SKB revisi). `seed.sh` mengimpor semua file di `backend/seed/holidays`; di produksi operator menjalankannya setiap SKB tahun baru terbit (lihat `backend/seed/holidays/README.md`).
 
 ## Keamanan dan privasi
 

@@ -171,6 +171,18 @@ func (s *Service) UpdateBranch(ctx context.Context, c Caller, id uuid.UUID, in h
 		var errs []httpapi.FieldError
 		if (p.Lat == nil) != (p.Lng == nil) {
 			errs = append(errs, coordinatesError(p.Lat == nil))
+		} else if p.Lat == nil && cur.Lat != nil {
+			// Clearing the point: the attendance policy (HRIS-014) may
+			// require a geofence around it. The branch row is locked, so
+			// a policy cannot start requiring one meanwhile.
+			needed, err := q.BranchRequiresGeofence(ctx, id)
+			if err != nil {
+				return fmt.Errorf("org: check attendance policy: %w", err)
+			}
+			if needed {
+				errs = append(errs, fieldError("latitude", httpapi.FieldCodeInvalid,
+					"Kebijakan kehadiran cabang ini mewajibkan geofence. Matikan wajib geofence dulu sebelum menghapus titik lokasi."))
+			}
 		}
 		if in.MinWageRegionCode.IsSpecified() {
 			p.MinWageRegionCode = patchString(in.MinWageRegionCode, nil)
