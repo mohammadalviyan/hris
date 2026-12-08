@@ -200,22 +200,19 @@ describe('K02: peringatan di header', () => {
     expect(within(warnings).queryByRole('button', { name: 'Atur gaji' })).not.toBeInTheDocument()
   })
 
-  it('kode peringatan baru dari API (mis. wajah belum terdaftar) tetap tampil dengan pesannya', async () => {
+  it('wajah belum terdaftar tampil dengan judul dan pesan dari API', async () => {
     detailApi(
       hrAdmin,
       detail(ACCESS.hrAdmin, {
         warnings: [
-          {
-            // Kode ini belum ada di kontrak; dipakai untuk memastikan peringatan baru tidak hilang.
-            code: 'face_not_enrolled' as EmployeeDetail['warnings'][number]['code'],
-            message: 'Wajah belum didaftarkan untuk clock-in.',
-          },
+          { code: 'face_not_enrolled', message: 'Wajah belum didaftarkan untuk clock-in.' },
         ],
       }),
     )
     renderApp(PAGE)
 
     const warnings = await screen.findByRole('group', { name: 'Peringatan' })
+    expect(within(warnings).getByText('Wajah belum didaftarkan')).toBeInTheDocument()
     expect(
       within(warnings).getByText('Wajah belum didaftarkan untuk clock-in.'),
     ).toBeInTheDocument()

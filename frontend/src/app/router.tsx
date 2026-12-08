@@ -13,6 +13,8 @@ import {
 import { ApiError } from '@/api/client'
 import { AccessDeniedError, requireMenu } from '@/features/access/forbidden'
 import { MENU_ROUTES, type MenuCode } from '@/features/access/menu'
+import { faceStatusQuery } from '@/features/attendance/face/face-api'
+import { FACE_ENROLLMENT_PATH } from '@/features/attendance/face/face-paths'
 import { LOGIN_NOTICES, type LoginNotice, validateNextSearch } from '@/features/auth/redirect'
 import { meQueryOptions, tenantQueryOptions } from '@/features/auth/session'
 import { validateEmployeeDetailSearch } from '@/features/employee/detail/employee-tabs'
@@ -259,9 +261,40 @@ const employeeEditRoute = createRoute({
   ),
 })
 
+/**
+ * T04 Daftarkan wajah (`/clock-in/daftar-wajah`): consent biometrik, rekam 3 pose, status dan
+ * cabut persetujuan. Dijaga menu `clock_in` (izin `me.clock_in`, Self) seperti layar clock-in;
+ * path di bawah `/clock-in` agar menu Clock-in tetap aktif di sidebar.
+ */
+const faceEnrollmentRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: FACE_ENROLLMENT_PATH,
+  beforeLoad: ({ context }) => {
+    requireMenu(context.user, 'clock_in')
+  },
+  component: lazyRouteComponent(
+    () => import('@/features/attendance/face/face-enrollment-page'),
+    'FaceEnrollmentPage',
+  ),
+})
+
 /** Ganti `placeholder(...)` dengan halaman modul saat modulnya dibangun. */
 export const menuRoutes = {
-  clock_in: createMenuRoute('clock_in', placeholder('clock_in')),
+  // T01 menyusul di HRIS-017. Selama wajah belum terdaftar, Clock-in membuka T04 Daftarkan wajah.
+  clock_in: createRoute({
+    getParentRoute: () => appRoute,
+    path: MENU_ROUTES.clock_in.path,
+    beforeLoad: async ({ context }) => {
+      requireMenu(context.user, 'clock_in')
+      // Status gagal dimuat (jaringan, 403) tidak menghalangi layar clock-in.
+      const status = await context.queryClient.query(faceStatusQuery).catch(() => null)
+      if (status && !status.enrolled) {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- redirect TanStack Router dilempar sebagai objek
+        throw redirect({ to: FACE_ENROLLMENT_PATH, replace: true })
+      }
+    },
+    component: placeholder('clock_in'),
+  }),
   my_attendance: createMenuRoute('my_attendance', placeholder('my_attendance')),
   my_leave: createMenuRoute('my_leave', placeholder('my_leave')),
   my_payslips: createMenuRoute('my_payslips', placeholder('my_payslips')),
@@ -327,6 +360,7 @@ const routeTree = rootRoute.addChildren([
   appRoute.addChildren([
     homeRoute,
     menuRoutes.clock_in,
+    faceEnrollmentRoute,
     menuRoutes.my_attendance,
     menuRoutes.my_leave,
     menuRoutes.my_payslips,

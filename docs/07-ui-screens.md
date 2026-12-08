@@ -103,6 +103,21 @@ Kode: `frontend/src/features/employee/import/`. Route `/karyawan/impor` hanya un
 - **Data sensitif.** Isi file, contoh nilai, dan hasil impor hanya di memori tab dan cache query; tidak ada yang ke localStorage atau sessionStorage.
 - **375 px.** Pilihan kolom bertumpuk di bawah labelnya, tombol footer selebar layar, filter membungkus; halaman tidak bergulir horizontal, tabel bergulir di wadahnya yang bisa difokus keyboard. Wadah gulir tabel (K04 dan `DataTable`) memakai `position: relative` agar teks `sr-only` di sel ikut terpotong dan tidak melebarkan halaman.
 
+### Daftarkan wajah (T04, HRIS-015)
+
+Kode: `frontend/src/features/attendance/face/`. Route `/clock-in/daftar-wajah`, dijaga menu `clock_in` (`me.clock_in`, Self). Menu Clock-in tetap aktif di sidebar. Selama `GET /me/face-enrollments/status` menjawab `enrolled: false`, `/clock-in` mengarahkan (replace) ke sini. Bila status gagal dimuat, `/clock-in` tetap terbuka. Layar T01 menyusul di HRIS-017. Akun tanpa karyawan tertaut (403) melihat "Akun belum tertaut ke data karyawan" dengan langkah meminta HR menautkan akun, bukan error umum.
+
+- **Langkah.** Stepper Persetujuan, Rekam wajah, Selesai, dihitung dari status server. Tanpa persetujuan aktif untuk `current_text_version`, layar membuka Persetujuan. Dengan persetujuan aktif tetapi belum terdaftar, layar membuka Rekam wajah. Muat ulang halaman melanjutkan dari langkah yang benar. Setelah persetujuan tersimpan, fokus pindah ke awal langkah berikutnya.
+- **Persetujuan.** Judul, versi, tanggal berlaku, bagian (judul + paragraf), dan label kotak centang (`agreement`) semuanya dari `GET /consent-texts/biometric`; tidak ada teks persetujuan di kode. Kotak centang wajib. Tombol "Setuju dan lanjutkan" tetap aktif: tanpa centang, error tampil di kotak centang, fokus pindah ke sana, dan tidak ada request. 422 (versi basi) memuat teks terbaru, mengosongkan centang, dan menampilkan "Teks persetujuan baru saja diperbarui". Bila persetujuan aktif untuk versi lama, daftar ulang meminta persetujuan versi terbaru dengan banner info yang menyebut tanggal persetujuan lama.
+- **Kamera.** Kamera depan (`getUserMedia`, `facingMode: user`, ideal 1280×720, tanpa audio) baru diminta setelah pengguna mengetuk "Nyalakan kamera", dengan petunjuk memilih Izinkan. Setiap gangguan punya judul dan langkah pemulihan: izin ditolak (cara membuka izin situs), kamera tidak ditemukan, kamera dipakai aplikasi lain, kamera berhenti sendiri, alamat bukan https, dan browser tidak mendukung kamera. Dua yang terakhir tanpa "Coba lagi". Preview dicerminkan dengan bingkai oval statis dan garis bantu mata (tanpa animasi). Foto yang dikirim tidak dicerminkan.
+- **Rekam.** Tiga pose berurutan: Depan, Sedikit kiri, Sedikit kanan, dengan instruksi besar per pose dan penanda pose. Live region mengumumkan "Pose 2 dari 3: tolehkan wajah sedikit ke kiri Anda". Petunjuk kualitas sebelum foto diambil: cahaya dari rata-rata luma area bingkai tiap 0,5 detik (Terlalu gelap, Terlalu terang, Cahaya cukup) dan posisi dari bingkai oval. Petunjuk tidak menahan tombol "Ambil foto". Foto JPEG diambil dari canvas, sisi terpanjang paling besar 1280 px. Kamera dengan sisi terpendek di bawah 320 px ditolak di klien dengan pesan. Setelah pose ketiga, kamera dimatikan dan fokus pindah ke judul tinjauan.
+- **Tinjau dan kirim.** Daftar tiga foto dengan "Ulangi" per pose. "Kirim 3 foto" mengirim satu multipart (`front`, `left`, `right`). Selama unggah, tombol menampilkan "Mengirim dan memeriksa foto…" (tanpa persentase) dan klik ganda diabaikan. 422 menandai pose yang gagal dengan pesan Indonesia per kode `FaceIssueCode` (`face-messages.ts`; kode baru memakai pesan umum) dan "Foto bagus" untuk pose yang lolos. Tombol utama menjadi "Ulangi foto yang ditandai", sehingga hanya pose gagal yang diambil ulang. Setelah izin diberikan sekali, kamera menyala lagi otomatis saat mengulang. Gagal lain (jaringan, 413, 409, 429) tampil sebagai banner di atas tombol "Kirim ulang"; foto tetap ada. Sisa percobaan ≤ 3 tampil sebagai info. Saat habis, banner "Batas percobaan tercapai" menyebut jam percobaan tersedia lagi.
+- **Selesai.** "Wajah terdaftar" (live region), tanggal, kualitas, versi persetujuan, dan tombol "Clock-in sekarang" ke `/clock-in`.
+- **Status.** Kunjungan berikutnya saat sudah terdaftar menampilkan kartu "Status wajah": badge Wajah terdaftar, tanggal daftar, kualitas (x/100), versi dan waktu persetujuan, "Clock-in sekarang", "Daftar ulang" (langsung ke Rekam wajah bila persetujuan masih versi terbaru; "Batal daftar ulang" kembali ke kartu).
+- **Cabut persetujuan.** Tombol di bagian bawah kartu status dan di bawah langkah rekam bila persetujuan aktif. Dialog "Cabut persetujuan data wajah?" menyebut bahwa data wajah dihapus permanen, clock-in dengan wajah dinonaktifkan, dan absen memerlukan pengajuan absen manual yang disetujui atasan sampai wajah didaftarkan lagi. Tombol "Cabut dan hapus wajah"; fokus awal di Batal. Gagal: pesan di dialog, dialog tetap terbuka. 409 (sudah dicabut di tempat lain) dianggap berhasil. Berhasil: toast "Persetujuan dicabut. Data wajah Anda sudah dihapus." dan layar kembali ke Persetujuan.
+- **Data sensitif.** Stream kamera, frame canvas, dan blob JPEG hanya di memori halaman, dan foto hanya dikirim ke `POST /me/face-enrollments`. Tidak ada localStorage, IndexedDB, atau SDK pihak ketiga. Track kamera dimatikan saat tinjau, saat halaman ditinggalkan, dan saat start yang terlambat selesai. Object URL thumbnail dicabut saat foto diganti atau dilepas.
+- **375 px.** Satu kolom selebar paling besar `max-w-xl`, jendela kamera 3:4 selebar layar (paling besar 320 px), tombol utama 48 px selebar layar, area sentuh kotak centang diperluas. Baris tinjauan: thumbnail, keterangan, lalu tombol Ulangi.
+
 ### Organisasi (O01, HRIS-007)
 
 Kode: `frontend/src/features/org/`. Hak akses diturunkan dari peran karena `GET /auth/me` tidak mengirim daftar izin (`org-access.ts`, mengikuti `backend/internal/rbac/matrix.go`); server tetap menegakkan 403.
@@ -154,23 +169,24 @@ Kode: `frontend/src/features/org/`. Hak akses diturunkan dari peran karena `GET 
 
 Sumber di kode: `MENU_ROUTES` di `frontend/src/features/access/menu.ts`. Route menu dijaga oleh kode menu dari `GET /auth/me`; tanpa akses tampil "Tidak punya akses". `/` terbuka untuk semua pengguna yang sudah masuk, termasuk yang belum tertaut ke karyawan.
 
-| Kode menu          | Path                               | Label              |
-| ------------------ | ---------------------------------- | ------------------ |
-| `home`             | `/`                                | Beranda            |
-| `clock_in`         | `/clock-in`                        | Clock-in           |
-| `my_attendance`    | `/saya/kehadiran`                  | Kehadiran saya     |
-| `my_leave`         | `/saya/cuti-lembur`                | Cuti & lembur saya |
-| `my_payslips`      | `/saya/slip-gaji`                  | Slip gaji          |
-| `my_profile`       | `/saya/profil`                     | Profil saya        |
-| `hr_dashboard`     | `/dashboard-hr`                    | Dashboard HR       |
-| `employees`        | `/karyawan`                        | Karyawan           |
-| `organization`     | `/organisasi` (`?tab=`)            | Organisasi         |
-| `attendance_recap` | `/rekap-kehadiran`                 | Rekap kehadiran    |
-| `approvals`        | `/persetujuan`                     | Persetujuan        |
-| `payroll`          | `/payroll`                         | Payroll            |
-| `reports`          | `/laporan`                         | Laporan            |
-| `settings`         | `/pengaturan` (`?tab=`, `?tahun=`) | Pengaturan         |
-| `audit_log`        | `/log-audit`                       | Log audit          |
+| Kode menu          | Path                               | Label                                   |
+| ------------------ | ---------------------------------- | --------------------------------------- |
+| `home`             | `/`                                | Beranda                                 |
+| `clock_in`         | `/clock-in`                        | Clock-in                                |
+|                    | `/clock-in/daftar-wajah`           | T04 Daftarkan wajah (dijaga `clock_in`) |
+| `my_attendance`    | `/saya/kehadiran`                  | Kehadiran saya                          |
+| `my_leave`         | `/saya/cuti-lembur`                | Cuti & lembur saya                      |
+| `my_payslips`      | `/saya/slip-gaji`                  | Slip gaji                               |
+| `my_profile`       | `/saya/profil`                     | Profil saya                             |
+| `hr_dashboard`     | `/dashboard-hr`                    | Dashboard HR                            |
+| `employees`        | `/karyawan`                        | Karyawan                                |
+| `organization`     | `/organisasi` (`?tab=`)            | Organisasi                              |
+| `attendance_recap` | `/rekap-kehadiran`                 | Rekap kehadiran                         |
+| `approvals`        | `/persetujuan`                     | Persetujuan                             |
+| `payroll`          | `/payroll`                         | Payroll                                 |
+| `reports`          | `/laporan`                         | Laporan                                 |
+| `settings`         | `/pengaturan` (`?tab=`, `?tahun=`) | Pengaturan                              |
+| `audit_log`        | `/log-audit`                       | Log audit                               |
 
 Route di luar app shell (tanpa kode menu):
 

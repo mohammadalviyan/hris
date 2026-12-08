@@ -194,12 +194,12 @@ const WARNING_TITLES: Partial<Record<string, string>> = {
   contract_ending_soon: 'Kontrak segera berakhir',
   pkwt_total_exceeded: 'Total PKWT lebih dari 5 tahun',
   salary_missing: 'Gaji belum diatur',
+  face_not_enrolled: 'Wajah belum didaftarkan',
 }
 
 /**
- * Peringatan di header K02 dari `warnings` dan `missing_fields`. Kode yang belum dikenal (mis.
- * peringatan wajah belum terdaftar saat modul absensi menambahkannya) tetap tampil dengan
- * pesan dari API.
+ * Peringatan di header K02 dari `warnings` dan `missing_fields`. Kode tanpa judul di
+ * `WARNING_TITLES` (termasuk kode baru dari API) tetap tampil dengan pesan dari API.
  */
 export function HeaderWarnings({
   employee,
