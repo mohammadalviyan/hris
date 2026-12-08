@@ -14,6 +14,7 @@ require (
 	github.com/pressly/goose/v3 v3.30.2
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	golang.org/x/crypto v0.60.0
+	golang.org/x/image v0.48.0
 	rsc.io/qr v0.2.0
 )
 

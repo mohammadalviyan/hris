@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mohammadalviyan/hris/backend/internal/facematch"
 	"github.com/mohammadalviyan/hris/backend/internal/fieldcrypt"
 	"github.com/mohammadalviyan/hris/backend/internal/mailer"
 )
@@ -45,6 +46,10 @@ type Config struct {
 	// Storage is the S3-compatible object storage for employee files
 	// (S3_*); nil when S3_ENDPOINT is unset, which turns file uploads off.
 	Storage *StorageConfig
+	// FaceMatchProvider names the face matching provider
+	// (FACEMATCH_PROVIDER, internal/facematch). Empty turns face enrollment
+	// off; "fake" is refused unless APP_ENV is development.
+	FaceMatchProvider string
 }
 
 // StorageConfig configures internal/storage. Production storage must sit
@@ -164,6 +169,13 @@ func LoadConfig(lookup LookupFunc) (Config, error) {
 		cfg.Email.From = v
 	}
 	cfg.Email.Development = cfg.IsDevelopment()
+
+	if v, ok := nonEmpty(lookup, "FACEMATCH_PROVIDER"); ok {
+		cfg.FaceMatchProvider = v
+	}
+	if err := facematch.Check(cfg.FaceMatchProvider, cfg.AppEnv); err != nil {
+		errs = append(errs, fmt.Errorf("FACEMATCH_PROVIDER: %w", err))
+	}
 
 	if st, serrs := loadStorage(lookup); len(serrs) > 0 {
 		errs = append(errs, serrs...)
