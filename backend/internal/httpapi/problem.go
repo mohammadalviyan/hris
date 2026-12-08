@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"math"
 	"net/http"
+	"strconv"
 	"time"
 )
 
@@ -28,6 +30,7 @@ const (
 	ProblemTypeMFARequired      = "urn:hris:problem:mfa-required"
 	ProblemTypeAccountLocked    = "urn:hris:problem:account-locked"
 	ProblemTypeTooLarge         = "urn:hris:problem:payload-too-large"
+	ProblemTypeTooManyRequests  = "urn:hris:problem:too-many-requests"
 	ProblemTypeInternal         = "urn:hris:problem:internal"
 )
 
@@ -44,6 +47,9 @@ type Error struct {
 	// Extensions are extra members of the problem object (RFC 9457 section
 	// 3.2), e.g. locked_until. They never override the standard members.
 	Extensions map[string]any
+	// Header holds response headers to set with the problem, e.g.
+	// Retry-After on a 429.
+	Header http.Header
 	// Err is the cause. It is logged for 5xx responses and never sent.
 	Err error
 }
@@ -126,6 +132,19 @@ func NewAccountLockedError(until time.Time) *Error {
 		Detail: "Terlalu banyak percobaan masuk yang gagal. Akun terbuka otomatis pada waktu yang tertera, " +
 			"atau atur ulang password lewat Lupa password untuk membukanya sekarang.",
 		Extensions: map[string]any{"locked_until": until.UTC().Format(time.RFC3339)},
+	}
+}
+
+// NewTooManyRequestsError reports a rate limit; retryAfter becomes the
+// Retry-After header in whole seconds (at least 1).
+func NewTooManyRequestsError(detail string, retryAfter time.Duration) *Error {
+	secs := max(1, int64(math.Ceil(retryAfter.Seconds())))
+	return &Error{
+		Status: http.StatusTooManyRequests,
+		Type:   ProblemTypeTooManyRequests,
+		Title:  "Terlalu banyak percobaan",
+		Detail: detail,
+		Header: http.Header{"Retry-After": []string{strconv.FormatInt(secs, 10)}},
 	}
 }
 
@@ -267,6 +286,9 @@ func (ew *ErrorWriter) write(w http.ResponseWriter, r *http.Request, e *Error) {
 		return
 	}
 	h := w.Header()
+	for k, v := range e.Header {
+		h[k] = v
+	}
 	h.Set("Content-Type", ProblemContentType)
 	h.Set("Cache-Control", "no-store")
 	h.Set("X-Content-Type-Options", "nosniff")

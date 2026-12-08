@@ -33,6 +33,8 @@ func TestAuthorize(t *testing.T) {
 		wantStatus int
 		wantType   string
 		wantLoad   bool
+		// wantDetail is the 403 detail; empty means ForbiddenDetail.
+		wantDetail string
 	}{
 		{name: "no operation passes to the router", wantStatus: http.StatusOK},
 		{name: "public operation needs no subject", op: "Login", wantStatus: http.StatusOK},
@@ -44,6 +46,8 @@ func TestAuthorize(t *testing.T) {
 		{name: "hr admin may not read salaries", op: "TestGetSalary", sub: hrAdmin(), wantStatus: http.StatusForbidden, wantType: httpapi.ProblemTypeForbidden, wantLoad: true},
 		{name: "payroll admin reads salaries", op: "TestGetSalary", sub: payrollAdmin(), wantStatus: http.StatusOK, wantLoad: true},
 		{name: "operation without a rule is refused even for super admin", op: "TestNoRule", sub: superAdmin(), wantStatus: http.StatusForbidden, wantType: httpapi.ProblemTypeForbidden, wantLoad: true},
+		{name: "employee enrolls a face", op: "CreateFaceEnrollment", sub: employee(), wantStatus: http.StatusOK, wantLoad: true},
+		{name: "user without a linked employee is told so", op: "CreateFaceEnrollment", sub: superAdmin(), wantStatus: http.StatusForbidden, wantType: httpapi.ProblemTypeForbidden, wantLoad: true, wantDetail: NotLinkedDetail},
 		{name: "loader failure is a 500", op: "TestListEmployees", loadErr: errDB, wantStatus: http.StatusInternalServerError, wantType: httpapi.ProblemTypeInternal, wantLoad: true},
 	}
 	for _, tc := range tests {
@@ -89,7 +93,11 @@ func TestAuthorize(t *testing.T) {
 			if p.Type != tc.wantType {
 				t.Errorf("type = %q, want %q", p.Type, tc.wantType)
 			}
-			if tc.wantType == httpapi.ProblemTypeForbidden && (p.Title != "Akses ditolak" || p.Detail == nil || *p.Detail != ForbiddenDetail) {
+			wantDetail := tc.wantDetail
+			if wantDetail == "" {
+				wantDetail = ForbiddenDetail
+			}
+			if tc.wantType == httpapi.ProblemTypeForbidden && (p.Title != "Akses ditolak" || p.Detail == nil || *p.Detail != wantDetail) {
 				t.Errorf("problem = %+v", p)
 			}
 		})

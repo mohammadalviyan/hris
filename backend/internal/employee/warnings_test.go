@@ -1,9 +1,13 @@
 package employee
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/mohammadalviyan/hris/backend/internal/httpapi"
 )
@@ -243,4 +247,43 @@ func TestUploadsAndDocuments(t *testing.T) {
 		Purpose: httpapi.UploadPurposeDocument, FileName: "a.pdf", ContentType: httpapi.UploadRequestContentTypeApplicationPdf, SizeBytes: 1,
 	})
 	wantError(t, err, http.StatusServiceUnavailable)
+}
+
+// stubFace answers FaceMissing from a set of employees without a face.
+type stubFace struct {
+	missing  map[uuid.UUID]bool
+	branchOf map[uuid.UUID]*uuid.UUID
+}
+
+func (s *stubFace) FaceMissing(_ context.Context, _ pgx.Tx, employeeID uuid.UUID, branchID *uuid.UUID) (bool, error) {
+	s.branchOf[employeeID] = branchID
+	return s.missing[employeeID], nil
+}
+
+// TestFaceNotEnrolledWarning: the K02 header warns about an active
+// employee without a face template, from a yes/no of the attendance module.
+func TestFaceNotEnrolledWarning(t *testing.T) {
+	f := newFixture(t)
+	sa := f.superAdmin()
+	e := f.newEmployee(person{name: "Wati"})
+	face := &stubFace{missing: map[uuid.UUID]bool{e.ID: true}, branchOf: map[uuid.UUID]*uuid.UUID{}}
+	f.svc.face = face
+
+	got, err := f.svc.GetEmployee(f.ctx(), sa, e.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := hasWarning(got.Warnings, httpapi.EmployeeWarningCodeFaceNotEnrolled)
+	if w == nil || !strings.Contains(w.Message, "Wajah belum didaftarkan") {
+		t.Fatalf("warnings = %+v, want face_not_enrolled", got.Warnings)
+	}
+	if b := face.branchOf[e.ID]; got.CurrentJob == nil || b == nil || *b != got.CurrentJob.Branch.ID {
+		t.Errorf("asked with branch %v, want the current job's branch", b)
+	}
+
+	face.missing[e.ID] = false
+	got, err = f.svc.GetEmployee(f.ctx(), sa, e.ID)
+	if err != nil || hasWarning(got.Warnings, httpapi.EmployeeWarningCodeFaceNotEnrolled) != nil {
+		t.Errorf("enrolled employee warnings = %+v, %v", got.Warnings, err)
+	}
 }

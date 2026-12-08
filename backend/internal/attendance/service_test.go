@@ -14,6 +14,7 @@ import (
 	"github.com/oapi-codegen/nullable"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/mohammadalviyan/hris/backend/internal/facematch"
 	"github.com/mohammadalviyan/hris/backend/internal/fieldcrypt"
 	"github.com/mohammadalviyan/hris/backend/internal/httpapi"
 	"github.com/mohammadalviyan/hris/backend/internal/org"
@@ -30,6 +31,7 @@ type fixture struct {
 	tenant tenant.Tenant
 	org    *org.Service
 	svc    *Service
+	keys   *fieldcrypt.Keyring
 }
 
 func newKeyring(t *testing.T) *fieldcrypt.Keyring {
@@ -56,7 +58,10 @@ func newFixture(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatalf("create tenant: %v", err)
 	}
-	return &fixture{t: t, app: app, owner: owner, tenant: created.Tenant, org: org.NewService(app, keys), svc: NewService(app)}
+	return &fixture{
+		t: t, app: app, owner: owner, tenant: created.Tenant, org: org.NewService(app, keys), keys: keys,
+		svc: NewService(app, WithFaceMatch(keys, facematch.NewFake())),
+	}
 }
 
 func (f *fixture) ctx() context.Context { return f.t.Context() }

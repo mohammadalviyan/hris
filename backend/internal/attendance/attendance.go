@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/netip"
 
 	"github.com/google/uuid"
@@ -28,6 +29,8 @@ import (
 
 	"github.com/mohammadalviyan/hris/backend/internal/attendance/attendancedb"
 	"github.com/mohammadalviyan/hris/backend/internal/audit"
+	"github.com/mohammadalviyan/hris/backend/internal/facematch"
+	"github.com/mohammadalviyan/hris/backend/internal/fieldcrypt"
 	"github.com/mohammadalviyan/hris/backend/internal/httpapi"
 	"github.com/mohammadalviyan/hris/backend/internal/platform"
 	"github.com/mohammadalviyan/hris/backend/internal/rbac"
@@ -43,6 +46,11 @@ const (
 	ActionAttendancePolicyUpdate = "attendance_policy.update"
 	ActionCompanyHolidayCreate   = "company_holiday.create"
 	ActionCompanyHolidayDelete   = "company_holiday.delete"
+	ActionConsentGrant           = "consent.grant"
+	ActionConsentRevoke          = "consent.revoke"
+	ActionFaceEnrollmentCreate   = "face_enrollment.create"
+	ActionFaceEnrollmentReplace  = "face_enrollment.replace"
+	ActionFaceEnrollmentDelete   = "face_enrollment.delete"
 )
 
 // Caller is who calls a service method: the tenant of the request, the
@@ -52,6 +60,8 @@ type Caller struct {
 	Tenant  tenant.Tenant
 	Subject rbac.Subject
 	IP      netip.Addr
+	// UserAgent is recorded with a consent as evidence.
+	UserAgent string
 }
 
 func (c Caller) session() platform.TenantSession { return c.Tenant.Session(c.Subject.UserID) }
@@ -65,14 +75,37 @@ func (c Caller) createdBy() *uuid.UUID {
 	return &id
 }
 
-// Service holds the attendance settings rules. It is safe for concurrent
-// use.
+// Service holds the attendance rules. It is safe for concurrent use.
 type Service struct {
 	db platform.TxBeginner
+	// keys seal face templates; face is the face matching provider. Both
+	// are set by WithFaceMatch; without them face enrollment answers 503.
+	keys *fieldcrypt.Keyring
+	face facematch.Provider
+	log  *slog.Logger
 }
 
+// Option configures a Service.
+type Option func(*Service)
+
+// WithFaceMatch turns face enrollment on with provider p; keys seal the
+// templates. A nil p leaves it off.
+func WithFaceMatch(keys *fieldcrypt.Keyring, p facematch.Provider) Option {
+	return func(s *Service) { s.keys, s.face = keys, p }
+}
+
+// WithLogger sets the logger for failures that do not fail the request
+// (deleting a vendor's copy of a template).
+func WithLogger(l *slog.Logger) Option { return func(s *Service) { s.log = l } }
+
 // NewService returns the attendance service over the hris_app pool db.
-func NewService(db platform.TxBeginner) *Service { return &Service{db: db} }
+func NewService(db platform.TxBeginner, opts ...Option) *Service {
+	s := &Service{db: db, log: slog.New(slog.DiscardHandler)}
+	for _, o := range opts {
+		o(s)
+	}
+	return s
+}
 
 func (s *Service) inTx(ctx context.Context, c Caller, fn func(tx pgx.Tx, q *attendancedb.Queries) error) error {
 	return platform.InTenantTx(ctx, s.db, c.session(), pgx.TxOptions{}, func(tx pgx.Tx) error {

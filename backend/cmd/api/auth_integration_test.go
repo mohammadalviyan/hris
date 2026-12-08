@@ -40,19 +40,28 @@ type browser struct {
 
 func (b *browser) do(method, path string, body any) *httptest.ResponseRecorder {
 	b.t.Helper()
+	if body == nil {
+		return b.doRaw(method, path, "", nil)
+	}
+	buf, err := json.Marshal(body)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	return b.doRaw(method, path, "application/json", buf)
+}
+
+// doRaw sends body with contentType as is (e.g. multipart/form-data).
+func (b *browser) doRaw(method, path, contentType string, body []byte) *httptest.ResponseRecorder {
+	b.t.Helper()
 	var r io.Reader
 	if body != nil {
-		buf, err := json.Marshal(body)
-		if err != nil {
-			b.t.Fatal(err)
-		}
-		r = bytes.NewReader(buf)
+		r = bytes.NewReader(body)
 	}
 	req := httptest.NewRequestWithContext(b.t.Context(), method, path, r)
 	req.Host = b.host
 	req.RemoteAddr = "203.0.113.7:51000"
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
 	}
 	if method != http.MethodGet {
 		if _, ok := b.cookies[httpapi.CSRFCookieName]; !ok {

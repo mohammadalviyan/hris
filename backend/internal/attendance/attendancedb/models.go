@@ -76,6 +76,21 @@ type CompanyProfile struct {
 	CreatedBy       *uuid.UUID
 }
 
+type Consent struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	EmployeeID  uuid.UUID
+	Kind        string
+	TextVersion string
+	GrantedAt   time.Time
+	RevokedAt   *time.Time
+	Ip          *netip.Addr
+	UserAgent   *string
+	CreatedBy   *uuid.UUID
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type Department struct {
 	ID         uuid.UUID
 	TenantID   uuid.UUID
@@ -326,6 +341,29 @@ type Entity struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	CreatedBy     *uuid.UUID
+}
+
+type FaceEnrollment struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	EmployeeID   uuid.UUID
+	ConsentID    uuid.UUID
+	Embedding    []byte
+	Provider     string
+	ProviderRef  *string
+	QualityScore int16
+	Status       string
+	EnrolledAt   time.Time
+	CreatedBy    *uuid.UUID
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+type FaceEnrollmentAttempt struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	EmployeeID  uuid.UUID
+	AttemptedAt time.Time
 }
 
 type Grade struct {

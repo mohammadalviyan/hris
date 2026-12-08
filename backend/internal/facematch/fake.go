@@ -2,6 +2,7 @@ package facematch
 
 import (
 	"context"
+	"encoding/binary"
 	"errors"
 	"image"
 	"math"
@@ -95,9 +96,7 @@ func (Fake) Enroll(_ context.Context, images []Image) (Enrollment, error) {
 	tpl := make([]byte, 0, 1+8*len(images))
 	tpl = append(tpl, fakeTemplateFormat)
 	for _, h := range hashes {
-		for s := 56; s >= 0; s -= 8 {
-			tpl = append(tpl, byte(h>>s))
-		}
+		tpl = binary.BigEndian.AppendUint64(tpl, h)
 	}
 	out.Template, out.Quality = tpl, quality
 	return out, nil
@@ -119,11 +118,7 @@ func (Fake) Verify(_ context.Context, template []byte, probe Image, liveness Liv
 	h := averageHash(img)
 	best := 64
 	for i := 1; i+8 <= len(template); i += 8 {
-		var t uint64
-		for _, b := range template[i : i+8] {
-			t = t<<8 | uint64(b)
-		}
-		best = min(best, bits.OnesCount64(h^t))
+		best = min(best, bits.OnesCount64(h^binary.BigEndian.Uint64(template[i:i+8])))
 	}
 	v.Score = 1 - float64(best)/64
 	return v, nil

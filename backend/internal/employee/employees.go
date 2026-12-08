@@ -567,6 +567,22 @@ func (s *Service) detail(ctx context.Context, t *txn, c Caller, e employeedb.Emp
 	}
 	if e.Status == string(httpapi.EmployeeStatusActive) {
 		out.Warnings = append(out.Warnings, contractWarnings(contracts, t.today)...)
+		if s.face != nil {
+			var branchID *uuid.UUID
+			if out.CurrentJob != nil {
+				branchID = &out.CurrentJob.Branch.ID
+			}
+			missing, err := s.face.FaceMissing(ctx, t.tx, e.ID, branchID)
+			if err != nil {
+				return out, fmt.Errorf("employee: face status: %w", err)
+			}
+			if missing {
+				out.Warnings = append(out.Warnings, httpapi.EmployeeWarning{
+					Code:    httpapi.EmployeeWarningCodeFaceNotEnrolled,
+					Message: "Wajah belum didaftarkan. Karyawan belum bisa clock-in dengan verifikasi wajah.",
+				})
+			}
+		}
 	}
 
 	if out.Access.ViewSalary {
