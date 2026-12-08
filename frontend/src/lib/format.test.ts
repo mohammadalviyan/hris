@@ -1,6 +1,8 @@
 import {
   formatDate,
   formatDateTime,
+  formatDateWithWeekday,
+  formatLongDate,
   formatMonthYear,
   formatNumber,
   formatRupiah,
@@ -91,6 +93,12 @@ describe('tanggal dan jam', () => {
 
   it('menolak tanggal tidak valid', () => {
     expect(() => formatDate('bukan tanggal')).toThrow(RangeError)
+  })
+
+  it('tanggal dengan nama hari', () => {
+    expect(formatDateWithWeekday('2026-12-25')).toBe('Jum, 25 Des 2026')
+    expect(formatDateWithWeekday('2027-01-03')).toBe('Min, 3 Jan 2027')
+    expect(formatLongDate('2026-08-17')).toBe('Senin, 17 Agustus 2026')
   })
 })
 
