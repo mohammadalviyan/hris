@@ -21,6 +21,7 @@ import {
   validateEmployeeEditSearch,
 } from '@/features/employee/form/employee-form-search'
 import { canCreateEmployee } from '@/features/employee/form/employee-form-values'
+import { validateEmployeeImportSearch } from '@/features/employee/import/import-search'
 import { validateEmployeeListSearch } from '@/features/employee/list/employee-list-search'
 import { validateOrgSearch } from '@/features/org/org-tabs'
 
@@ -225,6 +226,24 @@ const employeeCreateRoute = createRoute({
   ),
 })
 
+/**
+ * K04 Impor karyawan (`/karyawan/impor`): hanya `employees.manage` seperti K03. Path statis
+ * `impor` menang atas `$employeeId`.
+ */
+const employeeImportRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/karyawan/impor',
+  validateSearch: validateEmployeeImportSearch,
+  beforeLoad: ({ context }) => {
+    requireMenu(context.user, 'employees')
+    if (!canCreateEmployee(context.user)) throw new AccessDeniedError('employees')
+  },
+  component: lazyRouteComponent(
+    () => import('@/features/employee/import/employee-import-page'),
+    'EmployeeImportPage',
+  ),
+})
+
 /** K03 Ubah karyawan (`/karyawan/{id}/ubah?langkah=3`); tombol dan isi mengikuti `access.edit`. */
 const employeeEditRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -306,6 +325,7 @@ const routeTree = rootRoute.addChildren([
     menuRoutes.employees,
     employeeDetailRoute,
     employeeCreateRoute,
+    employeeImportRoute,
     employeeEditRoute,
     menuRoutes.organization,
     menuRoutes.attendance_recap,

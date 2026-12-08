@@ -445,6 +445,14 @@ describe('DataTable', () => {
       .slice(1)
       .map((row) => within(row).getAllByRole('cell')[1]?.textContent)
 
+  it('wadah gulir menjadi blok acuan teks sr-only agar halaman tidak melebar di 375 px', () => {
+    render(<Table data={PEOPLE} />)
+    expect(screen.getByRole('region', { name: 'Daftar karyawan' })).toHaveClass(
+      'relative',
+      'overflow-x-auto',
+    )
+  })
+
   it('loading menampilkan kerangka dan mengumumkan status', () => {
     render(<Table data={undefined} loading />)
     expect(screen.getByRole('status')).toHaveTextContent('Memuat daftar karyawan')

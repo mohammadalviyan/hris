@@ -52,6 +52,12 @@ const defaults: Record<string, Handler> = {
   'GET /api/v1/auth/tenant': () => Response.json(tenant),
 }
 
+/** Body JSON di-parse; body lain (mis. multipart unggah CSV) disimpan sebagai teks. */
+function parseBody(contentType: string | null, text: string): unknown {
+  if (text === '') return undefined
+  return contentType?.includes('json') !== false ? (JSON.parse(text) as unknown) : text
+}
+
 export function fakeApi(initial: Record<string, Handler | Handler[]> = {}) {
   const handlers = new Map<string, Handler[]>()
   const requests: RecordedRequest[] = []
@@ -72,7 +78,7 @@ export function fakeApi(initial: Record<string, Handler | Handler[]> = {}) {
       method: request.method,
       path: url.pathname,
       headers: request.headers,
-      body: text === '' ? undefined : JSON.parse(text),
+      body: parseBody(request.headers.get('Content-Type'), text),
     })
     const queue = handlers.get(key)
     const handler = queue && queue.length > 1 ? queue.shift() : queue?.[0]
