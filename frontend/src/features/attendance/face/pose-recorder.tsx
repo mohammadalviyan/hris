@@ -3,11 +3,10 @@ import { useEffect, useRef, useState } from 'react'
 
 import { Banner } from '@/components/banner'
 import { Button } from '@/components/ui/button'
-import { describeError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
 
 import { CameraViewport, QualityHints } from './camera-view'
-import { captureJpeg } from './frame'
+import { captureJpeg, PhotoTooSmallError } from './frame'
 import { POSE_COUNT, poseAnnouncement, type PoseId, POSES } from './poses'
 import { useCamera } from './use-camera'
 import { BlobImage } from './blob-image'
@@ -44,7 +43,8 @@ export function PoseRecorder({
   readonly onRetake: (pose: PoseId) => void
   readonly onSubmit: () => void
   readonly submitting: boolean
-  readonly submitError?: unknown
+  /** Pesan bila unggah gagal tanpa penilaian per pose; foto tetap ada. */
+  readonly submitError?: string | null | undefined
 }) {
   const activeIndex = POSES.findIndex((pose) => !photos[pose.id])
   const activePose = POSES[activeIndex]
@@ -178,18 +178,22 @@ function CaptureActivePose({
   const live = camera.state.status === 'live'
   const light = useLightLevel(camera.video, live)
   const [capturing, setCapturing] = useState(false)
-  const [captureFailed, setCaptureFailed] = useState(false)
+  const [captureError, setCaptureError] = useState<string | null>(null)
 
   const capture = async () => {
     const video = camera.video.current
     if (capturing || !video) return
     setCapturing(true)
-    setCaptureFailed(false)
+    setCaptureError(null)
     try {
       const photo = await captureJpeg(video)
       onCapture(pose.id, photo)
-    } catch {
-      setCaptureFailed(true)
+    } catch (error) {
+      setCaptureError(
+        error instanceof PhotoTooSmallError
+          ? 'Resolusi kamera terlalu kecil (minimal 320 piksel). Gunakan perangkat dengan kamera lain.'
+          : 'Foto gagal diambil. Tunggu gambar kamera muncul, lalu ambil lagi.',
+      )
     } finally {
       setCapturing(false)
     }
@@ -219,9 +223,9 @@ function CaptureActivePose({
       {live ? (
         <>
           <QualityHints light={light} />
-          {captureFailed ? (
+          {captureError ? (
             <p role="alert" className="text-table font-medium text-status-merah-fg">
-              Foto gagal diambil. Tunggu gambar kamera muncul, lalu ambil lagi.
+              {captureError}
             </p>
           ) : null}
           <Button
@@ -258,7 +262,7 @@ function ReviewPhotos({
   readonly onRetake: (pose: PoseId) => void
   readonly onSubmit: () => void
   readonly submitting: boolean
-  readonly submitError?: unknown
+  readonly submitError?: string | null | undefined
 }) {
   const firstRejected = POSES.find((pose) => results[pose.id]?.accepted === false)
   const rejectedCount = POSES.filter((pose) => results[pose.id]?.accepted === false).length
@@ -296,7 +300,7 @@ function ReviewPhotos({
       </ul>
       {submitError ? (
         <Banner tone="error" title="Foto belum terkirim">
-          {describeError(submitError).message} Foto Anda masih ada di halaman ini.
+          {submitError} Foto Anda masih ada di halaman ini.
         </Banner>
       ) : null}
       {firstRejected ? (

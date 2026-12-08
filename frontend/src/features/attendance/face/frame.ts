@@ -7,6 +7,16 @@
 /** Sisi terpanjang foto yang dikirim. Cukup untuk pencocokan wajah, ukuran unggah tetap kecil. */
 export const MAX_PHOTO_SIDE = 1280
 export const JPEG_QUALITY = 0.9
+/** Sisi terpendek minimum yang diterima server (kode `too_small`). */
+export const MIN_PHOTO_SIDE = 320
+
+/** Kamera memberi gambar lebih kecil dari `MIN_PHOTO_SIDE`; foto tidak dibuat. */
+export class PhotoTooSmallError extends Error {
+  constructor() {
+    super('Resolusi kamera terlalu kecil')
+    this.name = 'PhotoTooSmallError'
+  }
+}
 
 /** Ukuran sampel untuk menghitung kecerahan (cukup kecil agar murah dihitung tiap ~0,5 dtk). */
 const SAMPLE_WIDTH = 48
@@ -22,6 +32,7 @@ export async function captureJpeg(video: HTMLVideoElement): Promise<Blob> {
   const { videoWidth, videoHeight } = video
   if (!videoWidth || !videoHeight) throw new Error('Kamera belum siap')
   const size = fitWithin(videoWidth, videoHeight, MAX_PHOTO_SIDE)
+  if (Math.min(size.width, size.height) < MIN_PHOTO_SIDE) throw new PhotoTooSmallError()
   const canvas = document.createElement('canvas')
   canvas.width = size.width
   canvas.height = size.height

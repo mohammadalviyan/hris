@@ -4,19 +4,18 @@ import userEvent from '@testing-library/user-event'
 import { seriousAxeFindings } from '@/test/axe'
 
 import { ConsentStep } from './consent-step'
-
-const consent = {
-  version: '2026-12-01',
-  title: 'Persetujuan data biometrik',
-  body: 'Data wajah dipakai untuk clock-in.\n\nDisimpan di Indonesia.',
-}
+import { consentText as consent } from './face-fixtures'
 
 describe('ConsentStep', () => {
-  it('menampilkan teks dan versi dari API sebagai paragraf', () => {
+  it('menampilkan teks, bagian, versi, dan kalimat persetujuan dari API', () => {
     render(<ConsentStep consent={consent} onAgree={vi.fn()} submitting={false} />)
-    expect(screen.getByRole('heading', { name: 'Persetujuan data biometrik' })).toBeInTheDocument()
-    expect(screen.getByText('Versi 2026-12-01')).toBeInTheDocument()
-    expect(screen.getByText('Disimpan di Indonesia.')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Persetujuan pemrosesan data biometrik' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Versi biometric-v1/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Lokasi penyimpanan' })).toBeInTheDocument()
+    expect(screen.getByText(/disimpan di server di Indonesia/)).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: consent.agreement })).toBeInTheDocument()
   })
 
   it('tidak mengirim tanpa centang: error di kotak centang dan fokus ke sana', async () => {
@@ -48,7 +47,7 @@ describe('ConsentStep', () => {
         consent={consent}
         onAgree={onAgree}
         submitting={false}
-        submitError={new TypeError('offline')}
+        submitError="Tidak dapat terhubung ke server."
       />,
     )
     expect(screen.getByRole('alert')).toHaveTextContent('Persetujuan belum tersimpan')
