@@ -179,6 +179,23 @@ var operations = map[string]Rule{
 	"DeleteEmployeeImport":      Require(EmployeesManage),
 	"SetEmployeeImportMapping":  Require(EmployeesManage),
 	"CommitEmployeeImport":      Require(EmployeesManage),
+
+	// attendance settings (HRIS-014): S02/S03 for Super Admin and HR Admin.
+	// Work schedules are a tenant-wide reference list; policies follow the
+	// caller's branch scope and company holidays the entity scope
+	// (internal/attendance). The holiday calendar is for every signed-in
+	// user (leave form, team calendar, clock-in).
+	"ListWorkSchedules":         Require(SettingsAttendanceLeave),
+	"CreateWorkSchedule":        Require(SettingsAttendanceLeave),
+	"UpdateWorkSchedule":        Require(SettingsAttendanceLeave),
+	"DeleteWorkSchedule":        Require(SettingsAttendanceLeave),
+	"ListAttendancePolicies":    Require(SettingsAttendanceLeave),
+	"GetBranchAttendancePolicy": Require(SettingsAttendanceLeave),
+	"SetBranchAttendancePolicy": Require(SettingsAttendanceLeave),
+	"ListHolidays":              SignedIn,
+	"ListCompanyHolidays":       Require(SettingsAttendanceLeave),
+	"CreateCompanyHoliday":      Require(SettingsAttendanceLeave),
+	"DeleteCompanyHoliday":      Require(SettingsAttendanceLeave),
 }
 
 // denyAll is the rule of an operation missing from operations: a complete

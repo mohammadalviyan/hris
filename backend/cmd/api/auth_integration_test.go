@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/mohammadalviyan/hris/backend/internal/attendance"
 	"github.com/mohammadalviyan/hris/backend/internal/auth"
 	"github.com/mohammadalviyan/hris/backend/internal/employee"
 	"github.com/mohammadalviyan/hris/backend/internal/fieldcrypt"
@@ -111,7 +112,7 @@ func TestAuthOverHTTP(t *testing.T) {
 	log := slog.New(slog.NewJSONHandler(io.Discard, nil))
 	mail := &mailer.Fake{}
 	svc := auth.NewService(app, keys, mail, &url.URL{Scheme: "http", Host: "localhost:5173"}, log)
-	h, err := newRouter(log, tenant.NewResolver(app), "localhost", auth.NewHandler(svc), org.NewHandler(org.NewService(app, keys)), employee.NewHandler(employee.NewService(app, keys)))
+	h, err := newRouter(log, tenant.NewResolver(app), "localhost", auth.NewHandler(svc), org.NewHandler(org.NewService(app, keys)), employee.NewHandler(employee.NewService(app, keys)), attendance.NewHandler())
 	if err != nil {
 		t.Fatal(err)
 	}
