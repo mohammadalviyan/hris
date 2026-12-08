@@ -172,6 +172,30 @@ export function formatDate(value: Date | string, timeZone: string = DEFAULT_TIME
   return `${day} ${MONTHS_SHORT[month - 1] ?? ''} ${year}`
 }
 
+const WEEKDAYS_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'] as const
+
+const WEEKDAYS_LONG = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'] as const
+
+/** Hari dalam minggu (0 = Minggu) dari tanggal kalender, tanpa zona waktu. */
+function weekdayOf({ year, month, day }: CalendarDate): number {
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+}
+
+/** `Jum, 25 Des 2026`: tanggal dengan nama hari singkat, mis. daftar hari libur. */
+export function formatDateWithWeekday(
+  value: Date | string,
+  timeZone: string = DEFAULT_TIME_ZONE,
+): string {
+  const date = calendarDate(value, timeZone)
+  return `${WEEKDAYS_SHORT[weekdayOf(date)] ?? ''}, ${formatDate(value, timeZone)}`
+}
+
+/** `Jumat, 25 Desember 2026`: bentuk panjang untuk konfirmasi dan pembaca layar. */
+export function formatLongDate(value: Date | string, timeZone: string = DEFAULT_TIME_ZONE): string {
+  const date = calendarDate(value, timeZone)
+  return `${WEEKDAYS_LONG[weekdayOf(date)] ?? ''}, ${date.day} ${MONTHS_LONG[date.month - 1] ?? ''} ${date.year}`
+}
+
 /** `Desember 2026`, untuk periode payroll. */
 export function formatMonthYear(
   value: Date | string,

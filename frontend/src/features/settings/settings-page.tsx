@@ -1,164 +1,103 @@
-import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { Construction, Pencil } from 'lucide-react'
-import { useState } from 'react'
+import { useSuspenseQuery } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
+import { Construction } from 'lucide-react'
+import { Tabs } from 'radix-ui'
+import type { ReactNode } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
-import { ErrorState } from '@/components/error-state'
-import { SelectField, TextField } from '@/components/form/form'
-import { useAppForm } from '@/components/form/form-utils'
 import { PageHeader } from '@/components/page-header'
-import { LoadingRegion, SkeletonText } from '@/components/skeleton'
-import { Button } from '@/components/ui/button'
-import { meQueryOptions, tenantQueryOptions } from '@/features/auth/session'
-import { canEditCompanyProfile } from '@/features/org/org-access'
-import { orgClient, type Tenant } from '@/features/org/org-api'
-import { formatTimeZone, TIME_ZONES } from '@/features/org/org-format'
-import { tenantProfileQuery } from '@/features/org/org-queries'
-import { tenantSchema } from '@/features/org/org-schemas'
-import { OrgFormPanel } from '@/features/org/org-ui'
+import { meQueryOptions } from '@/features/auth/session'
+import { cn } from '@/lib/utils'
+
+import { BranchAttendanceTab } from './attendance/branch-attendance-tab'
+import { WorkSchedulesTab } from './attendance/work-schedules-tab'
+import { CompanyProfile } from './company-profile'
+import { currentYear } from './holidays/holiday-list'
+import { HolidaysTab } from './holidays/holidays-tab'
+import { SETTINGS_TAB_LABELS, type SettingsTab, settingsTabsFor } from './settings-tabs'
+
+const route = getRouteApi('/app/pengaturan')
 
 /**
- * Pengaturan. Untuk HRIS-007 baru berisi S01 Profil perusahaan (sebagian: nama dan zona waktu
- * bawaan tenant; data legal per PT ada di Organisasi › Entitas). S02–S05 menyusul.
+ * Pengaturan, per bagian di tab (`/pengaturan?tab=jadwal-kerja`). S01 Profil perusahaan untuk
+ * Super Admin; S02 Jadwal kerja dan Kehadiran cabang serta S03 Hari libur untuk pemegang
+ * `settings.attendance_leave` (Super Admin, HR Admin). Peran lain dengan menu Pengaturan (Payroll
+ * Admin, komponen gaji) melihat "sedang disiapkan" sampai bagiannya dibangun.
  */
 export function SettingsPage() {
   const me = useSuspenseQuery(meQueryOptions).data
-  const showProfile = me ? canEditCompanyProfile(me) : false
+  const search = route.useSearch()
+  const navigate = route.useNavigate()
+  const tabs = me ? settingsTabsFor(me) : []
 
-  return (
-    <>
-      <PageHeader title="Pengaturan" />
-      {showProfile ? <CompanyProfile /> : null}
-      <div className="rounded-lg border border-line bg-surface shadow-card">
-        <EmptyState
-          icon={Construction}
-          title="Pengaturan lain sedang disiapkan"
-          description="Kebijakan kehadiran, cuti, komponen gaji, serta pengguna dan peran hadir di rilis berikutnya."
-        />
-      </div>
-    </>
-  )
-}
-
-function CompanyProfile() {
-  const query = useQuery(tenantProfileQuery)
-  const [editing, setEditing] = useState(false)
-
-  let body
-  if (query.isPending) {
-    body = (
-      <LoadingRegion label="Memuat profil perusahaan" className="px-5 pb-5">
-        <SkeletonText lines={2} />
-      </LoadingRegion>
-    )
-  } else if (query.isError) {
-    body = <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-  } else {
-    body = (
-      <dl className="grid gap-4 px-5 pb-5 sm:grid-cols-3">
-        <Item label="Nama tampilan" value={query.data.name} />
-        <Item label="Subdomain" value={query.data.slug} />
-        <Item label="Zona waktu bawaan" value={formatTimeZone(query.data.timezone_default)} />
-      </dl>
+  if (tabs.length === 0) {
+    return (
+      <>
+        <PageHeader title="Pengaturan" />
+        <div className="rounded-lg border border-line bg-surface shadow-card">
+          <EmptyState
+            icon={Construction}
+            title="Pengaturan untuk peran Anda sedang disiapkan"
+            description="Komponen gaji serta pengguna dan peran hadir di rilis berikutnya."
+          />
+        </div>
+      </>
     )
   }
 
+  const requested = 'tab' in search ? search.tab : undefined
+  const tab: SettingsTab = tabs.find((value) => value === requested) ?? tabs[0] ?? 'profil'
+  const year = ('tahun' in search ? search.tahun : undefined) ?? currentYear()
+  const panels: Record<SettingsTab, ReactNode> = {
+    profil: <CompanyProfile />,
+    'jadwal-kerja': <WorkSchedulesTab />,
+    'kehadiran-cabang': <BranchAttendanceTab />,
+    'hari-libur': (
+      <HolidaysTab
+        year={year}
+        onYearChange={(next) => {
+          void navigate({ search: { tab: 'hari-libur', tahun: next }, replace: true })
+        }}
+      />
+    ),
+  }
+
   return (
-    <section
-      aria-labelledby="profil-perusahaan"
-      className="flex flex-col gap-4 rounded-lg border border-line bg-surface shadow-card"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
-        <div className="flex flex-col gap-1">
-          <h2 id="profil-perusahaan" className="text-title-2 text-ink">
-            Profil perusahaan
-          </h2>
-          <p className="text-body text-ink-muted">
-            NPWP, nomor BPJS, dan alamat tiap PT diatur di{' '}
-            <Link
-              to="/organisasi"
-              search={{ tab: 'entitas' }}
-              className="text-brand-600 underline underline-offset-2"
+    <>
+      <PageHeader
+        title="Pengaturan"
+        description="Profil perusahaan, jadwal kerja, aturan kehadiran cabang, dan hari libur."
+      />
+      <Tabs.Root
+        value={tab}
+        onValueChange={(value) => {
+          void navigate({ search: { tab: value as SettingsTab }, replace: true })
+        }}
+        className="flex flex-col gap-4"
+      >
+        <Tabs.List
+          aria-label="Bagian pengaturan"
+          className="flex flex-wrap gap-x-1 border-b border-line"
+        >
+          {tabs.map((value) => (
+            <Tabs.Trigger
+              key={value}
+              value={value}
+              className={cn(
+                '-mb-px shrink-0 cursor-pointer border-b-2 border-transparent px-3 py-2.5 text-sm font-semibold whitespace-nowrap text-ink-muted hover:text-ink',
+                'data-[state=active]:border-brand-600 data-[state=active]:text-brand-700',
+              )}
             >
-              Organisasi, tab Entitas
-            </Link>
-            .
-          </p>
-        </div>
-        {query.data ? (
-          <Button
-            variant="outline"
-            onClick={() => {
-              setEditing(true)
-            }}
-          >
-            <Pencil aria-hidden="true" />
-            Ubah profil
-          </Button>
-        ) : null}
-      </div>
-      {body}
-      {editing && query.data ? (
-        <TenantPanel
-          tenant={query.data}
-          onClose={() => {
-            setEditing(false)
-          }}
-        />
-      ) : null}
-    </section>
-  )
-}
-
-function Item({ label, value }: { readonly label: string; readonly value: string }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <dt className="text-caption text-ink-muted">{label}</dt>
-      <dd className="text-body text-ink">{value}</dd>
-    </div>
-  )
-}
-
-function TenantPanel({
-  tenant,
-  onClose,
-}: {
-  readonly tenant: Tenant
-  readonly onClose: () => void
-}) {
-  const queryClient = useQueryClient()
-  const form = useAppForm(tenantSchema, {
-    name: tenant.name,
-    timezone_default: tenant.timezone_default,
-  })
-  return (
-    <OrgFormPanel
-      open
-      onClose={onClose}
-      title="Ubah profil perusahaan"
-      submitLabel="Simpan profil"
-      form={form}
-      onSave={async (values) => {
-        await orgClient.tenant.update(values)
-        // Nama tampilan juga dipakai halaman Masuk (GET /auth/tenant) dan app shell.
-        await queryClient.invalidateQueries({ queryKey: tenantQueryOptions.queryKey })
-      }}
-      savedMessage={() => 'Profil perusahaan disimpan'}
-    >
-      <TextField
-        name="name"
-        label="Nama tampilan"
-        hint="Tampil di halaman Masuk dan di menu, contoh: Grup Nusantara. Nama terdaftar dan subdomain tidak berubah."
-        required
-      />
-      <SelectField
-        name="timezone_default"
-        label="Zona waktu bawaan"
-        required
-        options={TIME_ZONES}
-        hint="Dipakai bila cabang belum dipilih"
-      />
-    </OrgFormPanel>
+              {SETTINGS_TAB_LABELS[value]}
+            </Tabs.Trigger>
+          ))}
+        </Tabs.List>
+        {tabs.map((value) => (
+          <Tabs.Content key={value} value={value} className="outline-none">
+            {value === tab ? panels[value] : null}
+          </Tabs.Content>
+        ))}
+      </Tabs.Root>
+    </>
   )
 }

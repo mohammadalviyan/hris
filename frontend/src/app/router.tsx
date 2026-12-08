@@ -24,6 +24,7 @@ import { canCreateEmployee } from '@/features/employee/form/employee-form-values
 import { validateEmployeeImportSearch } from '@/features/employee/import/import-search'
 import { validateEmployeeListSearch } from '@/features/employee/list/employee-list-search'
 import { validateOrgSearch } from '@/features/org/org-tabs'
+import { validateSettingsSearch } from '@/features/settings/settings-tabs'
 
 import { AppLayout } from './app-layout'
 import { HomePage } from './home-page'
@@ -284,10 +285,19 @@ export const menuRoutes = {
   approvals: createMenuRoute('approvals', placeholder('approvals')),
   payroll: createMenuRoute('payroll', placeholder('payroll')),
   reports: createMenuRoute('reports', placeholder('reports')),
-  settings: createMenuRoute(
-    'settings',
-    lazyRouteComponent(() => import('@/features/settings/settings-page'), 'SettingsPage'),
-  ),
+  // S01–S03: bagian aktif dan tahun kalender libur di search param (`?tab=hari-libur&tahun=2027`).
+  settings: createRoute({
+    getParentRoute: () => appRoute,
+    path: MENU_ROUTES.settings.path,
+    validateSearch: validateSettingsSearch,
+    beforeLoad: ({ context }) => {
+      requireMenu(context.user, 'settings')
+    },
+    component: lazyRouteComponent(
+      () => import('@/features/settings/settings-page'),
+      'SettingsPage',
+    ),
+  }),
   audit_log: createMenuRoute('audit_log', placeholder('audit_log')),
 }
 
