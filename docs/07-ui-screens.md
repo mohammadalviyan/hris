@@ -120,29 +120,57 @@ Kode: `frontend/src/features/org/`. Hak akses diturunkan dari peran karena `GET 
 
 ### Pengaturan (S01 sebagian, HRIS-007)
 
-`/pengaturan` (`frontend/src/features/settings/`). Super Admin melihat bagian Profil perusahaan: nama tampilan, subdomain (hanya baca), zona waktu bawaan, dan tombol "Ubah profil" (`PATCH /tenant`: nama tampilan dan zona waktu bawaan, disimpan di profil perusahaan per tenant; nama terdaftar dan subdomain di data platform tidak berubah). Setelah disimpan, nama di halaman Masuk dan app shell (`GET /auth/tenant`) dibaca ulang. Data legal per PT (NPWP, BPJS, alamat) diarahkan ke Organisasi, tab Entitas; logo menyusul. Peran lain dengan menu Pengaturan melihat "Pengaturan lain sedang disiapkan" sampai S02–S05 dibangun.
+`/pengaturan` (`frontend/src/features/settings/`). Super Admin melihat bagian Profil perusahaan: nama tampilan, subdomain (hanya baca), zona waktu bawaan, dan tombol "Ubah profil" (`PATCH /tenant`: nama tampilan dan zona waktu bawaan, disimpan di profil perusahaan per tenant; nama terdaftar dan subdomain di data platform tidak berubah). Setelah disimpan, nama di halaman Masuk dan app shell (`GET /auth/tenant`) dibaca ulang. Data legal per PT (NPWP, BPJS, alamat) diarahkan ke Organisasi, tab Entitas; logo menyusul. Sejak HRIS-014 profil ini menjadi tab pertama Pengaturan (lihat di bawah).
+
+### Pengaturan: tab dan hak akses (HRIS-014)
+
+`/pengaturan?tab=profil|jadwal-kerja|kehadiran-cabang|hari-libur` (`frontend/src/features/settings/`). Tab yang tampil diturunkan dari peran (`settings-tabs.ts`, karena `GET /auth/me` tidak mengirim izin): Profil perusahaan untuk Super Admin (`settings.company`), tiga tab kehadiran untuk Super Admin dan HR Admin (`settings.attendance_leave`). Bawaan tab pertama yang boleh dibuka; `tab` di URL yang tidak dikenal atau tidak boleh diabaikan. Payroll Admin (menu Pengaturan untuk komponen gaji) melihat "Pengaturan untuk peran Anda sedang disiapkan" dan tidak memanggil API kehadiran. Berpindah tab mengganti entri riwayat (`replace`). Isi tab tanpa judul sendiri: nama tab sudah menjadi judulnya, baris atas berisi keterangan singkat dan aksi utama.
+
+### Jadwal kerja (S02, HRIS-014)
+
+- **Daftar.** Tabel: Jadwal (nama + "Dipakai 3 cabang" / "Belum dipakai cabang"), Hari kerja ("Sen–Jum", "Sen, Rab, Jum", "Setiap hari"), Jam kerja (`08:00–17:00`), Istirahat ("60 menit" / "Tanpa istirahat"), Toleransi telat ("15 menit" / "Tanpa toleransi"), aksi Ubah dan Hapus. Daftar referensi seluruh tenant (`GET /work-schedules`). Kosong: "Belum ada jadwal kerja" dengan Tambah jadwal.
+- **Form (panel samping).** Nama (maks. 80), Hari kerja sebagai tujuh checkbox Senin–Minggu dengan pintasan "Senin–Jumat" dan "Senin–Sabtu", Jam masuk dan Jam pulang sebagai teks 24 jam (bukan `type="time"`, yang bisa tampil AM/PM), Istirahat (0–240 menit), Toleransi telat (0–120 menit). Bawaan form tambah: Senin–Jumat 08:00–17:00, istirahat 60, toleransi 15. Jam diketik toleran ("8", "7.30", "0830") dan dirapikan ke `HH:MM` saat keluar dari field. Ringkasan "Sen–Jum, 08:00–17:00, istirahat 60 menit" diperbarui saat mengisi. Validasi: minimal satu hari; jam pulang setelah jam masuk di hari yang sama (shift lewat tengah malam belum didukung, sama dengan kontrak v1); istirahat lebih singkat dari jam kerja. Simpan: `POST` / `PUT` (isi lengkap). Mengubah jadwal yang dipakai cabang menyebut di panel bahwa perubahan berlaku untuk perhitungan berikutnya dan kehadiran yang sudah tercatat tidak dihitung ulang.
+- **Hapus.** Dialog "Hapus jadwal Kantor pusat?". Bila `branch_count` > 0 isi dialog sudah memperingatkan bahwa jadwal masih dipakai dan harus diganti di Kehadiran cabang; tombol tetap bisa ditekan karena hitungan server mencakup cabang di luar lingkup. 409 tampil di dialog apa adanya dari `detail`, dialog tetap terbuka.
+
+### Kehadiran cabang dan geofence (S02, HRIS-014)
+
+- **Daftar.** Satu baris per cabang dalam lingkup (`GET /attendance-policies`): Cabang (+ entitas dan WIB/WITA/WIT), Jadwal kerja (nama + ringkasan, atau badge kuning "Belum diatur"), Aturan clock-in (badge "Wajib wajah", "Wajib di lokasi", "Di luar lokasi dengan alasan", atau "Tanpa wajah dan lokasi"), Titik geofence (koordinat + "Radius 100 m", atau "Belum diatur"), tombol "Atur". Keterangan atas menyebut jumlah cabang yang belum diatur dan akibatnya (belum bisa clock-in). Tanpa cabang: tautan ke Organisasi, tab Cabang. HR Admin tanpa lingkup melihat "Lingkup data belum diatur" tanpa memanggil API.
+- **Panel "Atur kehadiran {cabang}".** Satu form untuk jadwal, aturan clock-in, dan lokasi, agar aturan yang bergantung pada titik bisa dibetulkan di tempat yang sama. Jadwal kerja dari daftar (tanpa jadwal: tautan ke tab Jadwal kerja). Checkbox (bukan toggle, karena baru berlaku setelah simpan): "Wajib verifikasi wajah", "Wajib clock-in di lokasi cabang", dan di bawahnya, hanya bila lokasi diwajibkan, "Izinkan clock-in di luar lokasi dengan alasan". Bawaan cabang yang belum punya kebijakan: wajib wajah aktif, wajib lokasi aktif hanya bila titik sudah ada.
+- **Wajib lokasi tanpa titik.** Saat dicentang tanpa titik yang sah, di bawahnya tampil "Cabang ini belum punya titik lokasi. Tanpa titik, semua clock-in di cabang ini akan ditolak." dengan tombol "Tentukan titik lokasi" yang memindahkan fokus ke field Latitude. Simpan ditolak di form dengan arahan yang sama (server juga menolak dengan 422).
+- **Peta.** Leaflet 1.9.4, dimuat malas (`React.lazy`) hanya saat panel dibuka; chunk sendiri ±151 kB (44 kB gzip) + CSS 15 kB. Klik peta atau seret penanda memindahkan titik; lingkaran menunjukkan radius. Tanpa titik, peta menampilkan Indonesia (zoom 5); titik pertama mendekatkan peta (zoom 17). Gulir mouse tidak menahan gulir panel (zoom lewat tombol). Penanda tanpa gambar (`divIcon`) dan tidak bisa difokus: keyboard dan pembaca layar memakai field.
+- **Field fallback.** Latitude, Longitude (koma atau titik desimal), Radius geofence (10–5.000 m, bawaan 100) selalu tampil dan sinkron dua arah dengan peta: klik peta mengisi field (diumumkan lewat live region "Titik dipindah ke …"), field yang sah menggeser penanda dan lingkaran. Bila chunk peta gagal dimuat atau ubin gagal, pesan kuning menjelaskan dan field tetap jalur penuh. "Hapus titik" mengosongkan keduanya.
+- **Simpan.** Bagian yang berubah saja: titik lewat `PATCH /branches/{id}` (hanya `latitude`, `longitude`, `geofence_radius_m`), kebijakan lewat `PUT /branches/{id}/attendance-policy`. Urutan mengikuti aturan server: bila lokasi diwajibkan, titik dulu lalu kebijakan; bila tidak, kebijakan dulu lalu titik (titik boleh dihapus setelah tidak diwajibkan). "Di luar lokasi dengan alasan" dikirim `false` bila lokasi tidak diwajibkan. Setelah simpan (juga bila gagal sebagian) daftar kehadiran, daftar cabang Organisasi, dan pemilih header dimuat ulang; 422 tampil di field.
+- **Ubin peta.** URL dan atribusi dari `VITE_MAP_TILE_URL` dan `VITE_MAP_ATTRIBUTION` saat build; bawaan pengembangan ubin OpenStreetMap. Hanya permintaan ubin `{z}/{x}/{y}` yang pergi ke server ubin (berarti server ubin tahu area yang dilihat admin); data karyawan tidak pernah. Penyedia produksi belum diputuskan.
+
+### Hari libur (S03 sebagian, HRIS-014)
+
+- **Tahun.** `?tahun=2027` (bawaan tahun berjalan WIB, 2000–2100). Tombol tahun sebelumnya dan berikutnya di kiri-kanan angka tahun, plus "Kembali ke {tahun ini}" bila sedang melihat tahun lain.
+- **Daftar.** Satu sumber, `GET /holidays?year=` (gabungan platform dan perusahaan). Ringkasan "15 libur nasional · 8 cuti bersama · 2 libur perusahaan", lalu daftar per bulan (judul "Desember 2026"), urut tanggal lalu jenis lalu nama. Setiap baris: tanggal "Jum, 25 Des 2026" (`<time>` dengan nama panjang "Jumat, 25 Desember 2026" untuk pembaca layar), nama, badge jenis (merah Libur nasional, ungu Cuti bersama, biru Libur perusahaan), lalu "Dasar: SKB 3 Menteri …" untuk libur platform atau entitas ("Semua entitas") untuk libur perusahaan. Libur platform hanya baca, tanpa tombol. Daftar, bukan tabel, agar terbaca di 375 px.
+- **Tahun tanpa data platform.** Bila tidak ada libur nasional dan cuti bersama, peringatan kuning menjelaskan bahwa data diisi pengelola platform setelah keputusan pemerintah terbit. Tahun yang benar-benar kosong: "Belum ada hari libur 2027" dengan Tambah libur perusahaan.
+- **Tambah libur perusahaan.** Panel: Tanggal (`type="date"` seperti form lain, dibatasi tahun yang dibuka; keterangan berubah menjadi nama hari lengkap sebagai konfirmasi), Nama libur (maks. 120), Berlaku untuk. Super Admin boleh mengosongkan entitas (= semua entitas); HR Admin wajib memilih entitas dan keterangan field menjelaskan alasannya. Peringatan (tidak menghalangi) bila tanggal sudah libur lain ("Tanggal ini sudah libur nasional (Hari Raya Natal).") atau jatuh di akhir pekan. Duplikat per tanggal dan entitas ditolak server (422 di field).
+- **Hapus.** Tombol Hapus hanya di libur perusahaan yang boleh dihapus pengguna (libur semua entitas hanya Super Admin). Dialog "Hapus Libur akhir tahun?" menyebut tanggal panjang dan entitas yang kembali bekerja, dan bahwa kehadiran yang sudah tercatat tidak dihitung ulang.
 
 ### Route
 
 Sumber di kode: `MENU_ROUTES` di `frontend/src/features/access/menu.ts`. Route menu dijaga oleh kode menu dari `GET /auth/me`; tanpa akses tampil "Tidak punya akses". `/` terbuka untuk semua pengguna yang sudah masuk, termasuk yang belum tertaut ke karyawan.
 
-| Kode menu          | Path                    | Label              |
-| ------------------ | ----------------------- | ------------------ |
-| `home`             | `/`                     | Beranda            |
-| `clock_in`         | `/clock-in`             | Clock-in           |
-| `my_attendance`    | `/saya/kehadiran`       | Kehadiran saya     |
-| `my_leave`         | `/saya/cuti-lembur`     | Cuti & lembur saya |
-| `my_payslips`      | `/saya/slip-gaji`       | Slip gaji          |
-| `my_profile`       | `/saya/profil`          | Profil saya        |
-| `hr_dashboard`     | `/dashboard-hr`         | Dashboard HR       |
-| `employees`        | `/karyawan`             | Karyawan           |
-| `organization`     | `/organisasi` (`?tab=`) | Organisasi         |
-| `attendance_recap` | `/rekap-kehadiran`      | Rekap kehadiran    |
-| `approvals`        | `/persetujuan`          | Persetujuan        |
-| `payroll`          | `/payroll`              | Payroll            |
-| `reports`          | `/laporan`              | Laporan            |
-| `settings`         | `/pengaturan`           | Pengaturan         |
-| `audit_log`        | `/log-audit`            | Log audit          |
+| Kode menu          | Path                               | Label              |
+| ------------------ | ---------------------------------- | ------------------ |
+| `home`             | `/`                                | Beranda            |
+| `clock_in`         | `/clock-in`                        | Clock-in           |
+| `my_attendance`    | `/saya/kehadiran`                  | Kehadiran saya     |
+| `my_leave`         | `/saya/cuti-lembur`                | Cuti & lembur saya |
+| `my_payslips`      | `/saya/slip-gaji`                  | Slip gaji          |
+| `my_profile`       | `/saya/profil`                     | Profil saya        |
+| `hr_dashboard`     | `/dashboard-hr`                    | Dashboard HR       |
+| `employees`        | `/karyawan`                        | Karyawan           |
+| `organization`     | `/organisasi` (`?tab=`)            | Organisasi         |
+| `attendance_recap` | `/rekap-kehadiran`                 | Rekap kehadiran    |
+| `approvals`        | `/persetujuan`                     | Persetujuan        |
+| `payroll`          | `/payroll`                         | Payroll            |
+| `reports`          | `/laporan`                         | Laporan            |
+| `settings`         | `/pengaturan` (`?tab=`, `?tahun=`) | Pengaturan         |
+| `audit_log`        | `/log-audit`                       | Log audit          |
 
 Route di luar app shell (tanpa kode menu):
 
