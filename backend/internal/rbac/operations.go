@@ -208,6 +208,14 @@ var operations = map[string]Rule{
 	"ListCompanyHolidays":       Require(SettingsAttendanceLeave),
 	"CreateCompanyHoliday":      Require(SettingsAttendanceLeave),
 	"DeleteCompanyHoliday":      Require(SettingsAttendanceLeave),
+
+	// biometric consent and face enrollment (HRIS-015, T04): the caller's
+	// own linked employee only (Self), so a user without one gets 403.
+	"GetBiometricConsentText": Require(MeClockIn),
+	"GrantConsent":            Require(MeClockIn),
+	"RevokeBiometricConsent":  Require(MeClockIn),
+	"CreateFaceEnrollment":    Require(MeClockIn),
+	"GetFaceEnrollmentStatus": Require(MeClockIn),
 }
 
 // denyAll is the rule of an operation missing from operations: a complete
