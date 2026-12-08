@@ -24,8 +24,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/netip"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -124,6 +126,16 @@ type Service struct {
 	keys  *fieldcrypt.Keyring
 	store Storage
 	now   func() time.Time
+	log   *slog.Logger
+
+	// bg tracks background import commits (Wait).
+	bg sync.WaitGroup
+	// importLease is how long a commit run holds an import without
+	// renewing; a commit call after that takes the commit over.
+	importLease time.Duration
+	// beforeImportRow, when set (tests), runs before each row of a commit;
+	// an error stops the run as if the process had died.
+	beforeImportRow func(line int32) error
 }
 
 // Option configures a Service.
@@ -133,9 +145,12 @@ type Option func(*Service)
 // Without it those operations fail and photo_url is null.
 func WithStorage(s Storage) Option { return func(svc *Service) { svc.store = s } }
 
+// WithLogger sets the logger of background work (import commits).
+func WithLogger(l *slog.Logger) Option { return func(svc *Service) { svc.log = l } }
+
 // NewService returns the employee service over the hris_app pool db.
 func NewService(db platform.TxBeginner, keys *fieldcrypt.Keyring, opts ...Option) *Service {
-	s := &Service{db: db, keys: keys, now: time.Now}
+	s := &Service{db: db, keys: keys, now: time.Now, log: slog.Default(), importLease: defaultImportLease}
 	for _, o := range opts {
 		o(s)
 	}

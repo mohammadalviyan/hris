@@ -137,6 +137,21 @@ type salarySnapshot struct {
 // CreateSalary adds a salary row from effective_from. Below the minimum
 // wage it needs a reason (422 below_min_wage without one).
 func (s *Service) CreateSalary(ctx context.Context, c Caller, id uuid.UUID, in httpapi.SalaryAssignmentCreate) (httpapi.SalaryAssignmentResult, error) {
+	var out httpapi.SalaryAssignmentResult
+	err := s.inTx(ctx, c, func(t *txn) error {
+		pl, err := s.reach(ctx, t, c, rbac.EmployeeSalaryManage, id)
+		if err != nil {
+			return err
+		}
+		out, err = s.createSalaryIn(ctx, t, c, id, pl.JoinDate, in)
+		return err
+	})
+	return out, err
+}
+
+// createSalaryIn adds a salary row inside t for an employee who joined on
+// joinDate, with the minimum-wage check and its audit entry.
+func (s *Service) createSalaryIn(ctx context.Context, t *txn, c Caller, id uuid.UUID, joinDate time.Time, in httpapi.SalaryAssignmentCreate) (httpapi.SalaryAssignmentResult, error) {
 	out := httpapi.SalaryAssignmentResult{Warnings: []httpapi.EmployeeWarning{}}
 	from := day(in.EffectiveFrom)
 	var reason *string
@@ -145,88 +160,81 @@ func (s *Service) CreateSalary(ctx context.Context, c Caller, id uuid.UUID, in h
 			reason = &r
 		}
 	}
-	err := s.inTx(ctx, c, func(t *txn) error {
-		pl, err := s.reach(ctx, t, c, rbac.EmployeeSalaryManage, id)
-		if err != nil {
-			return err
+	var errs []httpapi.FieldError
+	if in.BaseSalary < 1 {
+		errs = append(errs, fieldError("base_salary", httpapi.FieldCodeInvalid, "Gaji pokok harus lebih dari 0."))
+	}
+	if from.Before(joinDate) {
+		errs = append(errs, fieldError("effective_from", httpapi.FieldCodeInvalid,
+			"Tanggal berlaku tidak boleh sebelum tanggal masuk ("+formatDate(joinDate)+")."))
+	}
+	taken, err := t.q.SalaryDateTaken(ctx, employeedb.SalaryDateTakenParams{EmployeeID: id, EffectiveFrom: from})
+	if err != nil {
+		return out, fmt.Errorf("employee: salary date: %w", err)
+	}
+	if taken {
+		errs = append(errs, duplicate("effective_from", "Sudah ada gaji yang berlaku pada tanggal ini."))
+	}
+	if len(errs) > 0 {
+		return out, invalid(errs...)
+	}
+	salary := in.BaseSalary
+	check, err := minWageCheck(ctx, t, id, from, &salary)
+	if err != nil {
+		return out, err
+	}
+	out.MinWage = check
+	switch check.Status {
+	case httpapi.MinWageCheckStatusBelow:
+		if reason == nil {
+			e := httpapi.NewValidationError(fieldError("below_min_wage_reason", FieldCodeBelowMinWage,
+				check.Detail+" Isi alasan untuk tetap menyimpan."))
+			e.Extensions = map[string]any{"min_wage": check}
+			return out, e
 		}
-		var errs []httpapi.FieldError
-		if in.BaseSalary < 1 {
-			errs = append(errs, fieldError("base_salary", httpapi.FieldCodeInvalid, "Gaji pokok harus lebih dari 0."))
-		}
-		if from.Before(pl.JoinDate) {
-			errs = append(errs, fieldError("effective_from", httpapi.FieldCodeInvalid,
-				"Tanggal berlaku tidak boleh sebelum tanggal masuk ("+formatDate(pl.JoinDate)+")."))
-		}
-		taken, err := t.q.SalaryDateTaken(ctx, employeedb.SalaryDateTakenParams{EmployeeID: id, EffectiveFrom: from})
-		if err != nil {
-			return fmt.Errorf("employee: salary date: %w", err)
-		}
-		if taken {
-			errs = append(errs, duplicate("effective_from", "Sudah ada gaji yang berlaku pada tanggal ini."))
-		}
-		if len(errs) > 0 {
-			return invalid(errs...)
-		}
-		salary := in.BaseSalary
-		check, err := minWageCheck(ctx, t, id, from, &salary)
-		if err != nil {
-			return err
-		}
-		out.MinWage = check
-		switch check.Status {
-		case httpapi.MinWageCheckStatusBelow:
-			if reason == nil {
-				e := httpapi.NewValidationError(fieldError("below_min_wage_reason", FieldCodeBelowMinWage,
-					check.Detail+" Isi alasan untuk tetap menyimpan."))
-				e.Extensions = map[string]any{"min_wage": check}
-				return e
-			}
-			out.Warnings = append(out.Warnings, httpapi.EmployeeWarning{
-				Code: httpapi.EmployeeWarningCodeBelowMinWage, Message: check.Detail + " Alasan: " + *reason,
-			})
-		case httpapi.MinWageCheckStatusUnavailable, httpapi.MinWageCheckStatusNoRegion:
-			out.Warnings = append(out.Warnings, httpapi.EmployeeWarning{
-				Code: httpapi.EmployeeWarningCodeMinWageUnavailable, Message: check.Detail,
-			})
-		}
-		if check.Status != httpapi.MinWageCheckStatusBelow {
-			// The reason belongs to a salary below the minimum wage only.
-			reason = nil
-		}
-		sealed, err := t.cipher.SealString(fieldBaseSalary, strconv.FormatInt(salary, 10))
-		if err != nil {
-			return err
-		}
-		row, err := t.q.InsertSalary(ctx, employeedb.InsertSalaryParams{
-			TenantID: c.Tenant.ID, EmployeeID: id, EffectiveFrom: from, BaseSalary: sealed,
-			BelowMinWageReason: reason, CreatedBy: c.createdBy(),
+		out.Warnings = append(out.Warnings, httpapi.EmployeeWarning{
+			Code: httpapi.EmployeeWarningCodeBelowMinWage, Message: check.Detail + " Alasan: " + *reason,
 		})
-		if err != nil {
-			if uniqueViolation(err) != "" {
-				return invalid(duplicate("effective_from", "Sudah ada gaji yang berlaku pada tanggal ini."))
-			}
-			return fmt.Errorf("employee: insert salary: %w", err)
-		}
-		if err := writeAudit(ctx, t, c, id, audit.Entry{
-			Action: ActionSalaryCreate, EntityType: auditEntitySalary, EntityID: row.ID,
-			After: salarySnapshot{
-				EffectiveFrom: from.Format(time.DateOnly), BelowMinWage: check.Status == httpapi.MinWageCheckStatusBelow,
-				BelowMinWageReason: reason,
-			},
-		}); err != nil {
-			return err
-		}
-		rows, err := t.q.ListSalaries(ctx, id)
-		if err != nil {
-			return fmt.Errorf("employee: salaries: %w", err)
-		}
-		for _, r := range rows {
-			if r.ID == row.ID {
-				out.Assignment = salaryOut(r, salary)
-			}
-		}
-		return nil
+	case httpapi.MinWageCheckStatusUnavailable, httpapi.MinWageCheckStatusNoRegion:
+		out.Warnings = append(out.Warnings, httpapi.EmployeeWarning{
+			Code: httpapi.EmployeeWarningCodeMinWageUnavailable, Message: check.Detail,
+		})
+	}
+	if check.Status != httpapi.MinWageCheckStatusBelow {
+		// The reason belongs to a salary below the minimum wage only.
+		reason = nil
+	}
+	sealed, err := t.cipher.SealString(fieldBaseSalary, strconv.FormatInt(salary, 10))
+	if err != nil {
+		return out, err
+	}
+	row, err := t.q.InsertSalary(ctx, employeedb.InsertSalaryParams{
+		TenantID: c.Tenant.ID, EmployeeID: id, EffectiveFrom: from, BaseSalary: sealed,
+		BelowMinWageReason: reason, CreatedBy: c.createdBy(),
 	})
-	return out, err
+	if err != nil {
+		if uniqueViolation(err) != "" {
+			return out, invalid(duplicate("effective_from", "Sudah ada gaji yang berlaku pada tanggal ini."))
+		}
+		return out, fmt.Errorf("employee: insert salary: %w", err)
+	}
+	if err := writeAudit(ctx, t, c, id, audit.Entry{
+		Action: ActionSalaryCreate, EntityType: auditEntitySalary, EntityID: row.ID,
+		After: salarySnapshot{
+			EffectiveFrom: from.Format(time.DateOnly), BelowMinWage: check.Status == httpapi.MinWageCheckStatusBelow,
+			BelowMinWageReason: reason,
+		},
+	}); err != nil {
+		return out, err
+	}
+	rows, err := t.q.ListSalaries(ctx, id)
+	if err != nil {
+		return out, fmt.Errorf("employee: salaries: %w", err)
+	}
+	for _, r := range rows {
+		if r.ID == row.ID {
+			out.Assignment = salaryOut(r, salary)
+		}
+	}
+	return out, nil
 }

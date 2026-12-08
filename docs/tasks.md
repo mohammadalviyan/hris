@@ -122,6 +122,7 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 ### HRIS-012 Impor karyawan CSV (K04)
 - Bergantung pada: HRIS-008
 - Area: backend/internal/employee, frontend/src/features/employee
+- Backend selesai 8 Des 2026: kontrak `/employees/imports*` (template, unggah, mapping, hasil, commit 202 + polling, hapus), migrasi 00012 (`employee_imports`, `employee_import_rows`), commit di latar belakang dengan lease dan idempoten per baris; frontend K04 menyusul di sesi FE.
 - AC:
   - [ ] Unggah CSV, petakan kolom, validasi per baris dengan error per sel.
   - [ ] Commit hanya baris valid; laporan hasil dapat diunduh.

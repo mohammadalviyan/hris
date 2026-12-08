@@ -63,6 +63,7 @@ func randomDay() time.Time {
 var employeeChildren = []string{
 	"employee_jobs", "employment_contracts", "employee_family", "employee_tax_profiles", "employee_bpjs",
 	"employee_bank_accounts", "employee_uploads", "employee_documents", "salary_assignments", "employee_drafts",
+	"employee_import_rows",
 }
 
 // businessTables must list every table with a tenant_id column, in an order
@@ -189,6 +190,17 @@ var businessTables = []table{
 		// (employee_id NULL) may repeat.
 		return insertReturningID(ctx, tx, `INSERT INTO employee_drafts (id, tenant_id, owner_user_id, step, payload, expires_at)
 			VALUES (gen_random_uuid(), $1, $2, 1, $3, now() + interval '30 days') RETURNING id`, tid, f["users"], randomBytes())
+	}},
+	{name: "employee_imports", appCanInsert: true, children: []string{"employee_import_rows"}, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		return insertReturningID(ctx, tx, `INSERT INTO employee_imports (id, tenant_id, owner_user_id, file_name, delimiter, headers, mapping, expires_at)
+			VALUES (gen_random_uuid(), $1, $2, 'uji.csv', ',', '["Nama"]', '[null]', now() + interval '24 hours') RETURNING id`, tid, f["users"])
+	}},
+	{name: "employee_import_rows", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		// One row per import and line: a random line keeps repeats apart.
+		b := randomBytes()
+		line := 2 + (int(b[0])<<8 | int(b[1]))
+		return insertReturningID(ctx, tx, `INSERT INTO employee_import_rows (tenant_id, import_id, line, cells, status, employee_id)
+			VALUES ($1, $2, $3, $4, 'created', $5) RETURNING id`, tid, f["employee_imports"], line, randomBytes(), f["employees"])
 	}},
 	{name: "audit_logs", readOnly: true, appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
 		return insertReturningID(ctx, tx, `INSERT INTO audit_logs (tenant_id, action, entity_type, after)

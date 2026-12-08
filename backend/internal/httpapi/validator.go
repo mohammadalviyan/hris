@@ -11,9 +11,29 @@ import (
 	"github.com/getkin/kin-openapi/routers/gorillamux"
 )
 
-// MaxRequestBodyBytes caps JSON request bodies. File uploads go straight to
-// object storage through presigned URLs and do not pass through here.
+// MaxRequestBodyBytes caps request bodies. File uploads go straight to
+// object storage through presigned URLs and do not pass through here; an
+// operation that takes a file in its body (the CSV import) sets its own
+// cap with the extension x-max-body-bytes.
 const MaxRequestBodyBytes = 1 << 20
+
+// maxBodyExtension is the operation extension that raises the body cap.
+const maxBodyExtension = "x-max-body-bytes"
+
+// maxBodyBytes is the body cap of an operation.
+func maxBodyBytes(op *openapi3.Operation) int64 {
+	if op != nil {
+		switch v := op.Extensions[maxBodyExtension].(type) {
+		case float64:
+			return int64(v)
+		case int:
+			return int64(v)
+		case int64:
+			return v
+		}
+	}
+	return MaxRequestBodyBytes
+}
 
 // NewRequestValidator returns middleware that validates each request
 // against spec before the handler runs: parameters, the body and its
@@ -47,7 +67,7 @@ func NewRequestValidator(spec *openapi3.T, ew *ErrorWriter) (func(http.Handler) 
 				return
 			}
 			if r.Body != nil {
-				r.Body = http.MaxBytesReader(w, r.Body, MaxRequestBodyBytes)
+				r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes(route.Operation))
 			}
 			input := &openapi3filter.RequestValidationInput{
 				Request:    r,

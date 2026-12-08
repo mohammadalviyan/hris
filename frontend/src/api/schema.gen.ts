@@ -1399,7 +1399,10 @@ export interface paths {
          *     Error di field `file` (422): `too_large` (lebih dari 2 MiB atau 2.000
          *     baris), `required` (file kosong atau tanpa baris data),
          *     `invalid_format` (bukan teks UTF-8, judul kolom kosong atau ganda,
-         *     tanda kutip tidak tertutup, jumlah kolom tidak sama dengan judul).
+         *     tanda kutip tidak tertutup, baris berisi lebih banyak kolom daripada
+         *     judul, sel lebih dari 1.000 karakter). Baris yang lebih pendek dari
+         *     judul dianggap berisi sel kosong. Baris pertama `sep=;` atau `sep=,`
+         *     (dari Excel) dipakai sebagai pemisah dan dilewati.
          *     Body lebih dari 2 MiB + 64 KiB → 413. Paling banyak 5 impor aktif
          *     (belum selesai dan belum kedaluwarsa) per pengguna; lebih → 409.
          *

@@ -70,6 +70,8 @@ Menghapus cabang, departemen, jabatan, atau grade ditolak 409 selama masih ada k
 | employee_documents | employee_id, type, object_key, file_name, content_type, size_bytes, expires_at |
 | profile_change_requests | employee_id, field_changes jsonb, status → approval |
 | employee_drafts | owner_user_id, employee_id (nullable: draf ubah), step (1–4), title, payload 🔒 (isi form K03 sebagai JSON), expires_at |
+| employee_imports | owner_user_id, file_name, delimiter, headers (jsonb), mapping (jsonb), status (`needs_mapping`/`validated`/`committing`/`committed`), commit_lease_until, expires_at, committed_at |
+| employee_import_rows | import_id, line, cells 🔒 (sel satu baris sebagai array JSON), status (`pending`/`valid`/`invalid`/`created`/`failed`), errors (jsonb), employee_id |
 
 Aturan tabel karyawan (HRIS-008, migrasi `00009_create_employees.sql`):
 
@@ -85,6 +87,13 @@ Draf form K03 (HRIS-011, migrasi `00011_create_employee_drafts.sql`):
 - `employee_drafts` menyimpan isi form tambah/ubah karyawan apa adanya sebagai satu objek JSON 🔒 (`payload`, maksimal 64 KiB sebelum dienkripsi; additional data fieldcrypt mengikat tenant dan id draf, jadi ciphertext yang disalin ke draf lain gagal dibuka). `step` dan `title` (nama yang sudah diketik, boleh kosong) plaintext untuk daftar draf. Draf di browser saja tidak dipakai karena form memuat NIK, NPWP, rekening, dan gaji.
 - Pribadi bagi pemiliknya: selain policy `tenant_isolation`, setiap query modul `employee` memfilter `owner_user_id = app_user_id()` (pengguna sesi transaksi). FK `(tenant_id, owner_user_id)` ke `users` `CASCADE`; FK `(tenant_id, employee_id)` ke `employees` `RESTRICT`. Satu draf ubah per pemilik per karyawan (unique index parsial), paling banyak 20 draf aktif per pemilik (dicek service di bawah advisory lock per pemilik).
 - Berlaku 30 hari sejak terakhir disimpan (`expires_at` = `updated_at` + 30 hari). Draf kedaluwarsa tidak pernah dibaca dan dihapus malas oleh daftar dan pembuatan draf di tenant yang sama (semua pemilik). Job pembersihan menyusul bila worker sudah menjalankan River.
+
+Impor CSV K04 (HRIS-012, migrasi `00012_create_employee_imports.sql`):
+
+- File unggahan tidak disimpan. Setiap baris data disimpan sebagai satu array JSON sel 🔒 di `employee_import_rows.cells`; additional data fieldcrypt mengikat tenant, id impor, dan nomor baris. Judul kolom, pemetaan, dan `errors` (kode dan pesan per sel, tanpa nilai sel) plaintext.
+- Pribadi bagi pemiliknya seperti draf: query memfilter `owner_user_id = app_user_id()` (baris lewat impornya). FK owner ke `users` `CASCADE`, baris ke impor `CASCADE`, `employee_id` ke `employees` `RESTRICT`. Paling banyak 5 impor aktif per pemilik (advisory lock per pemilik).
+- Berlaku 24 jam sejak diunggah; saat commit dimulai `expires_at` dijamin minimal 24 jam lagi. Kedaluwarsa tidak dibaca dan dihapus malas saat unggah (semua pemilik di tenant), kecuali yang masih `committing` dengan lease hidup.
+- `commit_lease_until` terisi tepat selama `committing` (CHECK); `committed_at` tepat saat `committed`; `employee_id` tepat saat baris `created`. Baris dibuat dan ditandai `created` dalam satu transaksi, jadi commit yang dilanjutkan setelah proses mati melewatinya.
 
 ### Gaji
 
