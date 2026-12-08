@@ -151,7 +151,9 @@ type linkResult struct {
 }
 
 // linkEmployee sets users.employee_id in the tenant's session as the
-// owner role and writes the audit entry in the same transaction.
+// owner role and writes the audit entry in the same transaction. The owner
+// role is not bound by Row Level Security (superuser in dev), so every
+// query filters by tenant_id itself.
 func linkEmployee(ctx context.Context, pool platform.TxBeginner, p linkParams) (linkResult, error) {
 	var res linkResult
 	var tenantID uuid.UUID
@@ -168,7 +170,7 @@ func linkEmployee(ctx context.Context, pool platform.TxBeginner, p linkParams) (
 	err = platform.InTenantTx(ctx, pool, s, pgx.TxOptions{}, func(tx pgx.Tx) error {
 		var userID uuid.UUID
 		var current *uuid.UUID
-		err := tx.QueryRow(ctx, "SELECT id, employee_id FROM users WHERE email = $1 FOR UPDATE", p.email).Scan(&userID, &current)
+		err := tx.QueryRow(ctx, "SELECT id, employee_id FROM users WHERE tenant_id = $1 AND lower(email) = lower($2) FOR UPDATE", tenantID, p.email).Scan(&userID, &current)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("%w: %q", errUserNotFound, p.email)
 		}
@@ -177,10 +179,10 @@ func linkEmployee(ctx context.Context, pool platform.TxBeginner, p linkParams) (
 		}
 		var empID uuid.UUID
 		if p.employeeNumber != "" {
-			err = tx.QueryRow(ctx, "SELECT id, employee_number, full_name FROM employees WHERE employee_number = $1", p.employeeNumber).
+			err = tx.QueryRow(ctx, "SELECT id, employee_number, full_name FROM employees WHERE tenant_id = $1 AND employee_number = $2", tenantID, p.employeeNumber).
 				Scan(&empID, &res.employeeNumber, &res.employeeName)
 		} else {
-			err = tx.QueryRow(ctx, "SELECT id, employee_number, full_name FROM employees WHERE lower(email) = $1", p.employeeEmail).
+			err = tx.QueryRow(ctx, "SELECT id, employee_number, full_name FROM employees WHERE tenant_id = $1 AND lower(email) = lower($2)", tenantID, p.employeeEmail).
 				Scan(&empID, &res.employeeNumber, &res.employeeName)
 		}
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -194,13 +196,13 @@ func linkEmployee(ctx context.Context, pool platform.TxBeginner, p linkParams) (
 			return nil
 		}
 		var other bool
-		if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM users WHERE employee_id = $1 AND id <> $2)", empID, userID).Scan(&other); err != nil {
+		if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM users WHERE tenant_id = $1 AND employee_id = $2 AND id <> $3)", tenantID, empID, userID).Scan(&other); err != nil {
 			return err
 		}
 		if other {
 			return errEmployeeTaken
 		}
-		if _, err := tx.Exec(ctx, "UPDATE users SET employee_id = $1 WHERE id = $2", empID, userID); err != nil {
+		if _, err := tx.Exec(ctx, "UPDATE users SET employee_id = $1 WHERE tenant_id = $2 AND id = $3", empID, tenantID, userID); err != nil {
 			return err
 		}
 		_, err = audit.Write(ctx, tx, s, audit.Entry{

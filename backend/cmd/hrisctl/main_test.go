@@ -190,6 +190,26 @@ func TestUserLinkEmployee(t *testing.T) {
 	}
 	link := []string{"user", "link-employee", "--slug", slug, "--email", admin}
 
+	// Another tenant with the same admin email and an employee with that
+	// email: hrisctl runs as the owner role, which RLS does not bind, so
+	// the command must not find either of them.
+	other := dbtest.RandomSlug(t)
+	stdout.Reset()
+	if code := run(t.Context(), []string{"tenant", "create", "--slug", other, "--name", "PT Lain", "--admin-email", admin}, env, &stdout, &stderr); code != exitOK {
+		t.Fatalf("other tenant create: exit %d, %s", code, stderr.String())
+	}
+	var otherID uuid.UUID
+	if err := owner.QueryRow(t.Context(), "SELECT id FROM tenants WHERE slug = $1", other).Scan(&otherID); err != nil {
+		t.Fatal(err)
+	}
+	if err := platform.InTenantTx(t.Context(), owner, platform.TenantSession{TenantID: otherID}, pgx.TxOptions{}, func(tx pgx.Tx) error {
+		_, err := tx.Exec(t.Context(), `INSERT INTO employees (tenant_id, employee_number, full_name, nik, nik_bidx, email, join_date)
+			VALUES ($1, 'A001', 'Admin Lain', $2, $2, $3, '2020-01-01')`, otherID, []byte(other), admin)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+
 	stdout.Reset()
 	stderr.Reset()
 	if code := run(t.Context(), link, env, &stdout, &stderr); code != exitUsage || !strings.Contains(stderr.String(), "employee not found") {
@@ -217,12 +237,17 @@ func TestUserLinkEmployee(t *testing.T) {
 	var linked uuid.UUID
 	var audits int
 	err = platform.InTenantTx(t.Context(), owner, platform.TenantSession{TenantID: tenantID}, pgx.TxOptions{}, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(t.Context(), "SELECT employee_id FROM users WHERE email = $1", admin).Scan(&linked); err != nil {
+		if err := tx.QueryRow(t.Context(), "SELECT employee_id FROM users WHERE tenant_id = $1 AND email = $2", tenantID, admin).Scan(&linked); err != nil {
 			return err
 		}
-		return tx.QueryRow(t.Context(), "SELECT count(*) FROM audit_logs WHERE action = 'user.link_employee'").Scan(&audits)
+		// The owner role is not bound by RLS on every table: filter by tenant.
+		return tx.QueryRow(t.Context(), "SELECT count(*) FROM audit_logs WHERE tenant_id = $1 AND action = 'user.link_employee'", tenantID).Scan(&audits)
 	})
 	if err != nil || linked != empID || audits != 1 {
 		t.Errorf("linked = %s (want %s), audit entries = %d, %v", linked, empID, audits, err)
+	}
+	var otherLinked *uuid.UUID
+	if err := owner.QueryRow(t.Context(), "SELECT employee_id FROM users WHERE tenant_id = $1", otherID).Scan(&otherLinked); err != nil || otherLinked != nil {
+		t.Errorf("other tenant's user employee_id = %v, %v; want it untouched (NULL)", otherLinked, err)
 	}
 }
