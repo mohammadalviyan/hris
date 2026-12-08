@@ -34,7 +34,8 @@ func callerFrom(ctx context.Context) (Caller, error) {
 	if !ok {
 		return Caller{}, errNoCaller
 	}
-	return Caller{Tenant: t, Subject: sub, IP: auth.RequestMetaFrom(ctx).IP}, nil
+	meta := auth.RequestMetaFrom(ctx)
+	return Caller{Tenant: t, Subject: sub, IP: meta.IP, UserAgent: meta.UserAgent}, nil
 }
 
 func (h *Handler) ListWorkSchedules(ctx context.Context, _ httpapi.ListWorkSchedulesRequestObject) (httpapi.ListWorkSchedulesResponseObject, error) {

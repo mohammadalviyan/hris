@@ -136,7 +136,23 @@ type Service struct {
 	// beforeImportRow, when set (tests), runs before each row of a commit;
 	// an error stops the run as if the process had died.
 	beforeImportRow func(line int32) error
+	// face answers the face_not_enrolled warning; nil leaves it out.
+	face FaceStatusSource
 }
+
+// FaceStatusSource is what the employee module asks the attendance module
+// about face enrollment (attendance.FaceDirectory), inside the caller's
+// tenant transaction. It only ever answers a yes or no, never the
+// template.
+type FaceStatusSource interface {
+	// FaceMissing reports whether an employee working at branchID should
+	// enroll a face (the branch policy requires one, or has none yet) and
+	// has no template under an active consent.
+	FaceMissing(ctx context.Context, tx pgx.Tx, employeeID uuid.UUID, branchID *uuid.UUID) (bool, error)
+}
+
+// WithFaceStatus sets the source of the face_not_enrolled warning.
+func WithFaceStatus(f FaceStatusSource) Option { return func(svc *Service) { svc.face = f } }
 
 // Option configures a Service.
 type Option func(*Service)

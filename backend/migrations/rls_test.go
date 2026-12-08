@@ -71,7 +71,7 @@ func holidayDay() time.Time {
 var employeeChildren = []string{
 	"employee_jobs", "employment_contracts", "employee_family", "employee_tax_profiles", "employee_bpjs",
 	"employee_bank_accounts", "employee_uploads", "employee_documents", "salary_assignments", "employee_drafts",
-	"employee_import_rows",
+	"employee_import_rows", "consents", "face_enrollments", "face_enrollment_attempts",
 }
 
 // businessTables must list every table with a tenant_id column, in an order
@@ -226,6 +226,26 @@ var businessTables = []table{
 		// One holiday per date and entity: a random date keeps repeats apart.
 		return insertReturningID(ctx, tx, `INSERT INTO company_holidays (tenant_id, date, name, entity_id)
 			VALUES ($1, $2, 'Libur Uji', $3) RETURNING id`, tid, holidayDay(), f["entities"])
+	}},
+	{name: "consents", appCanInsert: true, children: []string{"face_enrollments"}, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		// One active consent per employee and kind: a revoked one may repeat.
+		return insertReturningID(ctx, tx, `INSERT INTO consents (tenant_id, employee_id, kind, text_version, granted_at, revoked_at, ip, user_agent)
+			VALUES ($1, $2, 'biometric', 'biometric-v1', now() - interval '1 day', now(), '192.0.2.1', 'uji') RETURNING id`, tid, f["employees"])
+	}},
+	{name: "face_enrollments", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		// One template per employee: a fresh employee per call.
+		n := uuid.NewString()[:8]
+		return insertReturningID(ctx, tx, `WITH e AS (
+				INSERT INTO employees (tenant_id, employee_number, full_name, nik, nik_bidx, email, join_date)
+				VALUES ($1, $2, 'Karyawan Wajah', $3, $4, $5, '2026-01-01') RETURNING id
+			)
+			INSERT INTO face_enrollments (tenant_id, employee_id, consent_id, embedding, provider, quality_score)
+			SELECT $1, e.id, $6, $3, 'fake', 80 FROM e RETURNING id`,
+			tid, "F"+n, randomBytes(), randomBytes(), n+"@wajah.id", f["consents"])
+	}},
+	{name: "face_enrollment_attempts", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		return insertReturningID(ctx, tx, `INSERT INTO face_enrollment_attempts (tenant_id, employee_id) VALUES ($1, $2) RETURNING id`,
+			tid, f["employees"])
 	}},
 	{name: "audit_logs", readOnly: true, appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
 		return insertReturningID(ctx, tx, `INSERT INTO audit_logs (tenant_id, action, entity_type, after)

@@ -227,3 +227,25 @@ func TestLoadConfigStorage(t *testing.T) {
 		}
 	}
 }
+
+// TestLoadConfigFaceMatch: the fake face matching provider never starts in
+// production, also when APP_ENV is left unset.
+func TestLoadConfigFaceMatch(t *testing.T) {
+	cfg, err := platform.LoadConfig(lookupFrom(requiredEnv(map[string]string{"APP_ENV": "development", "FACEMATCH_PROVIDER": "fake"})))
+	if err != nil || cfg.FaceMatchProvider != "fake" {
+		t.Fatalf("development fake = %q, %v", cfg.FaceMatchProvider, err)
+	}
+	cfg, err = platform.LoadConfig(lookupFrom(requiredEnv(nil)))
+	if err != nil || cfg.FaceMatchProvider != "" {
+		t.Fatalf("default = %q, %v; want empty (off)", cfg.FaceMatchProvider, err)
+	}
+	for _, env := range []map[string]string{
+		{"APP_ENV": "production", "FACEMATCH_PROVIDER": "fake"},
+		{"FACEMATCH_PROVIDER": "fake"},
+		{"APP_ENV": "development", "FACEMATCH_PROVIDER": "acme"},
+	} {
+		if _, err := platform.LoadConfig(lookupFrom(requiredEnv(env))); err == nil || !strings.Contains(err.Error(), "FACEMATCH_PROVIDER") {
+			t.Errorf("%v: error = %v, want FACEMATCH_PROVIDER refused", env, err)
+		}
+	}
+}

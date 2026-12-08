@@ -151,9 +151,9 @@ Milestone: **M0** fondasi · **M1** core HR · **M2** kehadiran · **M3** cuti &
 - Area: backend/internal/attendance (facematch adapter), frontend/src/features/attendance
 - Deskripsi: Interface `facematch.Provider` (Enroll, Verify dengan liveness) + implementasi fake untuk dev/test. Vendor nyata menyusul (lihat 08-open-questions).
 - AC:
-  - [ ] Pendaftaran ditolak tanpa consent biometrik tercatat (versi teks + waktu).
-  - [ ] 3 pose direkam dengan indikator kualitas; embedding disimpan terenkripsi.
-  - [ ] Mencabut consent menghapus embedding dan menonaktifkan clock-in wajah.
+  - [x] Pendaftaran ditolak tanpa consent biometrik tercatat (versi teks + waktu) (backend, 8 Des 2026; layar T04 di sesi FE).
+  - [x] 3 pose direkam dengan indikator kualitas; embedding disimpan terenkripsi (backend, 8 Des 2026; layar T04 di sesi FE).
+  - [x] Mencabut consent menghapus embedding dan menonaktifkan clock-in wajah (backend, 8 Des 2026; layar T04 di sesi FE).
 
 ### HRIS-016 API clock-in/clock-out
 - Bergantung pada: HRIS-014, HRIS-015

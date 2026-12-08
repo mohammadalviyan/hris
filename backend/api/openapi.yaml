@@ -73,6 +73,12 @@ tags:
       semua entitas. Pengelolaan butuh `settings.attendance_leave` (Super
       Admin, HR Admin); `GET /holidays` terbuka bagi setiap pengguna yang
       sudah login.
+
+      Persetujuan biometrik dan pendaftaran wajah (T04; HRIS-015) untuk
+      karyawan pemanggil sendiri (`me.clock_in`): teks persetujuan berversi,
+      setujui, cabut (menghapus template wajah), daftar 3 pose, dan status.
+      Foto tidak pernah disimpan; template wajah terenkripsi dan tidak pernah
+      dikirim lewat API.
 paths:
   /healthz:
     get:
@@ -3050,6 +3056,225 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+  /api/v1/consent-texts/biometric:
+    get:
+      operationId: getBiometricConsentText
+      tags: [attendance]
+      summary: Teks persetujuan data biometrik yang berlaku (T04)
+      description: |
+        Teks persetujuan biometrik versi terbaru, persis seperti yang
+        disetujui karyawan: tujuan (hanya verifikasi kehadiran), lokasi
+        penyimpanan (Indonesia), masa simpan (sampai dicabut atau hubungan
+        kerja berakhir), dan cara mencabut. Klien menampilkan `sections` apa
+        adanya, `agreement` sebagai label kotak centang, lalu mengirim
+        `version` di `POST /me/consents`.
+
+        Butuh `me.clock_in` (setiap pengguna yang tertaut ke data karyawan).
+        Pengguna yang belum tertaut ke karyawan → 403 dengan `detail` yang
+        menyebut akun belum tertaut.
+      responses:
+        '200':
+          description: Teks yang berlaku.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentText'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/me/consents:
+    post:
+      operationId: grantConsent
+      tags: [attendance]
+      summary: Setujui pemrosesan data biometrik (T04 langkah 1)
+      description: |
+        Mencatat persetujuan karyawan pemanggil (`users.employee_id`): jenis,
+        versi teks, waktu, alamat IP, dan user agent. Satu persetujuan aktif
+        per karyawan per jenis.
+
+        - `text_version` harus sama dengan versi di
+          `GET /consent-texts/biometric`; versi lain → 422 `invalid` di
+          `text_version` (teks sudah berubah: muat ulang lalu baca lagi).
+        - `accepted` wajib `true`.
+        - Sudah ada persetujuan aktif dengan versi yang sama → 200 dengan
+          persetujuan itu (tanpa baris baru), jadi request yang diulang aman.
+          Persetujuan aktif dengan versi lama tetap berlaku dan juga
+          dikembalikan dengan 200.
+
+        Butuh `me.clock_in`; pengguna yang belum tertaut ke karyawan → 403.
+        Tercatat di log audit (`consent.grant`).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentGrant'
+      responses:
+        '200':
+          description: Persetujuan aktif sudah ada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consent'
+        '201':
+          description: Persetujuan tercatat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/me/consents/biometric/revoke:
+    post:
+      operationId: revokeBiometricConsent
+      tags: [attendance]
+      summary: Cabut persetujuan data biometrik
+      description: |
+        Mengisi `revoked_at` persetujuan biometrik aktif pemanggil dan, dalam
+        transaksi yang sama, menghapus permanen template wajahnya (bukan
+        sekadar ditandai). Setelah itu karyawan tidak bisa clock-in dengan
+        wajah sampai menyetujui lagi dan mendaftarkan wajah lagi; clock-in
+        kembali lewat absen manual dengan persetujuan atasan.
+
+        Tanpa body. Tidak ada persetujuan aktif → 409. Butuh `me.clock_in`;
+        pengguna yang belum tertaut ke karyawan → 403. Tercatat di log audit
+        (`consent.revoke`, dan `face_enrollment.delete` bila ada template
+        yang dihapus).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        '200':
+          description: Persetujuan dicabut; `revoked_at` terisi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/me/face-enrollments:
+    post:
+      operationId: createFaceEnrollment
+      tags: [attendance]
+      # Body cap of the request validator: 3 photos of 2 MiB + 64 KiB multipart overhead.
+      x-max-body-bytes: 6356992
+      summary: Daftarkan wajah dari 3 pose (T04 langkah 2)
+      description: |
+        Body `multipart/form-data` dengan tepat tiga part foto: `front`
+        (depan), `left` (sedikit ke kiri), `right` (sedikit ke kanan).
+        Setiap foto JPEG, PNG, atau WebP, paling besar 2 MiB, sisi terpendek
+        paling kecil 320 px. Body lebih dari 6 MiB + 64 KiB → 413.
+
+        Foto diproses di memori dan tidak pernah disimpan. Yang disimpan
+        hanya template wajah dari penyedia pencocokan wajah, terenkripsi, dan
+        tidak pernah dikirim lewat API. Mendaftar lagi mengganti template
+        sebelumnya.
+
+        - Butuh persetujuan biometrik aktif (`POST /me/consents`); tanpa itu
+          → 409.
+        - Setiap pose dinilai (`quality` 0–100) dan diperiksa (`issues`).
+          Bila ada pose yang ditolak, tidak ada yang disimpan: 422 dengan
+          `poses` (penilaian ketiga pose) dan `errors[]` satu per masalah,
+          `field` = nama pose (`front`, `left`, `right`), `code` = kode
+          `FaceIssueCode`. Part yang tidak ada → 422 `required` tanpa
+          `poses`.
+        - Paling banyak 10 percobaan per karyawan dalam 60 menit terakhir
+          (yang ditolak karena kualitas ikut dihitung); lebih → 429 dengan
+          header `Retry-After` (detik).
+
+        Butuh `me.clock_in`; pengguna yang belum tertaut ke karyawan → 403.
+        Tercatat di log audit (`face_enrollment.create` atau
+        `face_enrollment.replace`, tanpa foto dan tanpa template).
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FaceEnrollmentUpload'
+      responses:
+        '201':
+          description: Wajah terdaftar (baru atau mengganti template lama).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FaceEnrollmentResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          description: |
+            Foto tidak memenuhi syarat. `poses` ada bila foto sudah dinilai;
+            rinciannya juga di `errors[]`.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/FaceEnrollmentProblem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/me/face-enrollments/status:
+    get:
+      operationId: getFaceEnrollmentStatus
+      tags: [attendance]
+      summary: Status persetujuan dan pendaftaran wajah saya
+      description: |
+        Untuk T04 dan T01: persetujuan biometrik aktif, versi teks yang
+        berlaku, apakah wajah sudah terdaftar, dan sisa percobaan. Wajah
+        dianggap terdaftar hanya bila ada template dengan persetujuan aktif.
+        Template tidak pernah dikirim.
+
+        Butuh `me.clock_in`; pengguna yang belum tertaut ke karyawan → 403.
+      responses:
+        '200':
+          description: Status pemanggil.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FaceEnrollmentStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
 components:
   securitySchemes:
     sessionCookie:
@@ -4026,9 +4251,12 @@ components:
         berlaku (hanya untuk Super Admin dan Payroll Admin).
         `below_min_wage`: gaji pokok di bawah upah minimum cabang.
         `min_wage_unavailable`: pemeriksaan upah minimum dilewati karena
-        nominalnya belum ada.
+        nominalnya belum ada. `face_not_enrolled`: karyawan aktif belum
+        punya wajah terdaftar dengan persetujuan biometrik aktif, padahal
+        kebijakan cabang jabatannya mewajibkan wajah atau belum diatur
+        (status boolean saja; template tidak pernah dikirim).
       type: string
-      enum: [contract_ending_soon, pkwt_total_exceeded, salary_missing, below_min_wage, min_wage_unavailable]
+      enum: [contract_ending_soon, pkwt_total_exceeded, salary_missing, below_min_wage, min_wage_unavailable, face_not_enrolled]
     EmployeeWarning:
       type: object
       required: [code, message]
@@ -5713,6 +5941,198 @@ components:
           description: Kosongkan untuk semua entitas (hanya Super Admin).
           type: string
           format: uuid
+    ConsentKind:
+      description: Jenis persetujuan. Saat ini hanya `biometric` (data wajah untuk verifikasi kehadiran).
+      type: string
+      enum: [biometric]
+    ConsentTextSection:
+      type: object
+      required: [heading, paragraphs]
+      properties:
+        heading:
+          type: string
+          examples: ['Tujuan']
+        paragraphs:
+          description: Paragraf teks biasa, ditampilkan berurutan.
+          type: array
+          items:
+            type: string
+    ConsentText:
+      description: Teks persetujuan berversi. Isi satu versi tidak pernah berubah; perubahan teks membuat versi baru.
+      type: object
+      required: [kind, version, title, effective_from, sections, agreement]
+      properties:
+        kind:
+          $ref: '#/components/schemas/ConsentKind'
+        version:
+          description: Versi teks; dikirim kembali di `POST /me/consents`.
+          type: string
+          examples: ['biometric-v1']
+        title:
+          type: string
+          examples: ['Persetujuan pemrosesan data biometrik']
+        effective_from:
+          description: Tanggal versi ini mulai berlaku.
+          type: string
+          format: date
+        sections:
+          description: Isi teks per bagian (tujuan, data yang diproses, lokasi penyimpanan, masa simpan, cara mencabut, hak karyawan).
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsentTextSection'
+        agreement:
+          description: Kalimat persetujuan untuk label kotak centang.
+          type: string
+    ConsentGrant:
+      type: object
+      additionalProperties: false
+      required: [kind, text_version, accepted]
+      properties:
+        kind:
+          $ref: '#/components/schemas/ConsentKind'
+        text_version:
+          description: Versi teks yang dibaca karyawan (`ConsentText.version`).
+          type: string
+          minLength: 1
+          maxLength: 40
+        accepted:
+          description: Kotak centang persetujuan; wajib `true`.
+          type: boolean
+          const: true
+    Consent:
+      type: object
+      required: [id, kind, text_version, granted_at, revoked_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/ConsentKind'
+        text_version:
+          type: string
+          examples: ['biometric-v1']
+        granted_at:
+          type: string
+          format: date-time
+        revoked_at:
+          description: Waktu dicabut; `null` selama persetujuan aktif.
+          type: [string, 'null']
+          format: date-time
+    FacePoseCode:
+      description: 'Pose foto: `front` depan, `left` sedikit ke kiri, `right` sedikit ke kanan.'
+      type: string
+      enum: [front, left, right]
+    FaceIssueCode:
+      description: |
+        Alasan pose ditolak, stabil untuk pesan di klien:
+        `too_large` (lebih dari 2 MiB), `invalid_format` (bukan JPEG/PNG/WebP
+        atau gambar rusak), `too_small` (sisi terpendek kurang dari 320 px),
+        `too_dark`, `too_bright`, `blurry` (buram atau kontras terlalu
+        rendah), `no_face` (wajah tidak terdeteksi), `multiple_faces`,
+        `face_too_small` (wajah terlalu jauh dari kamera), `face_not_centered`,
+        `wrong_pose` (arah wajah tidak sesuai pose), `different_person`
+        (wajah berbeda dengan pose lain). Penyedia tidak wajib memakai semua
+        kode; klien menampilkan pesan umum untuk kode yang belum dikenal.
+      type: string
+      enum: [too_large, invalid_format, too_small, too_dark, too_bright, blurry, no_face, multiple_faces, face_too_small, face_not_centered, wrong_pose, different_person]
+    FacePose:
+      description: Penilaian satu pose.
+      type: object
+      required: [pose, quality, accepted, issues]
+      properties:
+        pose:
+          $ref: '#/components/schemas/FacePoseCode'
+        quality:
+          description: Skor kualitas 0–100; `null` bila foto tidak bisa dibaca.
+          type: [integer, 'null']
+          format: int32
+          minimum: 0
+          maximum: 100
+        accepted:
+          description: Pose memenuhi syarat (tanpa `issues`).
+          type: boolean
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/FaceIssueCode'
+    FaceEnrollmentUpload:
+      type: object
+      required: [front, left, right]
+      properties:
+        front:
+          description: Foto wajah menghadap depan (JPEG, PNG, atau WebP, paling besar 2 MiB).
+          type: string
+          format: binary
+        left:
+          description: Foto wajah sedikit menoleh ke kiri.
+          type: string
+          format: binary
+        right:
+          description: Foto wajah sedikit menoleh ke kanan.
+          type: string
+          format: binary
+    FaceEnrollmentStatus:
+      type: object
+      required: [consent, current_text_version, enrolled, enrolled_at, quality_score, attempts_remaining, attempts_reset_at]
+      properties:
+        consent:
+          description: Persetujuan biometrik aktif; `null` bila belum pernah atau sudah dicabut.
+          oneOf:
+            - $ref: '#/components/schemas/Consent'
+            - type: 'null'
+        current_text_version:
+          description: Versi teks persetujuan yang berlaku sekarang (`ConsentText.version`).
+          type: string
+        enrolled:
+          description: Wajah terdaftar dengan persetujuan aktif; syarat clock-in dengan wajah.
+          type: boolean
+        enrolled_at:
+          description: Waktu template yang berlaku direkam; `null` bila belum terdaftar.
+          type: [string, 'null']
+          format: date-time
+        quality_score:
+          description: Skor kualitas template (terendah dari ketiga pose), 0–100; `null` bila belum terdaftar.
+          type: [integer, 'null']
+          format: int32
+          minimum: 0
+          maximum: 100
+        attempts_remaining:
+          description: Sisa percobaan pendaftaran dalam 60 menit terakhir (paling banyak 10).
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 10
+        attempts_reset_at:
+          description: Waktu satu percobaan tersedia lagi bila `attempts_remaining` = 0; selain itu `null`.
+          type: [string, 'null']
+          format: date-time
+    FaceEnrollmentResult:
+      type: object
+      required: [status, poses, replaced]
+      properties:
+        status:
+          $ref: '#/components/schemas/FaceEnrollmentStatus'
+        poses:
+          description: Penilaian ketiga pose, urut `front`, `left`, `right`.
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/FacePose'
+        replaced:
+          description: Benar bila pendaftaran ini mengganti template sebelumnya.
+          type: boolean
+    FaceEnrollmentProblem:
+      description: Problem 422 pendaftaran wajah; `type` = `urn:hris:problem:validation`.
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            poses:
+              description: Penilaian ketiga pose, urut `front`, `left`, `right`. Tidak ada bila part foto kurang.
+              type: array
+              items:
+                $ref: '#/components/schemas/FacePose'
   responses:
     Problem:
       description: Error dalam format problem+json.
@@ -5775,6 +6195,19 @@ components:
             $ref: '#/components/schemas/Problem'
     PayloadTooLarge:
       description: Body melebihi batas ukuran (`urn:hris:problem:payload-too-large`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooManyRequests:
+      description: Terlalu banyak percobaan (`urn:hris:problem:too-many-requests`); coba lagi setelah `Retry-After` detik.
+      headers:
+        Retry-After:
+          description: Detik sampai percobaan berikutnya diterima.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
       content:
         application/problem+json:
           schema:

@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mohammadalviyan/hris/backend/internal/httpapi"
 )
@@ -170,5 +171,16 @@ func TestErrorWriterRouterHandlers(t *testing.T) {
 	ew.MethodNotAllowed(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/healthz", nil))
 	if rec.Code != http.StatusMethodNotAllowed || decodeProblem(t, rec).Type != httpapi.ProblemTypeMethodNotAllowed {
 		t.Errorf("MethodNotAllowed: status %d body %s", rec.Code, rec.Body)
+	}
+}
+
+func TestTooManyRequestsSetsRetryAfter(t *testing.T) {
+	ew := httpapi.NewErrorWriter(slog.New(slog.NewJSONHandler(io.Discard, nil)))
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/v1/me/face-enrollments", nil)
+	ew.WriteError(rec, req, httpapi.NewTooManyRequestsError("Coba lagi nanti.", 1500*time.Millisecond))
+	if rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") != "2" ||
+		rec.Header().Get("Content-Type") != httpapi.ProblemContentType || !strings.Contains(rec.Body.String(), httpapi.ProblemTypeTooManyRequests) {
+		t.Errorf("response = %d %v %s", rec.Code, rec.Header(), rec.Body)
 	}
 }

@@ -11,6 +11,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/mohammadalviyan/hris/backend/internal/platform"
 	"github.com/mohammadalviyan/hris/backend/internal/platform/dbtest"
 )
 
@@ -167,5 +171,83 @@ func TestHolidaysImport(t *testing.T) {
 		if !strings.Contains(stdout.String(), want) || !strings.Contains(stdout.String(), "for 2093") {
 			t.Errorf("run %d stdout = %q, want %q", i+1, stdout.String(), want)
 		}
+	}
+}
+
+// TestUserLinkEmployee links the first Super Admin to an employee with the
+// same email, once; a missing employee changes nothing (exit 2).
+func TestUserLinkEmployee(t *testing.T) {
+	_, owner := dbtest.Open(t) // skips without a test database; applies migrations
+	slug := dbtest.RandomSlug(t)
+	env := envFrom(map[string]string{
+		"DATABASE_OWNER_URL":          os.Getenv("TEST_DATABASE_OWNER_URL"),
+		"FIELD_ENCRYPTION_MASTER_KEY": masterKey(t),
+	})
+	admin := "admin@" + slug + ".test"
+	var stdout, stderr bytes.Buffer
+	if code := run(t.Context(), []string{"tenant", "create", "--slug", slug, "--name", "PT Tautan", "--admin-email", admin}, env, &stdout, &stderr); code != exitOK {
+		t.Fatalf("tenant create: exit %d, %s", code, stderr.String())
+	}
+	link := []string{"user", "link-employee", "--slug", slug, "--email", admin}
+
+	// Another tenant with the same admin email and an employee with that
+	// email: hrisctl runs as the owner role, which RLS does not bind, so
+	// the command must not find either of them.
+	other := dbtest.RandomSlug(t)
+	stdout.Reset()
+	if code := run(t.Context(), []string{"tenant", "create", "--slug", other, "--name", "PT Lain", "--admin-email", admin}, env, &stdout, &stderr); code != exitOK {
+		t.Fatalf("other tenant create: exit %d, %s", code, stderr.String())
+	}
+	var otherID uuid.UUID
+	if err := owner.QueryRow(t.Context(), "SELECT id FROM tenants WHERE slug = $1", other).Scan(&otherID); err != nil {
+		t.Fatal(err)
+	}
+	if err := platform.InTenantTx(t.Context(), owner, platform.TenantSession{TenantID: otherID}, pgx.TxOptions{}, func(tx pgx.Tx) error {
+		_, err := tx.Exec(t.Context(), `INSERT INTO employees (tenant_id, employee_number, full_name, nik, nik_bidx, email, join_date)
+			VALUES ($1, 'A001', 'Admin Lain', $2, $2, $3, '2020-01-01')`, otherID, []byte(other), admin)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if code := run(t.Context(), link, env, &stdout, &stderr); code != exitUsage || !strings.Contains(stderr.String(), "employee not found") {
+		t.Fatalf("without employee: exit %d, stderr %s", code, stderr.String())
+	}
+
+	var tenantID, empID uuid.UUID
+	if err := owner.QueryRow(t.Context(), "SELECT id FROM tenants WHERE slug = $1", slug).Scan(&tenantID); err != nil {
+		t.Fatal(err)
+	}
+	err := platform.InTenantTx(t.Context(), owner, platform.TenantSession{TenantID: tenantID}, pgx.TxOptions{}, func(tx pgx.Tx) error {
+		return tx.QueryRow(t.Context(), `INSERT INTO employees (tenant_id, employee_number, full_name, nik, nik_bidx, email, join_date)
+			VALUES ($1, 'A001', 'Admin Uji', $2, $2, $3, '2020-01-01') RETURNING id`, tenantID, []byte(slug), admin).Scan(&empID)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []string{"Linked user", "already linked"} {
+		stdout.Reset()
+		stderr.Reset()
+		if code := run(t.Context(), link, env, &stdout, &stderr); code != exitOK || !strings.Contains(stdout.String(), want) {
+			t.Fatalf("run %d: exit %d, stdout %q, stderr %q", i+1, code, stdout.String(), stderr.String())
+		}
+	}
+	var linked uuid.UUID
+	var audits int
+	err = platform.InTenantTx(t.Context(), owner, platform.TenantSession{TenantID: tenantID}, pgx.TxOptions{}, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(t.Context(), "SELECT employee_id FROM users WHERE tenant_id = $1 AND email = $2", tenantID, admin).Scan(&linked); err != nil {
+			return err
+		}
+		// The owner role is not bound by RLS on every table: filter by tenant.
+		return tx.QueryRow(t.Context(), "SELECT count(*) FROM audit_logs WHERE tenant_id = $1 AND action = 'user.link_employee'", tenantID).Scan(&audits)
+	})
+	if err != nil || linked != empID || audits != 1 {
+		t.Errorf("linked = %s (want %s), audit entries = %d, %v", linked, empID, audits, err)
+	}
+	var otherLinked *uuid.UUID
+	if err := owner.QueryRow(t.Context(), "SELECT employee_id FROM users WHERE tenant_id = $1", otherID).Scan(&otherLinked); err != nil || otherLinked != nil {
+		t.Errorf("other tenant's user employee_id = %v, %v; want it untouched (NULL)", otherLinked, err)
 	}
 }

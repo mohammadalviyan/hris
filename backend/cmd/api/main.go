@@ -15,6 +15,7 @@ import (
 	"github.com/mohammadalviyan/hris/backend/internal/attendance"
 	"github.com/mohammadalviyan/hris/backend/internal/auth"
 	"github.com/mohammadalviyan/hris/backend/internal/employee"
+	"github.com/mohammadalviyan/hris/backend/internal/facematch"
 	"github.com/mohammadalviyan/hris/backend/internal/fieldcrypt"
 	"github.com/mohammadalviyan/hris/backend/internal/mailer"
 	"github.com/mohammadalviyan/hris/backend/internal/org"
@@ -80,10 +81,22 @@ func run(ctx context.Context) error {
 	} else if store != nil {
 		employeeOpts = append(employeeOpts, employee.WithStorage(store))
 	}
+	// Face enrollment (HRIS-015): FACEMATCH_PROVIDER, the fake only in
+	// development (config loading refuses it elsewhere). The employee
+	// detail asks the face directory for the face_not_enrolled warning.
+	face, err := facematch.New(cfg.FaceMatchProvider, cfg.AppEnv)
+	if err != nil {
+		return err
+	}
+	if face == nil {
+		log.Warn("face matching not configured: face enrollment is off")
+	}
+	employeeOpts = append(employeeOpts, employee.WithFaceStatus(attendance.NewFaceDirectory()))
 	employeeSvc := employee.NewService(pool, keys, employeeOpts...)
+	attendanceSvc := attendance.NewService(pool, attendance.WithFaceMatch(keys, face), attendance.WithLogger(log))
 
 	handler, err := newRouter(log, tenant.NewResolver(pool), cfg.TenantBaseURL.Hostname(),
-		auth.NewHandler(authSvc), org.NewHandler(orgSvc), employee.NewHandler(employeeSvc), attendance.NewHandler(attendance.NewService(pool)))
+		auth.NewHandler(authSvc), org.NewHandler(orgSvc), employee.NewHandler(employeeSvc), attendance.NewHandler(attendanceSvc))
 	if err != nil {
 		return err
 	}

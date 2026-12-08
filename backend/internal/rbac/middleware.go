@@ -14,6 +14,10 @@ type SubjectLoader func(r *http.Request) (Subject, error)
 // caller's roles gets.
 const ForbiddenDetail = "Anda tidak punya akses ke fitur ini. Hubungi admin perusahaan bila Anda memerlukannya."
 
+// NotLinkedDetail is the detail of the 403 a user without a linked
+// employee record gets on a "Saya" operation (granted to Self only).
+const NotLinkedDetail = "Akun Anda belum tertaut ke data karyawan, jadi fitur ini belum bisa dipakai. Hubungi admin perusahaan untuk menautkannya."
+
 // Authorize returns middleware that enforces the rule of each operation
 // (operations.go) after the session middleware and CSRF. Operations whose
 // rule needs a permission (or SignedInSubject) load the Subject, answer 403
@@ -41,10 +45,25 @@ func Authorize(ew *httpapi.ErrorWriter, load SubjectLoader) func(http.Handler) h
 				return
 			}
 			if !rule.Allows(s) {
-				ew.WriteError(w, r, httpapi.NewForbiddenError(ForbiddenDetail))
+				ew.WriteError(w, r, httpapi.NewForbiddenError(forbiddenDetail(rule, s)))
 				return
 			}
 			next.ServeHTTP(w, r.WithContext(WithSubject(r.Context(), s)))
 		})
 	}
+}
+
+// forbiddenDetail explains a 403: NotLinkedDetail when every permission of
+// the rule is granted to Self only and the user has no linked employee,
+// ForbiddenDetail otherwise.
+func forbiddenDetail(rule Rule, s Subject) string {
+	if s.EmployeeID != nil || len(rule.anyOf) == 0 {
+		return ForbiddenDetail
+	}
+	for _, p := range rule.anyOf {
+		if def, ok := matrix[p]; !ok || len(def.grantees) != 1 || def.grantees[0] != Self {
+			return ForbiddenDetail
+		}
+	}
+	return NotLinkedDetail
 }
