@@ -83,7 +83,7 @@ func run(ctx context.Context) error {
 	employeeSvc := employee.NewService(pool, keys, employeeOpts...)
 
 	handler, err := newRouter(log, tenant.NewResolver(pool), cfg.TenantBaseURL.Hostname(),
-		auth.NewHandler(authSvc), org.NewHandler(orgSvc), employee.NewHandler(employeeSvc), attendance.NewHandler())
+		auth.NewHandler(authSvc), org.NewHandler(orgSvc), employee.NewHandler(employeeSvc), attendance.NewHandler(attendance.NewService(pool)))
 	if err != nil {
 		return err
 	}

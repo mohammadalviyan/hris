@@ -16,7 +16,7 @@ const ForbiddenDetail = "Anda tidak punya akses ke fitur ini. Hubungi admin peru
 
 // Authorize returns middleware that enforces the rule of each operation
 // (operations.go) after the session middleware and CSRF. Operations whose
-// rule needs a permission load the Subject, answer 403
+// rule needs a permission (or SignedInSubject) load the Subject, answer 403
 // urn:hris:problem:forbidden when it holds none of the permissions, and
 // otherwise carry it in the context (SubjectFrom). An operation without a
 // rule is refused (403). Requests that match no operation pass through to
@@ -31,7 +31,7 @@ func Authorize(ew *httpapi.ErrorWriter, load SubjectLoader) func(http.Handler) h
 				return
 			}
 			rule := RuleFor(op)
-			if !rule.Checked() {
+			if !rule.NeedsSubject() {
 				next.ServeHTTP(w, r)
 				return
 			}

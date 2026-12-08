@@ -59,6 +59,14 @@ func randomDay() time.Time {
 	return time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC).AddDate(0, 0, n%200000)
 }
 
+// holidayDay is a date between 2000 and 2100, for company holidays whose
+// date must not repeat per entity.
+func holidayDay() time.Time {
+	b := randomBytes()
+	n := int(b[0])<<16 | int(b[1])<<8 | int(b[2])
+	return time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC).AddDate(0, 0, n%36500)
+}
+
 // employeeChildren are the tables that point at employees.
 var employeeChildren = []string{
 	"employee_jobs", "employment_contracts", "employee_family", "employee_tax_profiles", "employee_bpjs",
@@ -70,7 +78,7 @@ var employeeChildren = []string{
 // where parents come first. TestEveryTenantTableIsListed fails when a
 // migration adds a tenant table without adding it here.
 var businessTables = []table{
-	{name: "entities", appCanInsert: true, children: []string{"employee_jobs", "branches"}, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
+	{name: "entities", appCanInsert: true, children: []string{"employee_jobs", "branches", "company_holidays"}, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
 		return insertReturningID(ctx, tx, "INSERT INTO entities (tenant_id, legal_name) VALUES ($1, 'PT Uji') RETURNING id", tid)
 	}},
 	{name: "users", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
@@ -201,6 +209,23 @@ var businessTables = []table{
 		line := 2 + (int(b[0])<<8 | int(b[1]))
 		return insertReturningID(ctx, tx, `INSERT INTO employee_import_rows (tenant_id, import_id, line, cells, status, employee_id)
 			VALUES ($1, $2, $3, $4, 'created', $5) RETURNING id`, tid, f["employee_imports"], line, randomBytes(), f["employees"])
+	}},
+	{name: "work_schedules", appCanInsert: true, children: []string{"attendance_policies"}, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
+		return insertReturningID(ctx, tx, `INSERT INTO work_schedules (tenant_id, name, days_of_week, start_time, end_time, break_minutes, late_tolerance_min)
+			VALUES ($1, $2, '{1,2,3,4,5}', '08:00', '17:00', 60, 15) RETURNING id`, tid, "Jadwal "+uuid.NewString())
+	}},
+	{name: "attendance_policies", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		// One policy per branch: a fresh branch per call.
+		return insertReturningID(ctx, tx, `WITH b AS (
+				INSERT INTO branches (tenant_id, entity_id, name, timezone) VALUES ($1, $2, $4, 'Asia/Jakarta') RETURNING id
+			)
+			INSERT INTO attendance_policies (tenant_id, branch_id, schedule_id, require_face, require_geofence, allow_outside_with_reason)
+			SELECT $1, b.id, $3, true, false, false FROM b RETURNING id`, tid, f["entities"], f["work_schedules"], "Cabang "+uuid.NewString())
+	}},
+	{name: "company_holidays", appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, f fixture) (uuid.UUID, error) {
+		// One holiday per date and entity: a random date keeps repeats apart.
+		return insertReturningID(ctx, tx, `INSERT INTO company_holidays (tenant_id, date, name, entity_id)
+			VALUES ($1, $2, 'Libur Uji', $3) RETURNING id`, tid, holidayDay(), f["entities"])
 	}},
 	{name: "audit_logs", readOnly: true, appCanInsert: true, insert: func(ctx context.Context, tx pgx.Tx, tid uuid.UUID, _ fixture) (uuid.UUID, error) {
 		return insertReturningID(ctx, tx, `INSERT INTO audit_logs (tenant_id, action, entity_type, after)
@@ -486,7 +511,7 @@ func TestAppRole(t *testing.T) {
 		t.Fatalf("query platform tables: %v", err)
 	}
 	platformTables := map[string]bool{ // name: app may read
-		"tenants": true, "min_wage_regions": true, "rule_min_wages": true, "goose_db_version": false,
+		"tenants": true, "min_wage_regions": true, "rule_min_wages": true, "holidays": true, "goose_db_version": false,
 	}
 	for rows.Next() {
 		var name string
@@ -514,6 +539,10 @@ func TestAppRole(t *testing.T) {
 		"UPDATE tenants SET name = 'x' WHERE id = '" + tenantID.String() + "'",
 		"DELETE FROM tenants WHERE id = '" + tenantID.String() + "'",
 		"TRUNCATE tenants CASCADE",
+		// holidays (HRIS-014) is filled by hrisctl as the owner only.
+		"INSERT INTO holidays (date, name, type, source) VALUES ('2099-01-01', 'x', 'national', 'x')",
+		"UPDATE holidays SET name = 'x'",
+		"DELETE FROM holidays",
 	} {
 		_, err := app.Exec(ctx, q)
 		wantDenied(t, q, err)

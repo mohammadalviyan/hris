@@ -1,7 +1,9 @@
 #!/bin/sh
-# Dev only: create the demo tenant nusantara (http://nusantara.localhost:5173)
-# through hrisctl, the same path operators use. Safe to rerun: hrisctl exits
-# with 3 when the slug already exists, which counts as done here.
+# Dev only: load the national holidays and cuti bersama of backend/seed/holidays
+# and create the demo tenant nusantara (http://nusantara.localhost:5173)
+# through hrisctl, the same path operators use. Safe to rerun: the holidays
+# import changes nothing the second time, and hrisctl exits with 3 when the
+# slug already exists, which counts as done here.
 #
 # Run from the repo root after `make migrate`:  sh backend/dev/seed.sh
 # Without exported variables it reads .env, or .env.example when .env is
@@ -24,6 +26,10 @@ cd "$root/backend"
 bin="$(mktemp -d)/hrisctl"
 trap 'rm -rf "$(dirname "$bin")"' EXIT
 go build -o "$bin" ./cmd/hrisctl
+for f in "$root"/backend/seed/holidays/*.csv; do
+  "$bin" holidays import --file "$f"
+done
+
 status=0
 "$bin" tenant create \
   --slug nusantara \

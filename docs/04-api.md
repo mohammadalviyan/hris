@@ -101,7 +101,11 @@ Problem boleh membawa anggota tambahan (RFC 9457 bagian 3.2) lewat `httpapi.Erro
 - `GET /me/profile` · `POST /me/profile/change-requests`
 
 ### Kehadiran
-- `GET/POST /work-schedules` · `GET/PUT /branches/{id}/attendance-policy` · `GET /holidays?year=` (gabungan libur platform + perusahaan) · `GET/POST /company-holidays` · `DELETE /company-holidays/{id}`
+- Pengaturan S02/S03 (HRIS-014), semua dengan `settings.attendance_leave` (Super Admin, HR Admin) kecuali `GET /holidays`:
+  - `GET/POST /work-schedules` · `PUT/DELETE /work-schedules/{id}`. PUT pengganti penuh. Jam `HH:MM` lokal, hari ISO (1 = Senin); hari diurutkan dan ganda dibuang. 422: nama ganda (`duplicate`), `end_time` tidak setelah `start_time`, istirahat tidak lebih pendek dari rentang kerja, di luar batas. Respons memuat `branch_count`. Hapus jadwal yang masih dipakai kebijakan cabang → 409. Mengubah jadwal tidak mengubah kehadiran yang sudah tercatat.
+  - `GET /attendance-policies` (semua cabang dalam scope, `policy: null` bila belum diatur) · `GET/PUT /branches/{id}/attendance-policy` (pengganti penuh, satu per cabang; cabang di luar scope → 404). `require_geofence` tanpa titik lokasi cabang → 422; `allow_outside_with_reason` tanpa `require_geofence` → 422. `PATCH /branches/{id}` yang mengosongkan titik lokasi saat kebijakannya mewajibkan geofence → 422 di `latitude`.
+  - `GET /holidays?year=&entity_id=` untuk semua pengguna yang login: libur nasional dan cuti bersama dari tabel platform ditambah libur perusahaan yang berlaku untuk semua entitas atau entitas yang terlihat (entitas dalam scope, entitas cabang dalam scope, atau entitas penugasan sendiri), diurutkan per tanggal (platform lebih dulu pada tanggal sama). `entity_id` mempersempit ke satu entitas yang terlihat (lainnya → 422). Tahun di luar 2000–2100 → 422.
+  - `GET/POST /company-holidays?year=` · `DELETE /company-holidays/{id}`. Libur untuk semua entitas (`entity_id` null) hanya dibuat dan dihapus Super Admin (lainnya 422 saat membuat, 403 saat menghapus); entitas harus dalam scope. Tanggal dan entitas sama → 422 `duplicate` di `date`.
 - `POST /me/consents` · `POST /me/face-enrollments` (multipart 3 foto) · `GET /me/face-enrollments/status`
 - `POST /me/attendance/clock-in` · `POST /me/attendance/clock-out` (body: foto, lat, lng, accuracy, reason opsional) → hasil verifikasi wajah, jarak ke cabang, status
 - `GET /me/attendance?month=2026-12` · `POST /me/attendance/corrections`

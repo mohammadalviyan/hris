@@ -12,6 +12,19 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AttendancePolicy struct {
+	ID                     uuid.UUID
+	TenantID               uuid.UUID
+	BranchID               uuid.UUID
+	ScheduleID             uuid.UUID
+	RequireFace            bool
+	RequireGeofence        bool
+	AllowOutsideWithReason bool
+	CreatedAt              time.Time
+	UpdatedAt              time.Time
+	CreatedBy              *uuid.UUID
+}
+
 type AuditLog struct {
 	ID          uuid.UUID
 	TenantID    uuid.UUID
@@ -40,6 +53,17 @@ type Branch struct {
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 	CreatedBy         *uuid.UUID
+}
+
+type CompanyHoliday struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Date      time.Time
+	Name      string
+	EntityID  *uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	CreatedBy *uuid.UUID
 }
 
 type CompanyProfile struct {
@@ -315,6 +339,16 @@ type Grade struct {
 	CreatedBy *uuid.UUID
 }
 
+type Holiday struct {
+	ID        uuid.UUID
+	Date      time.Time
+	Name      string
+	Type      string
+	Source    string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type MinWageRegion struct {
 	Code     string
 	Name     string
@@ -451,4 +485,18 @@ type UserToken struct {
 	ExpiresAt time.Time
 	UsedAt    *time.Time
 	CreatedAt time.Time
+}
+
+type WorkSchedule struct {
+	ID               uuid.UUID
+	TenantID         uuid.UUID
+	Name             string
+	DaysOfWeek       []int32
+	StartTime        pgtype.Time
+	EndTime          pgtype.Time
+	BreakMinutes     int32
+	LateToleranceMin int32
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	CreatedBy        *uuid.UUID
 }

@@ -5,11 +5,12 @@ Go modular monolith (lihat `docs/02-architecture.md`). Perintah ada di `Makefile
 ```
 cmd/api/            server HTTP di :8081 (GET /healthz, nanti /api/v1)
 cmd/worker/         worker job (River, mulai dipakai saat job pertama ada)
-cmd/hrisctl/        CLI operator platform (tenant create, HRIS-003)
+cmd/hrisctl/        CLI operator platform (tenant create, HRIS-003; holidays import, HRIS-014)
 api/openapi.yaml    kontrak API, sumber codegen backend dan frontend (HRIS-002)
 internal/platform/  config dari env, logger slog JSON, pool pgx, helper transaksi
 internal/<modul>/   auth, tenant, org, employee, attendance, leave, approval, payroll, report, audit
 migrations/         migrasi goose (SQL)
+seed/holidays/      libur nasional dan cuti bersama per tahun dari SKB 3 Menteri, untuk `hrisctl holidays import`
 dev/                skrip khusus lingkungan dev (init role dan database postgres, seed, hapus sisa tenant test)
 ```
 

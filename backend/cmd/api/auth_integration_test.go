@@ -112,7 +112,7 @@ func TestAuthOverHTTP(t *testing.T) {
 	log := slog.New(slog.NewJSONHandler(io.Discard, nil))
 	mail := &mailer.Fake{}
 	svc := auth.NewService(app, keys, mail, &url.URL{Scheme: "http", Host: "localhost:5173"}, log)
-	h, err := newRouter(log, tenant.NewResolver(app), "localhost", auth.NewHandler(svc), org.NewHandler(org.NewService(app, keys)), employee.NewHandler(employee.NewService(app, keys)), attendance.NewHandler())
+	h, err := newRouter(log, tenant.NewResolver(app), "localhost", auth.NewHandler(svc), org.NewHandler(org.NewService(app, keys)), employee.NewHandler(employee.NewService(app, keys)), attendance.NewHandler(attendance.NewService(app)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,6 +146,23 @@ func TestAuthOverHTTP(t *testing.T) {
 		if !strings.Contains(rec.Body.String(), `"name":"PT Uji HTTP"`) {
 			t.Errorf("body = %s", rec.Body)
 		}
+	})
+
+	t.Run("holiday calendar for every signed-in user", func(t *testing.T) {
+		b := newBrowser()
+		wantStatus(t, b.do(http.MethodGet, "/api/v1/holidays?year=2026", nil), http.StatusUnauthorized, httpapi.ProblemTypeUnauthorized)
+		wantStatus(t, b.do(http.MethodPost, "/api/v1/auth/login", map[string]any{"email": "budi@http.test", "password": password}), http.StatusOK, "")
+
+		rec := b.do(http.MethodGet, "/api/v1/holidays?year=2026", nil)
+		wantStatus(t, rec, http.StatusOK, "")
+		var cal httpapi.HolidayList
+		if err := json.Unmarshal(rec.Body.Bytes(), &cal); err != nil || cal.Year != 2026 || cal.Items == nil {
+			t.Fatalf("calendar = %s (%v)", rec.Body, err)
+		}
+		wantStatus(t, b.do(http.MethodGet, "/api/v1/holidays", nil), http.StatusUnprocessableEntity, httpapi.ProblemTypeValidation)
+		// Managing the settings stays with settings.attendance_leave.
+		wantStatus(t, b.do(http.MethodGet, "/api/v1/work-schedules", nil), http.StatusForbidden, httpapi.ProblemTypeForbidden)
+		wantStatus(t, b.do(http.MethodGet, "/api/v1/company-holidays?year=2026", nil), http.StatusForbidden, httpapi.ProblemTypeForbidden)
 	})
 
 	t.Run("login, me, logout", func(t *testing.T) {

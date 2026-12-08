@@ -27,7 +27,8 @@ Usage:
   hrisctl <command> [subcommand] [flags]
 
 Commands:
-  tenant create   Create a tenant, its default roles and the first Super Admin
+  tenant create     Create a tenant, its default roles and the first Super Admin
+  holidays import   Load national holidays and cuti bersama from a CSV or JSON file
 
 Run "hrisctl <command> --help" for the flags of a command.
 
@@ -38,7 +39,8 @@ Environment:
   TENANT_BASE_URL                   web app origin without subdomain (default http://localhost:5173)
   EMAIL_ENABLED                     send the invitation by email (default false: print the link)
 
-Exit codes: 0 success, 1 error, 2 usage error, 3 tenant slug already taken.
+Exit codes: 0 success, 1 error, 2 usage error (also an invalid holidays
+file), 3 tenant slug already taken.
 `
 
 const tenantCreateUsage = `Usage:
@@ -91,6 +93,8 @@ func run(ctx context.Context, args []string, env platform.LookupFunc, stdout, st
 		return exitOK
 	case "tenant":
 		return c.runTenant(ctx, args[1:])
+	case "holidays":
+		return c.runHolidays(ctx, args[1:])
 	default:
 		fmt.Fprintf(stderr, "hrisctl: unknown command %q\n\n%s", args[0], usage)
 		return exitUsage

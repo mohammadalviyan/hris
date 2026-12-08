@@ -67,6 +67,8 @@ Penegakan (HRIS-005):
 
 ## Kehadiran
 
+- Pengaturan (S02, S03 sebagian; HRIS-014) untuk Super Admin dan HR Admin (`settings.attendance_leave`). Jadwal kerja berlaku untuk seluruh tenant: hari kerja, jam masuk dan pulang (jam lokal zona waktu cabang, tanpa shift lintas tengah malam), istirahat, toleransi telat. Mengubah jadwal hanya berlaku ke depan. Kebijakan kehadiran satu per cabang dalam scope: jadwal, wajib wajah, wajib geofence (butuh titik lokasi cabang), izinkan di luar lokasi dengan alasan (hanya bila geofence wajib). Cabang tanpa kebijakan tampil "belum diatur"; perilaku clock-in di cabang itu ditetapkan HRIS-016.
+- Kalender libur: libur nasional dan cuti bersama dari tabel platform (operator mengisinya per tahun dari SKB 3 Menteri, `hrisctl holidays import`), ditambah libur perusahaan per entitas atau untuk semua entitas (yang terakhir hanya Super Admin). Semua pengguna yang login membaca kalender yang berlaku baginya.
 - Wajib consent biometrik sebelum daftar wajah; consent dapat dicabut (wajah dihapus, clock-in kembali butuh mode manual dengan approval).
 - Clock-in: verifikasi wajah (liveness + skor kecocokan di atas ambang yang dapat dikonfigurasi) dan lokasi di dalam geofence cabang.
 - Gagal wajah 3 kali → karyawan bisa mengajukan absen manual (approval atasan).
@@ -111,7 +113,7 @@ Penegakan (HRIS-005):
 
 ## Log audit
 
-- Mencatat: login, perubahan data karyawan, gaji, rekening, peran & scope, reveal data sensitif, aksi payroll, perubahan kebijakan.
+- Mencatat: login, perubahan data karyawan, gaji, rekening, peran & scope, reveal data sensitif, aksi payroll, perubahan kebijakan (termasuk `work_schedule.create/update/delete`, `attendance_policy.create/update`, `company_holiday.create/delete`).
 - Tidak dapat diubah/dihapus dari aplikasi.
 
 ## Non-fungsional (AC modul)

@@ -67,7 +67,7 @@ func newRouterOn(t *testing.T, db platform.TxBeginner) http.Handler {
 	t.Helper()
 	log := slog.New(slog.NewJSONHandler(io.Discard, nil))
 	svc := auth.NewService(db, nil, &mailer.Fake{}, &url.URL{Scheme: "http", Host: "localhost:5173"}, log)
-	h, err := newRouter(log, fakeTenants{}, "localhost", auth.NewHandler(svc), org.NewHandler(org.NewService(db, nil)), employee.NewHandler(employee.NewService(db, nil)), attendance.NewHandler())
+	h, err := newRouter(log, fakeTenants{}, "localhost", auth.NewHandler(svc), org.NewHandler(org.NewService(db, nil)), employee.NewHandler(employee.NewService(db, nil)), attendance.NewHandler(attendance.NewService(db)))
 	if err != nil {
 		t.Fatalf("newRouter: %v", err)
 	}

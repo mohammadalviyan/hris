@@ -12,6 +12,19 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const branchRequiresGeofence = `-- name: BranchRequiresGeofence :one
+SELECT EXISTS (SELECT 1 FROM attendance_policies WHERE branch_id = $1 AND require_geofence)
+`
+
+// Whether the attendance policy of the branch (HRIS-014) requires a
+// geofence, so its coordinates must stay.
+func (q *Queries) BranchRequiresGeofence(ctx context.Context, branchID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, branchRequiresGeofence, branchID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const countChildDepartments = `-- name: CountChildDepartments :one
 SELECT count(*) FROM departments WHERE parent_id = $1
 `
