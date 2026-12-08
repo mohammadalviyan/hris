@@ -74,6 +74,14 @@
 | --- | --- | --- |
 | HRIS-011 draf K03 | Draf form tambah/ubah karyawan disimpan di server (`employee_drafts`, isi form satu blob JSON terenkripsi fieldcrypt), bukan di browser, karena memuat NIK, NPWP, rekening, dan gaji. Pribadi bagi pembuatnya (pengguna lain 404, juga Super Admin); hanya `employees.manage`. `payload.salary` dari HR Admin ditolak 422 `unknown_field` (bukan dibuang), dibuang saat dibaca bila izin gaji hilang. Batas 64 KiB, 20 draf aktif per pengguna, satu draf ubah per karyawan (409). Berlaku 30 hari sejak terakhir disimpan, dibersihkan malas (worker belum menjalankan River). `POST /employees` tanpa `draft_id`: klien menghapus draf setelah simpan. Audit buat dan hapus tanpa isi form. Usulan hub, pengguna masih bisa mengubah | 02, 03, 04, tasks HRIS-011 |
 
+## Keputusan 8 Des 2026
+
+| Topik | Keputusan | Dicatat di |
+| --- | --- | --- |
+| HRIS-012 impor CSV K04 | Alur: unggah (multipart, ≤ 2 MiB, 2.000 baris) → server menebak pemetaan → `PUT .../mapping` bila perlu → `GET` hasil per baris → commit. File asli tidak disimpan; baris terenkripsi 24 jam, pribadi bagi pengunggah, maks. 5 impor aktif. Template berupa daftar kolom JSON yang dijadikan CSV oleh klien; laporan hasil dibuat klien dari `GET`. Baris di luar scope = baris tidak valid (`out_of_scope`), bukan 403. Kolom gaji hanya pemegang `employees.salary.manage`; dipetakan HR Admin → 422. Atasan boleh baris lain di file yang sama (dibuat lebih dulu). Commit asinkron (202 + polling) karena 2.000 baris bisa melebihi write timeout 60 detik. Usulan hub, pengguna masih bisa mengubah | 03, 04, 06, tasks HRIS-012 |
+| HRIS-012 commit di latar belakang | Sampai worker menjalankan River, commit berjalan sebagai goroutine di proses API dengan lease 2 menit yang diperpanjang; proses mati → panggilan commit berikutnya setelah lease habis melanjutkan. Idempoten per baris (baris dikunci, dibuat dan ditandai `created` dalam satu transaksi). Shutdown tidak menunggu commit selesai. **Tindak lanjut:** pindahkan run ke job River (dengan unique job per impor) saat worker sudah menjalankan River, dan lanjutkan otomatis impor yang lease-nya habis tanpa menunggu klien memanggil commit lagi | 03, 04 |
+| HRIS-012 batas | BPJS, keluarga, dokumen, dan foto tidak ikut impor (diisi lewat detail karyawan). Nilai yang sudah dirusak Excel tanpa jejak (mis. digit ke-16 NIK menjadi 0, nol di depan nomor HP atau nomor karyawan hilang) tidak bisa dideteksi; template meminta kolom berformat Teks | 04 |
+
 ### Dasar keputusan #21
 
 Riset 6 Des 2026 (sumber sekunder ditandai; verifikasi teks peraturan bersama konsultan #3/#4):

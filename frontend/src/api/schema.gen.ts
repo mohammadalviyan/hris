@@ -1346,6 +1346,183 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employees/imports/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kolom template impor karyawan CSV (K04)
+         * @description Daftar kolom yang dikenali impor karyawan, berurutan seperti template.
+         *     Klien membuat file template dari daftar ini: baris pertama berisi
+         *     `header` setiap kolom, dipisah `;` (pemisah daftar Excel berbahasa
+         *     Indonesia), disimpan UTF-8 dengan BOM. Saat unggah, server memetakan
+         *     kolom otomatis bila judul kolom sama dengan `header` atau `field`
+         *     (tanpa beda huruf besar dan spasi).
+         *
+         *     Hanya pemegang `employees.manage` (Super Admin, HR Admin). Kolom
+         *     gaji (`base_salary`, `below_min_wage_reason`) hanya ada bila
+         *     pemanggil juga memegang `employees.salary.manage` (Super Admin).
+         */
+        get: operations["getEmployeeImportTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unggah CSV impor karyawan (K04)
+         * @description Hanya pemegang `employees.manage` (Super Admin, HR Admin). Body
+         *     `multipart/form-data` dengan satu part `file` (CSV). Server membaca
+         *     file, menyimpan baris-barisnya terenkripsi selama 24 jam (file asli
+         *     tidak disimpan), menebak pemetaan kolom dari judul kolom, lalu
+         *     memvalidasi semua baris bila semua kolom wajib terpetakan.
+         *
+         *     Format yang diterima: UTF-8 dengan atau tanpa BOM; pemisah `,` atau
+         *     `;` (dideteksi dari baris judul); baris pertama judul kolom; baris
+         *     kosong dilewati. Paling besar 2 MiB, 2.000 baris data, 60 kolom.
+         *
+         *     Error di field `file` (422): `too_large` (lebih dari 2 MiB atau 2.000
+         *     baris), `required` (file kosong atau tanpa baris data),
+         *     `invalid_format` (bukan teks UTF-8, judul kolom kosong atau ganda,
+         *     tanda kutip tidak tertutup, baris berisi lebih banyak kolom daripada
+         *     judul, sel lebih dari 1.000 karakter). Baris yang lebih pendek dari
+         *     judul dianggap berisi sel kosong. Baris pertama `sep=;` atau `sep=,`
+         *     (dari Excel) dipakai sebagai pemisah dan dilewati.
+         *     Body lebih dari 2 MiB + 64 KiB → 413. Paling banyak 5 impor aktif
+         *     (belum selesai dan belum kedaluwarsa) per pengguna; lebih → 409.
+         *
+         *     Impor bersifat pribadi: hanya pengunggahnya yang bisa membuka,
+         *     mengubah pemetaan, menghapus, atau meng-commit, juga bukan Super
+         *     Admin lain.
+         */
+        post: operations["createEmployeeImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Hasil validasi atau commit impor karyawan
+         * @description Impor beserta semua barisnya (paling banyak 2.000, tanpa paginasi):
+         *     status per baris, error per sel, dan nilai sel untuk ditampilkan.
+         *     NIK, NPWP, dan nomor rekening selalu ter-mask; gaji pokok tidak
+         *     pernah dikirim balik (`null`). Klien membuat laporan hasil yang bisa
+         *     diunduh dari respons ini.
+         *
+         *     Saat status `committing`, klien memanggil ulang endpoint ini (mis.
+         *     tiap 2 detik) sampai `committed`. Impor milik pengguna lain atau yang
+         *     sudah kedaluwarsa → 404. Respons `Cache-Control: no-store`.
+         */
+        get: operations["getEmployeeImport"];
+        put?: never;
+        post?: never;
+        /**
+         * Batalkan dan hapus impor
+         * @description Menghapus impor dan baris-barisnya. Karyawan yang sudah dibuat oleh
+         *     commit tidak ikut terhapus. Saat status `committing` → 409. Impor
+         *     milik pengguna lain atau yang sudah kedaluwarsa → 404.
+         */
+        delete: operations["deleteEmployeeImport"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/imports/{id}/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ubah pemetaan kolom dan validasi ulang
+         * @description Mengganti seluruh pemetaan kolom (kolom yang tidak dikirim atau
+         *     `field` `null` diabaikan), lalu memvalidasi ulang semua baris bila
+         *     semua kolom wajib terpetakan. Hanya untuk status `needs_mapping` atau
+         *     `validated`; status lain → 409.
+         *
+         *     Error 422: `columns.N.index` di luar jumlah kolom atau dikirim dua
+         *     kali (`invalid`); `columns.N.field` dipakai dua kali (`duplicate`);
+         *     `base_salary` atau `below_min_wage_reason` dari pemanggil tanpa
+         *     `employees.salary.manage` (HR Admin) → `unknown_field`.
+         */
+        put: operations["setEmployeeImportMapping"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/imports/{id}/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simpan baris valid sebagai karyawan
+         * @description Membuat karyawan dari setiap baris `valid` lewat jalur yang sama
+         *     dengan `POST /employees` (plus profil pajak, rekening, dan gaji bila
+         *     kolomnya terisi). Setiap baris divalidasi ulang dan disimpan dalam
+         *     transaksinya sendiri: baris yang gagal (mis. NIK sudah dipakai sejak
+         *     validasi) menjadi `failed` dengan error per sel tanpa membatalkan
+         *     baris lain. Baris `invalid` tidak disimpan.
+         *
+         *     Commit berjalan di latar belakang: respons 202 dengan status
+         *     `committing`, lalu klien memanggil `GET /employees/imports/{id}`
+         *     sampai `committed`. Memanggil lagi saat `committing` → 202 tanpa
+         *     memulai ulang; saat `committed` → 200 dengan hasil yang sama
+         *     (idempoten). Status `needs_mapping`, atau tidak ada baris `valid` →
+         *     409.
+         *
+         *     Tercatat di log audit: `employee.create` per karyawan dan satu
+         *     `employee_import.commit` (jumlah baris, tanpa isi file).
+         */
+        post: operations["commitEmployeeImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2560,6 +2737,174 @@ export interface components {
             title: components["schemas"]["EmployeeDraftTitle"];
             payload: components["schemas"]["EmployeeDraftPayload"];
         };
+        /**
+         * @description Field tujuan satu kolom CSV. Wajib (kolom harus dipetakan dan sel
+         *     terisi): `full_name`, `nik`, `email`, `join_date`, `entity`, `branch`,
+         *     `work_pattern`, `contract_type`. Lainnya opsional dengan aturan:
+         *     `contract_start_date` kosong = `join_date`; `contract_end_date` wajib
+         *     untuk `pkwt` dan `probation`, tidak boleh untuk `pkwtt`;
+         *     `ptkp_status` wajib bila `npwp` terisi (profil pajak berlaku sejak
+         *     `join_date`); `bank_code`, `bank_account_number`, `bank_account_name`
+         *     diisi ketiganya atau tidak sama sekali; `base_salary` (gaji pokok,
+         *     berlaku sejak `join_date`) dan `below_min_wage_reason` hanya untuk
+         *     pemegang `employees.salary.manage`.
+         *
+         *     Referensi dicari dari nama (tanpa beda huruf besar dan spasi di
+         *     tepi): `entity` = nama legal entitas, `branch` = nama cabang di
+         *     entitas itu, `department`, `position`, `grade` = nama.
+         *     `manager_employee_number` = nomor karyawan atasan yang sudah ada atau
+         *     baris lain di file yang sama.
+         * @enum {string}
+         */
+        EmployeeImportField: "employee_number" | "full_name" | "nik" | "birth_place" | "birth_date" | "gender" | "religion" | "marital_status" | "email" | "phone" | "address" | "join_date" | "entity" | "branch" | "department" | "position" | "grade" | "manager_employee_number" | "work_pattern" | "contract_type" | "contract_start_date" | "contract_end_date" | "npwp" | "ptkp_status" | "bank_code" | "bank_account_number" | "bank_account_name" | "base_salary" | "below_min_wage_reason";
+        EmployeeImportTemplateColumn: {
+            field: components["schemas"]["EmployeeImportField"];
+            /** @description Judul kolom di template (Bahasa Indonesia), mis. `Nama lengkap`. */
+            header: string;
+            /** @description Kolom wajib dipetakan dan setiap selnya wajib terisi. */
+            required: boolean;
+            /** @description Nilai yang diterima, untuk panduan di layar (Bahasa Indonesia). */
+            format: string;
+            /** @description Contoh nilai (fiktif). */
+            example: string;
+        };
+        EmployeeImportTemplate: {
+            columns: components["schemas"]["EmployeeImportTemplateColumn"][];
+            /**
+             * Format: int32
+             * @description Jumlah baris data paling banyak per file.
+             * @example 2000
+             */
+            max_rows: number;
+            /**
+             * Format: int32
+             * @description Ukuran file paling besar dalam byte.
+             * @example 2097152
+             */
+            max_bytes: number;
+        };
+        EmployeeImportUpload: {
+            /**
+             * Format: binary
+             * @description File CSV (UTF-8, pemisah `,` atau `;`, paling besar 2 MiB).
+             */
+            file: string;
+        };
+        /**
+         * @description `needs_mapping`: ada kolom wajib yang belum dipetakan, baris belum
+         *     divalidasi. `validated`: semua baris sudah divalidasi dan siap
+         *     di-commit. `committing`: commit sedang berjalan. `committed`: selesai;
+         *     impor tidak bisa diubah lagi.
+         * @enum {string}
+         */
+        EmployeeImportStatus: "needs_mapping" | "validated" | "committing" | "committed";
+        /**
+         * @description `pending`: belum divalidasi (status impor `needs_mapping`). `valid`:
+         *     lolos validasi, akan disimpan saat commit. `invalid`: ada error, tidak
+         *     disimpan. `created`: karyawan dibuat oleh commit. `failed`: gagal saat
+         *     commit (validasi ulang atau penyimpanan), lihat `errors`.
+         * @enum {string}
+         */
+        EmployeeImportRowStatus: "pending" | "valid" | "invalid" | "created" | "failed";
+        EmployeeImportColumn: {
+            /**
+             * Format: int32
+             * @description Posisi kolom di file, mulai 0.
+             */
+            index: number;
+            /** @description Judul kolom di baris pertama file. */
+            header: string;
+            /** @description Field tujuan; `null` = kolom diabaikan. */
+            field: components["schemas"]["EmployeeImportField"] | null;
+        };
+        EmployeeImportMappingColumn: {
+            /** Format: int32 */
+            index: number;
+            field: components["schemas"]["EmployeeImportField"] | null;
+        };
+        EmployeeImportMapping: {
+            /** @description Pemetaan lengkap; kolom yang tidak ada di daftar diabaikan. */
+            columns: components["schemas"]["EmployeeImportMappingColumn"][];
+        };
+        EmployeeImportRow: {
+            /**
+             * Format: int32
+             * @description Nomor baris di file (baris judul = 1).
+             */
+            line: number;
+            status: components["schemas"]["EmployeeImportRowStatus"];
+            /**
+             * @description Isi sel per field yang dipetakan, apa adanya setelah spasi di tepi
+             *     dibuang; sel kosong = `null`. `nik`, `npwp`, `bank_account_number`
+             *     ter-mask (mis. `3174********0012`); `base_salary` selalu `null`.
+             */
+            values: {
+                [key: string]: string | null;
+            };
+            /**
+             * @description Error per sel; `field` adalah `EmployeeImportField` sel itu.
+             *     Kode: `required`, `too_long`, `invalid_format`, `invalid_enum`,
+             *     `invalid`, `duplicate` (sudah dipakai karyawan lain di tenant),
+             *     `duplicate_in_file` (sama dengan baris lain di file),
+             *     `not_found` (referensi tidak ditemukan), `ambiguous` (nama cocok
+             *     dengan lebih dari satu data), `out_of_scope` (entitas, cabang,
+             *     atau departemen di luar scope pemanggil), `nik_mangled` (NIK rusak
+             *     oleh Excel: notasi ilmiah atau digit hilang), `manager_invalid`
+             *     (baris atasan di file ini tidak valid), `below_min_wage` (gaji
+             *     pokok di bawah upah minimum tanpa `below_min_wage_reason`),
+             *     `save_failed` (gagal disimpan saat commit, field `row`).
+             */
+            errors: components["schemas"]["FieldError"][];
+            /**
+             * Format: uuid
+             * @description Karyawan yang dibuat (status `created`); selain itu `null`.
+             */
+            employee_id: string | null;
+        };
+        EmployeeImportCounts: {
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            pending: number;
+            /** Format: int32 */
+            valid: number;
+            /** Format: int32 */
+            invalid: number;
+            /** Format: int32 */
+            created: number;
+            /** Format: int32 */
+            failed: number;
+        };
+        EmployeeImport: {
+            /** Format: uuid */
+            id: string;
+            file_name: string;
+            status: components["schemas"]["EmployeeImportStatus"];
+            /**
+             * @description Pemisah kolom yang terdeteksi.
+             * @enum {string}
+             */
+            delimiter: "," | ";";
+            /** @description Semua kolom file berurutan, dengan pemetaan saat ini. */
+            columns: components["schemas"]["EmployeeImportColumn"][];
+            /** @description Field wajib yang belum dipetakan ke kolom mana pun. */
+            missing_fields: components["schemas"]["EmployeeImportField"][];
+            counts: components["schemas"]["EmployeeImportCounts"];
+            /** @description Semua baris data berurutan sesuai file. */
+            rows: components["schemas"]["EmployeeImportRow"][];
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description Impor dan isinya dihapus setelah waktu ini (24 jam sejak diunggah).
+             */
+            expires_at: string;
+            /**
+             * Format: date-time
+             * @description Waktu commit selesai; `null` sebelum itu.
+             */
+            committed_at: string | null;
+        };
     };
     responses: {
         /** @description Error dalam format problem+json. */
@@ -2643,6 +2988,15 @@ export interface components {
         };
         /** @description Bertentangan dengan keadaan data saat ini. */
         Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Body melebihi batas ukuran (`urn:hris:problem:payload-too-large`). */
+        PayloadTooLarge: {
             headers: {
                 [name: string]: unknown;
             };
@@ -4696,6 +5050,187 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmployeeImportTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kolom template. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeImportTemplate"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createEmployeeImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["EmployeeImportUpload"];
+            };
+        };
+        responses: {
+            /** @description File terbaca; status `needs_mapping` atau `validated`. */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeImport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getEmployeeImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Impor. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeImport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteEmployeeImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Impor dihapus. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setEmployeeImportMapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeImportMapping"];
+            };
+        };
+        responses: {
+            /** @description Impor setelah pemetaan baru. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeImport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    commitEmployeeImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id data. */
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Impor sudah selesai di-commit sebelumnya; hasilnya sama. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeImport"];
+                };
+            };
+            /** @description Commit berjalan (status `committing`). */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeImport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             default: components["responses"]["Problem"];
         };
     };

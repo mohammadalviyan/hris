@@ -71,7 +71,9 @@ func run(ctx context.Context) error {
 	authSvc := auth.NewService(pool, keys, mail, cfg.TenantBaseURL, log, auth.WithManagerResolver(dir))
 	defer authSvc.Wait()
 	orgSvc := org.NewService(pool, keys, org.WithActiveEmployeeCounter(dir), org.WithChartSource(dir))
-	var employeeOpts []employee.Option
+	// Import commits run in the background under a lease: one cut short by
+	// shutdown is resumed by the next commit call (HRIS-012).
+	employeeOpts := []employee.Option{employee.WithLogger(log)}
 	if store, err := newStorage(ctx, cfg, log); err != nil {
 		return err
 	} else if store != nil {

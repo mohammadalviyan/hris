@@ -199,6 +199,34 @@ type EmployeeFamily struct {
 	CreatedBy       *uuid.UUID
 }
 
+type EmployeeImport struct {
+	ID               uuid.UUID
+	TenantID         uuid.UUID
+	OwnerUserID      uuid.UUID
+	FileName         string
+	Delimiter        string
+	Headers          []byte
+	Mapping          []byte
+	Status           string
+	CommitLeaseUntil *time.Time
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	ExpiresAt        time.Time
+	CommittedAt      *time.Time
+}
+
+type EmployeeImportRow struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	ImportID   uuid.UUID
+	Line       int32
+	Cells      []byte
+	Status     string
+	Errors     []byte
+	EmployeeID *uuid.UUID
+	UpdatedAt  time.Time
+}
+
 type EmployeeJob struct {
 	ID                uuid.UUID
 	TenantID          uuid.UUID

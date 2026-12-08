@@ -223,6 +223,25 @@ func uniqueFieldOf(constraint string) (httpapi.FieldError, bool) {
 // the first contract, without salary.
 func (s *Service) CreateEmployee(ctx context.Context, c Caller, in httpapi.EmployeeCreate) (httpapi.EmployeeDetail, error) {
 	var out httpapi.EmployeeDetail
+	err := s.inTx(ctx, c, func(t *txn) error {
+		e, err := s.createEmployeeIn(ctx, t, c, in)
+		if err != nil {
+			return err
+		}
+		pl, err := t.q.EmployeePlacement(ctx, e.ID)
+		if err != nil {
+			return fmt.Errorf("employee: placement: %w", err)
+		}
+		out, err = s.detail(ctx, t, c, e, pl)
+		return err
+	})
+	return out, err
+}
+
+// createEmployeeIn validates and inserts an employee with the first job
+// and contract inside t, and writes the employee.create audit entry. It is
+// the one path behind POST /employees and the CSV import commit.
+func (s *Service) createEmployeeIn(ctx context.Context, t *txn, c Caller, in httpapi.EmployeeCreate) (employeedb.Employee, error) {
 	joinDate := day(in.JoinDate)
 	email := normalizeEmail(string(in.Email))
 	job := jobInput{
@@ -233,94 +252,87 @@ func (s *Service) CreateEmployee(ctx context.Context, c Caller, in httpapi.Emplo
 	contract := contractInput{
 		Type: string(in.Contract.Type), StartDate: day(in.Contract.StartDate), EndDate: dayPtr(in.Contract.EndDate),
 	}
-	err := s.inTx(ctx, c, func(t *txn) error {
-		var errs []httpapi.FieldError
-		if strings.TrimSpace(in.FullName) == "" {
-			errs = append(errs, required("full_name"))
-		}
-		if in.BirthDate != nil && day(*in.BirthDate).After(t.today) {
-			errs = append(errs, fieldError("birth_date", httpapi.FieldCodeInvalid, "Tanggal lahir tidak boleh di masa depan."))
-		}
-		errs = append(errs, outOfScope(c, "job.", job)...)
-		jobErrs, err := validateJob(ctx, t, "job.", job, nil)
-		if err != nil {
-			return err
-		}
-		errs = append(errs, jobErrs...)
-		errs = append(errs, contract.validate("contract.")...)
-		if contract.StartDate.Before(joinDate) {
-			errs = append(errs, fieldError("contract.start_date", httpapi.FieldCodeInvalid, "Kontrak tidak boleh mulai sebelum tanggal masuk."))
-		}
-		if in.Contract.DocumentObjectKey != nil {
-			errs = append(errs, fieldError("contract.document_object_key", httpapi.FieldCodeInvalid,
-				"Unggah dokumen kontrak setelah karyawan disimpan."))
-		}
+	var none employeedb.Employee
+	var errs []httpapi.FieldError
+	if strings.TrimSpace(in.FullName) == "" {
+		errs = append(errs, required("full_name"))
+	}
+	if in.BirthDate != nil && day(*in.BirthDate).After(t.today) {
+		errs = append(errs, fieldError("birth_date", httpapi.FieldCodeInvalid, "Tanggal lahir tidak boleh di masa depan."))
+	}
+	errs = append(errs, outOfScope(c, "job.", job)...)
+	jobErrs, err := validateJob(ctx, t, "job.", job, nil)
+	if err != nil {
+		return none, err
+	}
+	errs = append(errs, jobErrs...)
+	errs = append(errs, contract.validate("contract.")...)
+	if contract.StartDate.Before(joinDate) {
+		errs = append(errs, fieldError("contract.start_date", httpapi.FieldCodeInvalid, "Kontrak tidak boleh mulai sebelum tanggal masuk."))
+	}
+	if in.Contract.DocumentObjectKey != nil {
+		errs = append(errs, fieldError("contract.document_object_key", httpapi.FieldCodeInvalid,
+			"Unggah dokumen kontrak setelah karyawan disimpan."))
+	}
 
-		nikBidx := t.cipher.BlindIndex(fieldNIK, []byte(in.Nik))
-		var number *string
-		if in.EmployeeNumber != nil {
-			number = in.EmployeeNumber
-		}
-		uerrs, err := uniqueness(ctx, t, uuid.Nil, number, &email, nikBidx)
-		if err != nil {
-			return err
-		}
-		errs = append(errs, uerrs...)
-		if len(errs) > 0 {
-			return invalid(errs...)
-		}
+	nikBidx := t.cipher.BlindIndex(fieldNIK, []byte(in.Nik))
+	var number *string
+	if in.EmployeeNumber != nil {
+		number = in.EmployeeNumber
+	}
+	uerrs, err := uniqueness(ctx, t, uuid.Nil, number, &email, nikBidx)
+	if err != nil {
+		return none, err
+	}
+	errs = append(errs, uerrs...)
+	if len(errs) > 0 {
+		return none, invalid(errs...)
+	}
 
-		if number == nil {
-			// Serialize numbering per tenant so two creates do not pick the
-			// same next number.
-			if err := t.q.LockEmployeeNumbers(ctx, c.Tenant.ID); err != nil {
-				return fmt.Errorf("employee: lock numbers: %w", err)
-			}
-			next, err := t.q.NextEmployeeNumber(ctx)
-			if err != nil {
-				return fmt.Errorf("employee: next number: %w", err)
-			}
-			number = strPtr(fmt.Sprintf("%05d", next))
+	if number == nil {
+		// Serialize numbering per tenant so two creates do not pick the
+		// same next number.
+		if err := t.q.LockEmployeeNumbers(ctx, c.Tenant.ID); err != nil {
+			return none, fmt.Errorf("employee: lock numbers: %w", err)
 		}
-		nik, err := t.cipher.SealString(fieldNIK, in.Nik)
+		next, err := t.q.NextEmployeeNumber(ctx)
 		if err != nil {
-			return err
+			return none, fmt.Errorf("employee: next number: %w", err)
 		}
-		id, err := t.q.InsertEmployee(ctx, employeedb.InsertEmployeeParams{
-			TenantID: c.Tenant.ID, EmployeeNumber: *number, FullName: strings.TrimSpace(in.FullName),
-			Nik: nik, NikBidx: nikBidx, BirthPlace: in.BirthPlace, BirthDate: dayPtr(in.BirthDate),
-			Gender: (*string)(in.Gender), Religion: (*string)(in.Religion), MaritalStatus: (*string)(in.MaritalStatus),
-			Email: email, Phone: in.Phone, Address: in.Address, JoinDate: joinDate, CreatedBy: c.createdBy(),
-		})
-		if err != nil {
-			if fe, ok := uniqueFieldOf(uniqueViolation(err)); ok {
-				return invalid(fe)
-			}
-			return fmt.Errorf("employee: insert: %w", err)
-		}
-		if _, err := s.insertJob(ctx, t, c, id, job); err != nil {
-			return err
-		}
-		if _, err := s.insertContract(ctx, t, c, id, contract); err != nil {
-			return err
-		}
-		e, err := t.q.GetEmployee(ctx, id)
-		if err != nil {
-			return fmt.Errorf("employee: reload: %w", err)
-		}
-		if err := writeAudit(ctx, t, c, id, audit.Entry{
-			Action: ActionCreate, EntityType: auditEntityEmployee, EntityID: id, After: snapshot(e, in.Nik),
-		}); err != nil {
-			return err
-		}
-		pl, err := t.q.EmployeePlacement(ctx, id)
-		if err != nil {
-			return fmt.Errorf("employee: placement: %w", err)
-		}
-		out, err = s.detail(ctx, t, c, e, pl)
-		return err
+		number = strPtr(fmt.Sprintf("%05d", next))
+	}
+	nik, err := t.cipher.SealString(fieldNIK, in.Nik)
+	if err != nil {
+		return none, err
+	}
+	id, err := t.q.InsertEmployee(ctx, employeedb.InsertEmployeeParams{
+		TenantID: c.Tenant.ID, EmployeeNumber: *number, FullName: strings.TrimSpace(in.FullName),
+		Nik: nik, NikBidx: nikBidx, BirthPlace: in.BirthPlace, BirthDate: dayPtr(in.BirthDate),
+		Gender: (*string)(in.Gender), Religion: (*string)(in.Religion), MaritalStatus: (*string)(in.MaritalStatus),
+		Email: email, Phone: in.Phone, Address: in.Address, JoinDate: joinDate, CreatedBy: c.createdBy(),
 	})
-	return out, err
+	if err != nil {
+		if fe, ok := uniqueFieldOf(uniqueViolation(err)); ok {
+			return none, invalid(fe)
+		}
+		return none, fmt.Errorf("employee: insert: %w", err)
+	}
+	if _, err := s.insertJob(ctx, t, c, id, job); err != nil {
+		return none, err
+	}
+	if _, err := s.insertContract(ctx, t, c, id, contract); err != nil {
+		return none, err
+	}
+	e, err := t.q.GetEmployee(ctx, id)
+	if err != nil {
+		return none, fmt.Errorf("employee: reload: %w", err)
+	}
+	if err := writeAudit(ctx, t, c, id, audit.Entry{
+		Action: ActionCreate, EntityType: auditEntityEmployee, EntityID: id, After: snapshot(e, in.Nik),
+	}); err != nil {
+		return none, err
+	}
+	return e, nil
 }
 
 // GetEmployee returns one employee in the caller's employees.view reach.

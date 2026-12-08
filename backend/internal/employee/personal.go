@@ -166,69 +166,75 @@ type taxSnapshot struct {
 // row of the same date.
 func (s *Service) SetTaxProfile(ctx context.Context, c Caller, id uuid.UUID, in httpapi.EmployeeTaxProfileSet) (httpapi.EmployeeTaxProfileState, error) {
 	var out httpapi.EmployeeTaxProfileState
-	from := day(in.EffectiveFrom)
 	err := s.inTx(ctx, c, func(t *txn) error {
 		pl, err := s.reach(ctx, t, c, rbac.EmployeesManage, id)
 		if err != nil {
 			return err
 		}
-		var errs []httpapi.FieldError
-		if from.Before(pl.JoinDate) {
-			errs = append(errs, fieldError("effective_from", httpapi.FieldCodeInvalid,
-				"Tanggal berlaku tidak boleh sebelum tanggal masuk ("+formatDate(pl.JoinDate)+")."))
-		}
-		var sealed, bidx []byte
-		snap := taxSnapshot{EffectiveFrom: from.Format(time.DateOnly), PtkpStatus: string(in.PtkpStatus)}
-		if in.Npwp != nil {
-			bidx = t.cipher.BlindIndex(fieldNPWP, []byte(*in.Npwp))
-			used, err := t.q.NpwpUsedByOther(ctx, employeedb.NpwpUsedByOtherParams{NpwpBidx: bidx, EmployeeID: id})
-			if err != nil {
-				return fmt.Errorf("employee: npwp used: %w", err)
-			}
-			if used {
-				errs = append(errs, duplicate("npwp", "NPWP sudah dipakai karyawan lain."))
-			}
-			if sealed, err = t.cipher.SealString(fieldNPWP, *in.Npwp); err != nil {
-				return err
-			}
-			snap.NpwpMasked = strPtr(maskID(*in.Npwp))
-		}
-		if len(errs) > 0 {
-			return invalid(errs...)
-		}
-		// The profile in force on from before this change (the row being
-		// replaced, or the previous one), for the history diff.
-		var before any // untyped nil is stored as NULL
-		prev, err := t.q.CurrentTaxProfile(ctx, employeedb.CurrentTaxProfileParams{EmployeeID: id, Today: from})
-		switch {
-		case err == nil:
-			b := taxSnapshot{EffectiveFrom: prev.EffectiveFrom.Format(time.DateOnly), PtkpStatus: prev.PtkpStatus}
-			if prev.Npwp != nil {
-				v, err := t.cipher.OpenString(fieldNPWP, prev.Npwp)
-				if err != nil {
-					return err
-				}
-				b.NpwpMasked = strPtr(maskID(v))
-			}
-			before = b
-		case !isNoRows(err):
-			return fmt.Errorf("employee: tax profile: %w", err)
-		}
-		if err := t.q.UpsertTaxProfile(ctx, employeedb.UpsertTaxProfileParams{
-			TenantID: c.Tenant.ID, EmployeeID: id, EffectiveFrom: from, Npwp: sealed, NpwpBidx: bidx,
-			PtkpStatus: string(in.PtkpStatus), CreatedBy: c.createdBy(),
-		}); err != nil {
-			return fmt.Errorf("employee: upsert tax profile: %w", err)
-		}
-		if err := writeAudit(ctx, t, c, id, audit.Entry{
-			Action: ActionTaxProfileSet, EntityType: auditEntityTaxProfile, EntityID: id, Before: before, After: snap,
-		}); err != nil {
+		if err := s.setTaxProfileIn(ctx, t, c, id, pl.JoinDate, in); err != nil {
 			return err
 		}
 		out, err = s.taxState(ctx, t, id)
 		return err
 	})
 	return out, err
+}
+
+// setTaxProfileIn writes the tax profile row of in.EffectiveFrom inside t
+// for an employee who joined on joinDate, with its audit entry.
+func (s *Service) setTaxProfileIn(ctx context.Context, t *txn, c Caller, id uuid.UUID, joinDate time.Time, in httpapi.EmployeeTaxProfileSet) error {
+	from := day(in.EffectiveFrom)
+	var errs []httpapi.FieldError
+	if from.Before(joinDate) {
+		errs = append(errs, fieldError("effective_from", httpapi.FieldCodeInvalid,
+			"Tanggal berlaku tidak boleh sebelum tanggal masuk ("+formatDate(joinDate)+")."))
+	}
+	var sealed, bidx []byte
+	snap := taxSnapshot{EffectiveFrom: from.Format(time.DateOnly), PtkpStatus: string(in.PtkpStatus)}
+	if in.Npwp != nil {
+		bidx = t.cipher.BlindIndex(fieldNPWP, []byte(*in.Npwp))
+		used, err := t.q.NpwpUsedByOther(ctx, employeedb.NpwpUsedByOtherParams{NpwpBidx: bidx, EmployeeID: id})
+		if err != nil {
+			return fmt.Errorf("employee: npwp used: %w", err)
+		}
+		if used {
+			errs = append(errs, duplicate("npwp", "NPWP sudah dipakai karyawan lain."))
+		}
+		if sealed, err = t.cipher.SealString(fieldNPWP, *in.Npwp); err != nil {
+			return err
+		}
+		snap.NpwpMasked = strPtr(maskID(*in.Npwp))
+	}
+	if len(errs) > 0 {
+		return invalid(errs...)
+	}
+	// The profile in force on from before this change (the row being
+	// replaced, or the previous one), for the history diff.
+	var before any // untyped nil is stored as NULL
+	prev, err := t.q.CurrentTaxProfile(ctx, employeedb.CurrentTaxProfileParams{EmployeeID: id, Today: from})
+	switch {
+	case err == nil:
+		b := taxSnapshot{EffectiveFrom: prev.EffectiveFrom.Format(time.DateOnly), PtkpStatus: prev.PtkpStatus}
+		if prev.Npwp != nil {
+			v, err := t.cipher.OpenString(fieldNPWP, prev.Npwp)
+			if err != nil {
+				return err
+			}
+			b.NpwpMasked = strPtr(maskID(v))
+		}
+		before = b
+	case !isNoRows(err):
+		return fmt.Errorf("employee: tax profile: %w", err)
+	}
+	if err := t.q.UpsertTaxProfile(ctx, employeedb.UpsertTaxProfileParams{
+		TenantID: c.Tenant.ID, EmployeeID: id, EffectiveFrom: from, Npwp: sealed, NpwpBidx: bidx,
+		PtkpStatus: string(in.PtkpStatus), CreatedBy: c.createdBy(),
+	}); err != nil {
+		return fmt.Errorf("employee: upsert tax profile: %w", err)
+	}
+	return writeAudit(ctx, t, c, id, audit.Entry{
+		Action: ActionTaxProfileSet, EntityType: auditEntityTaxProfile, EntityID: id, Before: before, After: snap,
+	})
 }
 
 func bpjsOut(b employeedb.EmployeeBpj) httpapi.EmployeeBpjs {
@@ -349,46 +355,54 @@ func (s *Service) CreateBankAccount(ctx context.Context, c Caller, id uuid.UUID,
 		if _, err := s.reach(ctx, t, c, rbac.EmployeesManage, id); err != nil {
 			return err
 		}
-		var errs []httpapi.FieldError
-		name, code := strings.TrimSpace(in.AccountName), strings.TrimSpace(in.BankCode)
-		if name == "" {
-			errs = append(errs, required("account_name"))
-		}
-		if code == "" {
-			errs = append(errs, required("bank_code"))
-		}
-		if len(errs) > 0 {
-			return invalid(errs...)
-		}
-		n, err := t.q.CountBankAccounts(ctx, id)
-		if err != nil {
-			return fmt.Errorf("employee: count bank accounts: %w", err)
-		}
-		primary := n == 0 || (in.IsPrimary != nil && *in.IsPrimary)
-		if primary && n > 0 {
-			if err := t.q.ClearPrimaryBankAccount(ctx, id); err != nil {
-				return fmt.Errorf("employee: clear primary: %w", err)
-			}
-		}
-		sealed, err := t.cipher.SealString(fieldAccountNumber, in.AccountNumber)
-		if err != nil {
-			return err
-		}
-		row, err := t.q.InsertBankAccount(ctx, employeedb.InsertBankAccountParams{
-			TenantID: c.Tenant.ID, EmployeeID: id, BankCode: code, AccountNumber: sealed,
-			AccountName: name, IsPrimary: primary, CreatedBy: c.createdBy(),
-		})
-		if err != nil {
-			return fmt.Errorf("employee: insert bank account: %w", err)
-		}
-		if out, err = s.bankOut(t, row); err != nil {
-			return err
-		}
-		return writeAudit(ctx, t, c, id, audit.Entry{
-			Action: ActionBankAccountCreate, EntityType: auditEntityBankAccount, EntityID: row.ID, After: bankSnap(out),
-		})
+		var err error
+		out, err = s.createBankAccountIn(ctx, t, c, id, in)
+		return err
 	})
 	return out, err
+}
+
+// createBankAccountIn adds a bank account inside t, with its audit entry.
+func (s *Service) createBankAccountIn(ctx context.Context, t *txn, c Caller, id uuid.UUID, in httpapi.EmployeeBankAccountCreate) (httpapi.EmployeeBankAccount, error) {
+	var out httpapi.EmployeeBankAccount
+	var errs []httpapi.FieldError
+	name, code := strings.TrimSpace(in.AccountName), strings.TrimSpace(in.BankCode)
+	if name == "" {
+		errs = append(errs, required("account_name"))
+	}
+	if code == "" {
+		errs = append(errs, required("bank_code"))
+	}
+	if len(errs) > 0 {
+		return out, invalid(errs...)
+	}
+	n, err := t.q.CountBankAccounts(ctx, id)
+	if err != nil {
+		return out, fmt.Errorf("employee: count bank accounts: %w", err)
+	}
+	primary := n == 0 || (in.IsPrimary != nil && *in.IsPrimary)
+	if primary && n > 0 {
+		if err := t.q.ClearPrimaryBankAccount(ctx, id); err != nil {
+			return out, fmt.Errorf("employee: clear primary: %w", err)
+		}
+	}
+	sealed, err := t.cipher.SealString(fieldAccountNumber, in.AccountNumber)
+	if err != nil {
+		return out, err
+	}
+	row, err := t.q.InsertBankAccount(ctx, employeedb.InsertBankAccountParams{
+		TenantID: c.Tenant.ID, EmployeeID: id, BankCode: code, AccountNumber: sealed,
+		AccountName: name, IsPrimary: primary, CreatedBy: c.createdBy(),
+	})
+	if err != nil {
+		return out, fmt.Errorf("employee: insert bank account: %w", err)
+	}
+	if out, err = s.bankOut(t, row); err != nil {
+		return out, err
+	}
+	return out, writeAudit(ctx, t, c, id, audit.Entry{
+		Action: ActionBankAccountCreate, EntityType: auditEntityBankAccount, EntityID: row.ID, After: bankSnap(out),
+	})
 }
 
 var errBankAccountNotFound = httpapi.NewNotFoundError("Rekening tidak ditemukan.")

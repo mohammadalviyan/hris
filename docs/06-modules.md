@@ -63,7 +63,7 @@ Penegakan (HRIS-005):
 - Kontrak PKWT: peringatan 30 hari sebelum berakhir (juga masa percobaan; hilang bila perpanjangan atau kontrak baru sudah dicatat); PKWT total maksimal 5 tahun termasuk perpanjangan (peringatan bila dilampaui; periode yang tumpang tindih dihitung sekali, batas 5 tahun kalender dari PKWT pertama).
 - Karyawan nonaktif tetap tersimpan (tidak dihapus) demi payroll dan pajak.
 - Karyawan dapat mengajukan perubahan data pribadi; HR menyetujui.
-- Impor CSV: validasi per baris, tampilkan error per sel, commit hanya baris valid.
+- Impor CSV (K04, HRIS-012): hanya Super Admin dan HR Admin; unggah CSV (≤ 2 MB, 2.000 baris), petakan kolom (server menebak dari judul template), validasi per baris dengan error per sel memakai aturan yang sama dengan form tambah karyawan, commit hanya baris valid, laporan hasil per baris bisa diunduh. Baris di luar scope pengguna menjadi baris tidak valid. Kolom gaji hanya untuk Super Admin (HR Admin tidak bisa memetakannya). Impor pribadi bagi pengunggahnya dan dihapus 24 jam setelah diunggah.
 
 ## Kehadiran
 
