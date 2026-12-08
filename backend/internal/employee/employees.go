@@ -579,7 +579,7 @@ func (s *Service) detail(ctx context.Context, t *txn, c Caller, e employeedb.Emp
 			if missing {
 				out.Warnings = append(out.Warnings, httpapi.EmployeeWarning{
 					Code:    httpapi.EmployeeWarningCodeFaceNotEnrolled,
-					Message: "Wajah belum didaftarkan. Karyawan belum bisa clock-in dengan verifikasi wajah.",
+					Message: "Karyawan belum bisa clock-in dengan verifikasi wajah.",
 				})
 			}
 		}

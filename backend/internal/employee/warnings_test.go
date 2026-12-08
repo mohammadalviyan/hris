@@ -274,7 +274,7 @@ func TestFaceNotEnrolledWarning(t *testing.T) {
 		t.Fatal(err)
 	}
 	w := hasWarning(got.Warnings, httpapi.EmployeeWarningCodeFaceNotEnrolled)
-	if w == nil || !strings.Contains(w.Message, "Wajah belum didaftarkan") {
+	if w == nil || w.Message != "Karyawan belum bisa clock-in dengan verifikasi wajah." {
 		t.Fatalf("warnings = %+v, want face_not_enrolled", got.Warnings)
 	}
 	if b := face.branchOf[e.ID]; got.CurrentJob == nil || b == nil || *b != got.CurrentJob.Branch.ID {
