@@ -152,9 +152,11 @@ export function DataTable<TData extends RowData>({
       <div
         role="region"
         aria-label={label}
-        // Bisa digulir dengan keyboard saat tabel lebih lebar dari layar (375 px).
+        // Bisa digulir dengan keyboard saat tabel lebih lebar dari layar (375 px). `relative`
+        // menjadikan wadah ini blok acuan teks `sr-only` (position: absolute) di dalam sel, agar
+        // ikut terpotong dan tidak melebarkan halaman.
         tabIndex={0}
-        className="overflow-x-auto"
+        className="relative overflow-x-auto"
       >
         <table
           aria-busy={showSkeleton || fetching || undefined}

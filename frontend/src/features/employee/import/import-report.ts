@@ -1,7 +1,8 @@
 /**
  * Laporan hasil impor yang diunduh (CSV dibuat di browser dari `GET /employees/imports/{id}`):
  * nomor baris, status, keterangan error per sel, lalu nilai kolom yang dipetakan. NIK, NPWP, dan
- * rekening ter-mask seperti dari API; gaji tidak pernah dikirim balik sehingga kosong.
+ * rekening ter-mask seperti dari API; gaji tidak pernah dikirim balik sehingga kosong. Pemisah
+ * titik koma dan BOM UTF-8, sama dengan template.
  */
 import { toCsv } from './csv'
 import type { EmployeeImport, ImportField, ImportRow, ImportTemplateColumn } from './import-api'
@@ -36,15 +37,19 @@ export function rowErrorSummary(row: ImportRow, template: readonly ImportTemplat
 
 export function reportCsv(data: EmployeeImport, template: readonly ImportTemplateColumn[]): string {
   const fields = mappedFields(data, template)
-  return toCsv([
-    ['Baris', 'Status', 'Keterangan', ...fields.map((field) => field.header)],
-    ...data.rows.map((row) => [
-      String(row.line),
-      ROW_STATUS_LABEL[row.status],
-      rowErrorSummary(row, template),
-      ...fields.map((field) => row.values[field.field] ?? ''),
-    ]),
-  ])
+  // Titik koma seperti template: Excel berbahasa Indonesia memisah daftar dengan `;`.
+  return toCsv(
+    [
+      ['Baris', 'Status', 'Keterangan', ...fields.map((field) => field.header)],
+      ...data.rows.map((row) => [
+        String(row.line),
+        ROW_STATUS_LABEL[row.status],
+        rowErrorSummary(row, template),
+        ...fields.map((field) => row.values[field.field] ?? ''),
+      ]),
+    ],
+    ';',
+  )
 }
 
 export function reportFileName(data: EmployeeImport): string {

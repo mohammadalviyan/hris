@@ -179,7 +179,7 @@ export function UploadStep({
             role="region"
             aria-label="Panduan kolom"
             tabIndex={0}
-            className="mt-3 overflow-x-auto rounded-md border border-line"
+            className="relative mt-3 overflow-x-auto rounded-md border border-line"
           >
             <table className="w-full min-w-[36rem] border-collapse text-left text-table">
               <thead className="bg-surface-page text-ink-muted">

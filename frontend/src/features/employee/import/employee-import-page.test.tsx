@@ -503,6 +503,11 @@ describe('K04 selesai', () => {
       'true',
     )
     expect(screen.getByRole('table')).toHaveTextContent('Gagal disimpan. NIK sudah dipakai.')
+    // Regresi 375 px: teks sr-only (absolute) di sel harus terpotong wadah gulir, jadi wadahnya
+    // menjadi blok acuan. Tanpa `relative`, halaman melebar ke lebar tabel.
+    const scroller = screen.getByRole('region', { name: 'Hasil impor per baris' })
+    expect(scroller).toHaveClass('relative', 'overflow-x-auto')
+    expect(scroller.querySelector('.sr-only')).not.toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Ditambahkan (1)' }))
     expect(screen.getByRole('link', { name: 'Rina Kartika' })).toHaveAttribute(
@@ -516,11 +521,13 @@ describe('K04 selesai', () => {
     expect(bom).toBe(true)
     const lines = text.split('\r\n')
     expect(lines[0]).toBe(
-      'Baris,Status,Keterangan,Nama lengkap,NIK,Email kerja,Tanggal masuk,Entitas,Cabang,Pola kerja,Status kerja',
+      'Baris;Status;Keterangan;Nama lengkap;NIK;Email kerja;Tanggal masuk;Entitas;Cabang;Pola kerja;Status kerja',
     )
-    expect(lines[1]).toMatch(/^2,Ditambahkan,,Rina Kartika,3174\*{8}0012,/)
-    expect(lines[2]).toContain('3,Bermasalah,"NIK: NIK rusak oleh Excel')
-    expect(lines[3]).toContain('4,Gagal disimpan,Gagal disimpan. NIK sudah dipakai.')
+    expect(lines[1]).toMatch(/^2;Ditambahkan;;Rina Kartika;3174\*{8}0012;/)
+    // Keterangan berisi `;` sehingga dikutip.
+    expect(lines[2]).toContain('3;Bermasalah;"NIK: NIK rusak oleh Excel')
+    expect(lines[2]).toContain('Bandungg;5 hari;PKWTT')
+    expect(lines[3]).toContain('4;Gagal disimpan;Gagal disimpan. NIK sudah dipakai.;Citra Dewi;')
     expect(await seriousAxeFindings()).toEqual([])
   })
 
@@ -541,7 +548,7 @@ describe('K04 selesai', () => {
     renderApp(RESUME)
     await user.click(await screen.findByRole('button', { name: 'Unduh laporan' }))
     const { text } = await downloads.text()
-    expect(text).toContain(`,"'=HYPERLINK(""http://x"",""klik"")",`)
-    expect(text).not.toMatch(/,=HYPERLINK/)
+    expect(text).toContain(`;"'=HYPERLINK(""http://x"",""klik"")";`)
+    expect(text).not.toMatch(/;=HYPERLINK/)
   })
 })

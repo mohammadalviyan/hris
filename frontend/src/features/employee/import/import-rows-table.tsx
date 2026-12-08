@@ -3,6 +3,10 @@
  * nilai tiap kolom yang dipetakan. Sel bermasalah diberi latar merah, ikon, dan pesannya di
  * sel itu; error yang bukan milik kolom yang tampil ditulis di bawah status baris.
  *
+ * Wadah gulir wajib `relative`: teks `sr-only` di sel (position: absolute) harus memakai wadah
+ * itu sebagai blok acuan, kalau tidak ia lolos dari potongan `overflow-x-auto` dan melebarkan
+ * halaman di 375 px.
+ *
  * Tabel biasa, bukan `DataTable`: kolomnya mengikuti pemetaan file, semua baris sudah dimuat
  * (paling banyak 2.000), dan paginasinya di klien.
  */
@@ -124,7 +128,7 @@ export function ImportRowsTable({
           role="region"
           aria-label={label}
           tabIndex={0}
-          className="overflow-x-auto rounded-lg border border-line bg-surface shadow-card"
+          className="relative overflow-x-auto rounded-lg border border-line bg-surface shadow-card"
         >
           <table className="w-full border-collapse text-left text-table">
             <caption className="sr-only">
