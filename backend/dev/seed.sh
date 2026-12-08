@@ -41,3 +41,7 @@ case "$status" in
   3) echo "seed: tenant nusantara already exists, nothing to do" ;;
   *) exit "$status" ;;
 esac
+
+echo "seed: to use the Saya menu (clock-in, face enrollment) as the Super Admin,"
+echo "      create an employee with email admin@nusantara.test in the app, then run"
+echo "      cd backend && go run ./cmd/hrisctl user link-employee --slug nusantara --email admin@nusantara.test"
