@@ -1,4 +1,4 @@
-import { CsvParseError, csvCell, detectDelimiter, parseCsv, toCsv } from './csv'
+import { CsvParseError, csvCell, detectDelimiter, parseCsv, templateCsv, toCsv } from './csv'
 
 describe('parseCsv', () => {
   it('membaca kutip, kutip ganda, baris baru di dalam sel, dan CRLF', () => {
@@ -61,5 +61,11 @@ describe('csvCell dan toCsv', () => {
       ['Nama', 'Status'],
       ['Rina', "'=1+1"],
     ])
+  })
+})
+
+describe('templateCsv', () => {
+  it('judul kolom dipisah titik koma, dengan BOM', () => {
+    expect(templateCsv(['Nama lengkap', 'NIK'])).toBe('\uFEFFNama lengkap;NIK\r\n')
   })
 })

@@ -21,6 +21,7 @@ import {
   validateEmployeeEditSearch,
 } from '@/features/employee/form/employee-form-search'
 import { canCreateEmployee } from '@/features/employee/form/employee-form-values'
+import { validateEmployeeImportSearch } from '@/features/employee/import/import-search'
 import { validateEmployeeListSearch } from '@/features/employee/list/employee-list-search'
 import { validateOrgSearch } from '@/features/org/org-tabs'
 
@@ -232,6 +233,7 @@ const employeeCreateRoute = createRoute({
 const employeeImportRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/karyawan/impor',
+  validateSearch: validateEmployeeImportSearch,
   beforeLoad: ({ context }) => {
     requireMenu(context.user, 'employees')
     if (!canCreateEmployee(context.user)) throw new AccessDeniedError('employees')

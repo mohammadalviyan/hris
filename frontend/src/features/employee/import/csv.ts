@@ -159,3 +159,11 @@ export function downloadCsv(filename: string, content: string): void {
     URL.revokeObjectURL(url)
   }, 1000)
 }
+
+/**
+ * Template impor: satu baris judul kolom dari server, dipisah titik koma (pemisah daftar Excel
+ * berbahasa Indonesia), UTF-8 dengan BOM.
+ */
+export function templateCsv(headers: readonly string[]): string {
+  return toCsv([headers], ';')
+}

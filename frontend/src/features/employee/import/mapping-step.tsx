@@ -1,7 +1,7 @@
 /**
- * K04 langkah 2: petakan kolom file ke kolom impor. Kolom dicocokkan otomatis menurut nama;
- * kolom wajib yang belum dipetakan atau kolom file yang dipakai dua kali menahan "Lanjut" dengan
- * ringkasan error yang menuju pilihan kolomnya.
+ * K04 langkah 2: petakan kolom file ke data karyawan. Pemetaan awal ditebak server dari judul
+ * kolom. Kolom wajib yang belum dipetakan atau kolom file yang dipilih dua kali menahan "Lanjut"
+ * dengan ringkasan error yang menuju pilihan kolomnya.
  */
 import { CircleAlert, LoaderCircle } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
@@ -10,67 +10,67 @@ import { Banner } from '@/components/banner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
+import type { EmployeeImport, ImportField, ImportTemplateColumn } from './import-api'
 import {
-  type ColumnMapping,
-  type ImportField,
-  looksLikeSalary,
+  columnName,
+  columnSample,
+  type FieldMapping,
+  ignoredColumns,
+  type LocalPreview,
   type MappingErrors,
-  maskSample,
-  unmappedHeaders,
   validateMapping,
-} from './import-fields'
-import type { CsvFile } from './read-csv-file'
+} from './import-mapping'
 
 const formatter = new Intl.NumberFormat('id-ID')
 
-function sampleFor(file: CsvFile, header: string | null): string | null {
-  if (header === null) return null
-  const index = file.headers.indexOf(header)
-  if (index < 0) return null
-  const row = file.rows.find((candidate) => (candidate[index] ?? '').trim() !== '')
-  return row ? (row[index] ?? '') : null
-}
-
 export function MappingStep({
-  file,
-  fields,
+  data,
+  template,
+  preview,
   includeSalary,
   mapping,
+  serverErrors,
   onChange,
-  onBack,
+  onReplaceFile,
   onSubmit,
-  submitting = false,
+  submitting,
   submitError,
 }: {
-  readonly file: CsvFile
-  readonly fields: readonly ImportField[]
+  readonly data: EmployeeImport
+  readonly template: readonly ImportTemplateColumn[]
+  readonly preview: LocalPreview | null
   readonly includeSalary: boolean
-  readonly mapping: ColumnMapping
-  readonly onChange: (mapping: ColumnMapping) => void
-  readonly onBack: () => void
+  readonly mapping: FieldMapping
+  /** Penolakan 422 dari server untuk pemetaan terakhir yang dikirim. */
+  readonly serverErrors: MappingErrors
+  readonly onChange: (mapping: FieldMapping) => void
+  readonly onReplaceFile: () => void
   readonly onSubmit: () => void
-  readonly submitting?: boolean
-  /** Penolakan server saat file dikirim; ditampilkan di atas daftar kolom. */
-  readonly submitError?: string | null
+  readonly submitting: boolean
+  readonly submitError: string | null
 }) {
   const idPrefix = useId()
   const summaryRef = useRef<HTMLDivElement>(null)
-  const [errors, setErrors] = useState<MappingErrors | null>(null)
-  const ignored = unmappedHeaders(file.headers, mapping)
-  const ignoredSalary = includeSalary ? [] : ignored.filter(looksLikeSalary)
-  const selectId = (key: string) => `${idPrefix}-${key}`
+  const [localErrors, setLocalErrors] = useState<MappingErrors | null>(null)
+  const errors: MappingErrors = { ...serverErrors, ...localErrors }
+  const ignored = ignoredColumns(data.columns, mapping)
+  const ignoredSalary =
+    !includeSalary && ignored.some((column) => /gaji|salary/i.test(column.header))
+  const selectId = (field: ImportField) => `${idPrefix}-${field}`
 
-  const update = (key: string, header: string | null) => {
-    const next = { ...mapping, [key]: header }
+  const update = (field: ImportField, index: number | null) => {
+    const next: Partial<Record<ImportField, number>> = { ...mapping }
+    if (index === null) Reflect.deleteProperty(next, field)
+    else next[field] = index
     onChange(next)
     // Setelah percobaan pertama, error diperbarui langsung saat pilihan berubah.
-    if (errors) setErrors(validateMapping(next, fields))
+    if (localErrors) setLocalErrors(validateMapping(next, template, data.columns))
   }
 
   const submit = () => {
     if (submitting) return
-    const found = validateMapping(mapping, fields)
-    setErrors(found)
+    const found = validateMapping(mapping, template, data.columns)
+    setLocalErrors(found)
     if (Object.keys(found).length > 0) {
       requestAnimationFrame(() => summaryRef.current?.focus())
       return
@@ -78,12 +78,10 @@ export function MappingStep({
     onSubmit()
   }
 
-  const errorEntries = errors
-    ? fields.flatMap((field) => {
-        const message = errors[field.key]
-        return message ? [{ field, message }] : []
-      })
-    : []
+  const errorEntries = template.flatMap((column) => {
+    const message = errors[column.field]
+    return message ? [{ column, message }] : []
+  })
 
   return (
     <form
@@ -107,13 +105,13 @@ export function MappingStep({
               Periksa {errorEntries.length} pemetaan kolom sebelum lanjut:
             </p>
             <ul className="list-disc pl-4">
-              {errorEntries.map(({ field, message }) => (
-                <li key={field.key}>
+              {errorEntries.map(({ column, message }) => (
+                <li key={column.field}>
                   <a
-                    href={`#${selectId(field.key)}`}
+                    href={`#${selectId(column.field)}`}
                     className="underline underline-offset-2"
                     onClick={(event) => {
-                      const target = document.getElementById(selectId(field.key))
+                      const target = document.getElementById(selectId(column.field))
                       if (target) {
                         event.preventDefault()
                         target.focus()
@@ -129,43 +127,39 @@ export function MappingStep({
         </div>
       ) : null}
       {submitError ? (
-        <Banner tone="error" title="File belum bisa diperiksa">
+        <Banner tone="error" title="Pemetaan belum tersimpan">
           {submitError}
-        </Banner>
-      ) : null}
-      {file.legacyEncoding ? (
-        <Banner tone="warning" title="File bukan UTF-8">
-          Huruf non-Latin bisa terbaca salah. Bila nama di contoh tampak aneh, simpan ulang file
-          dari Excel sebagai &quot;CSV UTF-8&quot;, lalu unggah lagi.
         </Banner>
       ) : null}
 
       <div className="rounded-lg border border-line bg-surface shadow-card">
         <div className="flex flex-col gap-1 border-b border-line px-4 py-3">
           <p className="text-table text-ink">
-            <span className="font-semibold">{file.name}</span> ·{' '}
-            {formatter.format(file.rows.length)} baris data · {file.headers.length} kolom
+            <span className="font-semibold">{data.file_name}</span> ·{' '}
+            {formatter.format(data.counts.total)} baris data · {data.columns.length} kolom
           </p>
           <p className="text-caption text-ink-muted">
-            Kolom dicocokkan otomatis menurut nama. Periksa pilihan di bawah dan ubah bila perlu.
+            Kolom dicocokkan otomatis menurut judulnya. Periksa pilihan di bawah dan ubah bila
+            perlu.
           </p>
         </div>
         <ul className="flex flex-col divide-y divide-line">
-          {fields.map((field) => {
-            const header = mapping[field.key] ?? null
-            const sample = sampleFor(file, header)
-            const message = errors?.[field.key]
-            const hintId = `${selectId(field.key)}-hint`
-            const errorId = `${selectId(field.key)}-error`
+          {template.map((column) => {
+            const index = mapping[column.field]
+            const sample =
+              index === undefined ? null : columnSample(index, column.field, preview, data)
+            const message = errors[column.field]
+            const hintId = `${selectId(column.field)}-hint`
+            const errorId = `${selectId(column.field)}-error`
             return (
               <li
-                key={field.key}
+                key={column.field}
                 className="grid gap-1.5 px-4 py-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:items-start sm:gap-4"
               >
-                <label htmlFor={selectId(field.key)} className="flex flex-col gap-0.5 sm:pt-2.5">
+                <label htmlFor={selectId(column.field)} className="flex flex-col gap-0.5 sm:pt-2.5">
                   <span className="text-table font-semibold text-ink">
-                    {field.label}
-                    {field.required ? (
+                    {column.header}
+                    {column.required ? (
                       <>
                         <span aria-hidden="true" className="text-status-merah-fg">
                           {' '}
@@ -175,31 +169,32 @@ export function MappingStep({
                       </>
                     ) : null}
                   </span>
-                  <span className="text-caption text-ink-muted">{field.format}</span>
+                  <span className="text-caption text-ink-muted">{column.format}</span>
                 </label>
                 <div className="flex min-w-0 flex-col gap-1">
                   <select
-                    id={selectId(field.key)}
-                    value={header ?? ''}
+                    id={selectId(column.field)}
+                    value={index === undefined ? '' : String(index)}
                     aria-invalid={message ? true : undefined}
                     aria-describedby={[message ? errorId : null, hintId].filter(Boolean).join(' ')}
                     onChange={(event) => {
-                      update(field.key, event.target.value === '' ? null : event.target.value)
+                      update(
+                        column.field,
+                        event.target.value === '' ? null : Number(event.target.value),
+                      )
                     }}
                     className={cn(
                       'h-10 w-full min-w-0 cursor-pointer rounded-md border border-input bg-surface px-3 text-sm outline-none sm:max-w-80',
-                      header === null ? 'text-ink-muted' : 'text-ink',
+                      index === undefined ? 'text-ink-muted' : 'text-ink',
                       'aria-invalid:border-2 aria-invalid:border-status-merah-fg',
                     )}
                   >
                     <option value="">Tidak dipakai</option>
-                    {file.headers
-                      .filter((name) => name !== '')
-                      .map((name) => (
-                        <option key={name} value={name}>
-                          {name}
-                        </option>
-                      ))}
+                    {data.columns.map((fileColumn) => (
+                      <option key={fileColumn.index} value={String(fileColumn.index)}>
+                        {columnName(data.columns, fileColumn.index)}
+                      </option>
+                    ))}
                   </select>
                   {message ? (
                     <p id={errorId} className="text-caption font-medium text-status-merah-fg">
@@ -207,13 +202,13 @@ export function MappingStep({
                     </p>
                   ) : null}
                   <p id={hintId} className="truncate text-caption text-ink-muted">
-                    {header === null
-                      ? field.required
+                    {index === undefined
+                      ? column.required
                         ? 'Belum dipetakan.'
                         : 'Tidak diimpor.'
                       : sample === null
-                        ? 'Kolom ini kosong di semua baris.'
-                        : `Contoh: ${maskSample(sample, field.sensitive === true)}`}
+                        ? 'Belum ada contoh nilai.'
+                        : `Contoh: ${sample}`}
                   </p>
                 </div>
               </li>
@@ -224,15 +219,15 @@ export function MappingStep({
 
       {ignored.length > 0 ? (
         <Banner tone="info" title={`${String(ignored.length)} kolom file tidak diimpor`}>
-          {ignored.join(', ')}.
-          {ignoredSalary.length > 0
-            ? ' Gaji tidak ikut diimpor dan tidak dikirim ke server; gaji diisi oleh Payroll Admin di detail karyawan.'
+          {ignored.map((column) => columnName(data.columns, column.index)).join(', ')}.
+          {ignoredSalary
+            ? ' Gaji tidak ikut diimpor; gaji diisi oleh Payroll Admin di detail karyawan.'
             : null}
         </Banner>
       ) : null}
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-        <Button variant="outline" onClick={onBack}>
+        <Button variant="outline" onClick={onReplaceFile}>
           Ganti file
         </Button>
         <Button type="submit" aria-busy={submitting || undefined}>
