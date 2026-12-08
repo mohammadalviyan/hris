@@ -1742,6 +1742,167 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/consent-texts/biometric": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Teks persetujuan data biometrik yang berlaku (T04)
+         * @description Teks persetujuan biometrik versi terbaru, persis seperti yang
+         *     disetujui karyawan: tujuan (hanya verifikasi kehadiran), lokasi
+         *     penyimpanan (Indonesia), masa simpan (sampai dicabut atau hubungan
+         *     kerja berakhir), dan cara mencabut. Klien menampilkan `sections` apa
+         *     adanya, `agreement` sebagai label kotak centang, lalu mengirim
+         *     `version` di `POST /me/consents`.
+         *
+         *     Butuh `me.clock_in` (setiap pengguna yang tertaut ke data karyawan).
+         *     Pengguna yang belum tertaut ke karyawan → 403 dengan `detail` yang
+         *     menyebut akun belum tertaut.
+         */
+        get: operations["getBiometricConsentText"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Setujui pemrosesan data biometrik (T04 langkah 1)
+         * @description Mencatat persetujuan karyawan pemanggil (`users.employee_id`): jenis,
+         *     versi teks, waktu, alamat IP, dan user agent. Satu persetujuan aktif
+         *     per karyawan per jenis.
+         *
+         *     - `text_version` harus sama dengan versi di
+         *       `GET /consent-texts/biometric`; versi lain → 422 `invalid` di
+         *       `text_version` (teks sudah berubah: muat ulang lalu baca lagi).
+         *     - `accepted` wajib `true`.
+         *     - Sudah ada persetujuan aktif dengan versi yang sama → 200 dengan
+         *       persetujuan itu (tanpa baris baru), jadi request yang diulang aman.
+         *       Persetujuan aktif dengan versi lama tetap berlaku dan juga
+         *       dikembalikan dengan 200.
+         *
+         *     Butuh `me.clock_in`; pengguna yang belum tertaut ke karyawan → 403.
+         *     Tercatat di log audit (`consent.grant`).
+         */
+        post: operations["grantConsent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/consents/biometric/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cabut persetujuan data biometrik
+         * @description Mengisi `revoked_at` persetujuan biometrik aktif pemanggil dan, dalam
+         *     transaksi yang sama, menghapus permanen template wajahnya (bukan
+         *     sekadar ditandai). Setelah itu karyawan tidak bisa clock-in dengan
+         *     wajah sampai menyetujui lagi dan mendaftarkan wajah lagi; clock-in
+         *     kembali lewat absen manual dengan persetujuan atasan.
+         *
+         *     Tanpa body. Tidak ada persetujuan aktif → 409. Butuh `me.clock_in`;
+         *     pengguna yang belum tertaut ke karyawan → 403. Tercatat di log audit
+         *     (`consent.revoke`, dan `face_enrollment.delete` bila ada template
+         *     yang dihapus).
+         */
+        post: operations["revokeBiometricConsent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/face-enrollments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Daftarkan wajah dari 3 pose (T04 langkah 2)
+         * @description Body `multipart/form-data` dengan tepat tiga part foto: `front`
+         *     (depan), `left` (sedikit ke kiri), `right` (sedikit ke kanan).
+         *     Setiap foto JPEG, PNG, atau WebP, paling besar 2 MiB, sisi terpendek
+         *     paling kecil 320 px. Body lebih dari 6 MiB + 64 KiB → 413.
+         *
+         *     Foto diproses di memori dan tidak pernah disimpan. Yang disimpan
+         *     hanya template wajah dari penyedia pencocokan wajah, terenkripsi, dan
+         *     tidak pernah dikirim lewat API. Mendaftar lagi mengganti template
+         *     sebelumnya.
+         *
+         *     - Butuh persetujuan biometrik aktif (`POST /me/consents`); tanpa itu
+         *       → 409.
+         *     - Setiap pose dinilai (`quality` 0–100) dan diperiksa (`issues`).
+         *       Bila ada pose yang ditolak, tidak ada yang disimpan: 422 dengan
+         *       `poses` (penilaian ketiga pose) dan `errors[]` satu per masalah,
+         *       `field` = nama pose (`front`, `left`, `right`), `code` = kode
+         *       `FaceIssueCode`. Part yang tidak ada → 422 `required` tanpa
+         *       `poses`.
+         *     - Paling banyak 10 percobaan per karyawan dalam 60 menit terakhir
+         *       (yang ditolak karena kualitas ikut dihitung); lebih → 429 dengan
+         *       header `Retry-After` (detik).
+         *
+         *     Butuh `me.clock_in`; pengguna yang belum tertaut ke karyawan → 403.
+         *     Tercatat di log audit (`face_enrollment.create` atau
+         *     `face_enrollment.replace`, tanpa foto dan tanpa template).
+         */
+        post: operations["createFaceEnrollment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/face-enrollments/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Status persetujuan dan pendaftaran wajah saya
+         * @description Untuk T04 dan T01: persetujuan biometrik aktif, versi teks yang
+         *     berlaku, apakah wajah sudah terdaftar, dan sisa percobaan. Wajah
+         *     dianggap terdaftar hanya bila ada template dengan persetujuan aktif.
+         *     Template tidak pernah dikirim.
+         *
+         *     Butuh `me.clock_in`; pengguna yang belum tertaut ke karyawan → 403.
+         */
+        get: operations["getFaceEnrollmentStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2264,10 +2425,13 @@ export interface components {
          *     berlaku (hanya untuk Super Admin dan Payroll Admin).
          *     `below_min_wage`: gaji pokok di bawah upah minimum cabang.
          *     `min_wage_unavailable`: pemeriksaan upah minimum dilewati karena
-         *     nominalnya belum ada.
+         *     nominalnya belum ada. `face_not_enrolled`: karyawan aktif belum
+         *     punya wajah terdaftar dengan persetujuan biometrik aktif, padahal
+         *     kebijakan cabang jabatannya mewajibkan wajah atau belum diatur
+         *     (status boolean saja; template tidak pernah dikirim).
          * @enum {string}
          */
-        EmployeeWarningCode: "contract_ending_soon" | "pkwt_total_exceeded" | "salary_missing" | "below_min_wage" | "min_wage_unavailable";
+        EmployeeWarningCode: "contract_ending_soon" | "pkwt_total_exceeded" | "salary_missing" | "below_min_wage" | "min_wage_unavailable" | "face_not_enrolled";
         EmployeeWarning: {
             code: components["schemas"]["EmployeeWarningCode"];
             /**
@@ -3277,6 +3441,148 @@ export interface components {
              */
             entity_id?: string;
         };
+        /**
+         * @description Jenis persetujuan. Saat ini hanya `biometric` (data wajah untuk verifikasi kehadiran).
+         * @enum {string}
+         */
+        ConsentKind: "biometric";
+        ConsentTextSection: {
+            /** @example Tujuan */
+            heading: string;
+            /** @description Paragraf teks biasa, ditampilkan berurutan. */
+            paragraphs: string[];
+        };
+        /** @description Teks persetujuan berversi. Isi satu versi tidak pernah berubah; perubahan teks membuat versi baru. */
+        ConsentText: {
+            kind: components["schemas"]["ConsentKind"];
+            /**
+             * @description Versi teks; dikirim kembali di `POST /me/consents`.
+             * @example biometric-v1
+             */
+            version: string;
+            /** @example Persetujuan pemrosesan data biometrik */
+            title: string;
+            /**
+             * Format: date
+             * @description Tanggal versi ini mulai berlaku.
+             */
+            effective_from: string;
+            /** @description Isi teks per bagian (tujuan, data yang diproses, lokasi penyimpanan, masa simpan, cara mencabut, hak karyawan). */
+            sections: components["schemas"]["ConsentTextSection"][];
+            /** @description Kalimat persetujuan untuk label kotak centang. */
+            agreement: string;
+        };
+        ConsentGrant: {
+            kind: components["schemas"]["ConsentKind"];
+            /** @description Versi teks yang dibaca karyawan (`ConsentText.version`). */
+            text_version: string;
+            /**
+             * @description Kotak centang persetujuan; wajib `true`.
+             * @constant
+             */
+            accepted: true;
+        };
+        Consent: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ConsentKind"];
+            /** @example biometric-v1 */
+            text_version: string;
+            /** Format: date-time */
+            granted_at: string;
+            /**
+             * Format: date-time
+             * @description Waktu dicabut; `null` selama persetujuan aktif.
+             */
+            revoked_at: string | null;
+        };
+        /**
+         * @description Pose foto: `front` depan, `left` sedikit ke kiri, `right` sedikit ke kanan.
+         * @enum {string}
+         */
+        FacePoseCode: "front" | "left" | "right";
+        /**
+         * @description Alasan pose ditolak, stabil untuk pesan di klien:
+         *     `too_large` (lebih dari 2 MiB), `invalid_format` (bukan JPEG/PNG/WebP
+         *     atau gambar rusak), `too_small` (sisi terpendek kurang dari 320 px),
+         *     `too_dark`, `too_bright`, `blurry` (buram atau kontras terlalu
+         *     rendah), `no_face` (wajah tidak terdeteksi), `multiple_faces`,
+         *     `face_too_small` (wajah terlalu jauh dari kamera), `face_not_centered`,
+         *     `wrong_pose` (arah wajah tidak sesuai pose), `different_person`
+         *     (wajah berbeda dengan pose lain). Penyedia tidak wajib memakai semua
+         *     kode; klien menampilkan pesan umum untuk kode yang belum dikenal.
+         * @enum {string}
+         */
+        FaceIssueCode: "too_large" | "invalid_format" | "too_small" | "too_dark" | "too_bright" | "blurry" | "no_face" | "multiple_faces" | "face_too_small" | "face_not_centered" | "wrong_pose" | "different_person";
+        /** @description Penilaian satu pose. */
+        FacePose: {
+            pose: components["schemas"]["FacePoseCode"];
+            /**
+             * Format: int32
+             * @description Skor kualitas 0–100; `null` bila foto tidak bisa dibaca.
+             */
+            quality: number | null;
+            /** @description Pose memenuhi syarat (tanpa `issues`). */
+            accepted: boolean;
+            issues: components["schemas"]["FaceIssueCode"][];
+        };
+        FaceEnrollmentUpload: {
+            /**
+             * Format: binary
+             * @description Foto wajah menghadap depan (JPEG, PNG, atau WebP, paling besar 2 MiB).
+             */
+            front: string;
+            /**
+             * Format: binary
+             * @description Foto wajah sedikit menoleh ke kiri.
+             */
+            left: string;
+            /**
+             * Format: binary
+             * @description Foto wajah sedikit menoleh ke kanan.
+             */
+            right: string;
+        };
+        FaceEnrollmentStatus: {
+            /** @description Persetujuan biometrik aktif; `null` bila belum pernah atau sudah dicabut. */
+            consent: components["schemas"]["Consent"] | null;
+            /** @description Versi teks persetujuan yang berlaku sekarang (`ConsentText.version`). */
+            current_text_version: string;
+            /** @description Wajah terdaftar dengan persetujuan aktif; syarat clock-in dengan wajah. */
+            enrolled: boolean;
+            /**
+             * Format: date-time
+             * @description Waktu template yang berlaku direkam; `null` bila belum terdaftar.
+             */
+            enrolled_at: string | null;
+            /**
+             * Format: int32
+             * @description Skor kualitas template (terendah dari ketiga pose), 0–100; `null` bila belum terdaftar.
+             */
+            quality_score: number | null;
+            /**
+             * Format: int32
+             * @description Sisa percobaan pendaftaran dalam 60 menit terakhir (paling banyak 10).
+             */
+            attempts_remaining: number;
+            /**
+             * Format: date-time
+             * @description Waktu satu percobaan tersedia lagi bila `attempts_remaining` = 0; selain itu `null`.
+             */
+            attempts_reset_at: string | null;
+        };
+        FaceEnrollmentResult: {
+            status: components["schemas"]["FaceEnrollmentStatus"];
+            /** @description Penilaian ketiga pose, urut `front`, `left`, `right`. */
+            poses: components["schemas"]["FacePose"][];
+            /** @description Benar bila pendaftaran ini mengganti template sebelumnya. */
+            replaced: boolean;
+        };
+        /** @description Problem 422 pendaftaran wajah; `type` = `urn:hris:problem:validation`. */
+        FaceEnrollmentProblem: components["schemas"]["Problem"] & {
+            /** @description Penilaian ketiga pose, urut `front`, `left`, `right`. Tidak ada bila part foto kurang. */
+            poses?: components["schemas"]["FacePose"][];
+        };
     };
     responses: {
         /** @description Error dalam format problem+json. */
@@ -3370,6 +3676,17 @@ export interface components {
         /** @description Body melebihi batas ukuran (`urn:hris:problem:payload-too-large`). */
         PayloadTooLarge: {
             headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Terlalu banyak percobaan (`urn:hris:problem:too-many-requests`); coba lagi setelah `Retry-After` detik. */
+        TooManyRequests: {
+            headers: {
+                /** @description Detik sampai percobaan berikutnya diterima. */
+                "Retry-After"?: number;
                 [name: string]: unknown;
             };
             content: {
@@ -5916,6 +6233,159 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBiometricConsentText: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Teks yang berlaku. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentText"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    grantConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentGrant"];
+            };
+        };
+        responses: {
+            /** @description Persetujuan aktif sudah ada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Consent"];
+                };
+            };
+            /** @description Persetujuan tercatat. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Consent"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    revokeBiometricConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Persetujuan dicabut; `revoked_at` terisi. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Consent"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createFaceEnrollment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["FaceEnrollmentUpload"];
+            };
+        };
+        responses: {
+            /** @description Wajah terdaftar (baru atau mengganti template lama). */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaceEnrollmentResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            /**
+             * @description Foto tidak memenuhi syarat. `poses` ada bila foto sudah dinilai;
+             *     rinciannya juga di `errors[]`.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["FaceEnrollmentProblem"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getFaceEnrollmentStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Status pemanggil. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaceEnrollmentStatus"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             default: components["responses"]["Problem"];
         };
     };
